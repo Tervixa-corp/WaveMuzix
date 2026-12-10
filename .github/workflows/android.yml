@@ -51,7 +51,7 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           ls -l "$APK"
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name "apksigner*" | sort -V | tail -n 1)
+          APKSIGNER=$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           echo "apksigner: $APKSIGNER"
           unzip -l "$APK" | grep -E "META-INF" | head -5
           "$APKSIGNER" verify --verbose --print-certs "$APK"
