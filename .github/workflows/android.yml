@@ -80,7 +80,7 @@ jobs:
       - name: Remove old debug APK from the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete-asset "${{ github.ref_name }}" app-debug.apk --yes || true
+        run: gh release delete-asset "${{ github.ref_name }}" app-debug.apk --repo "${{ github.repository }}" --yes || true
 
       - name: Create release with APK
         uses: softprops/action-gh-release@v2
