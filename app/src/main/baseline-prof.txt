@@ -1,14 +1,13 @@
 # Baseline Profile for Wave Muzix
 # Startup Path
-HSPLcom/tervixa/wavemuzix/MainActivity;
-HSPLcom/tervixa/wavemuzix/WaveMuzixApp;
-HSPLcom/tervixa/wavemuzix/uiresource/screens/MainViewModel;
-HSPLcom/tervixa/wavemuzix/data/MusicPlayer;
+Lcom/tervixa/wavemuzix/MainActivity;
+Lcom/tervixa/wavemuzix/WaveMuzixApp;
+Lcom/tervixa/wavemuzix/uiresource/screens/MainViewModel;
+Lcom/tervixa/wavemuzix/data/MusicPlayer;
 
 # Home Feed Critical Paths
-HSPLcom/tervixa/wavemuzix/uiresource/screens/HomeScreenKt;
-HSPLcom/tervixa/wavemuzix/uiresource/screens/PlayerScreenKt;
-HSPLcom/tervixa/wavemuzix/uiresource/HomeScreenKt;
+Lcom/tervixa/wavemuzix/uiresource/screens/HomeScreenKt;
+Lcom/tervixa/wavemuzix/uiresource/screens/PlayerScreenKt;
 
 # UI Rendering
 Landroidx/compose/foundation/lazy/LazyColumnKt;
