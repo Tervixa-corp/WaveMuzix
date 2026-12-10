@@ -47,9 +47,16 @@ jobs:
           WAVE_KEY_PASSWORD: ${{ secrets.WAVE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
 
+      - name: Give the APK a readable file name
+        run: |
+          VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          mkdir -p dist
+          mv app/build/outputs/apk/release/app-release.apk "dist/WaveMuzix-${VERSION}-stable.apk"
+          ls -l dist
+
       - name: Check APK signature
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
+          APK=$(ls dist/WaveMuzix-*-stable.apk)
           ls -l "$APK"
           APKSIGNER=$(ls -1 "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           echo "apksigner: $APKSIGNER"
@@ -60,7 +67,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: WaveMuzix-1.2
-          path: app/build/outputs/apk/release/app-release.apk
+          path: dist/WaveMuzix-*-stable.apk
           if-no-files-found: error
 
   release:
@@ -88,6 +95,8 @@ jobs:
           name: "WaveMuzix 1.2"
           tag_name: ${{ github.ref_name }}
           body_path: RELEASE_NOTES_1.2.md
-          files: dist/app-release.apk
+          # The old app-release.apk asset stays on the release so its download URL keeps working.
+          files: dist/WaveMuzix-*-stable.apk
+          overwrite_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
