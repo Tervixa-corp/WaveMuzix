@@ -8,7 +8,10 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val hasGoogleServicesJson = file("google-services.json").exists()
+val googleServicesFile = file("google-services.json")
+val firebaseAppId = "com.tervixa.wavemuzix"
+val hasGoogleServicesJson = googleServicesFile.exists() &&
+    googleServicesFile.readText().contains("\"\"")
 
 android {
     namespace = "com.tervixa.wavemuzix"
