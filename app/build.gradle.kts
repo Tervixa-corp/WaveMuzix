@@ -1,5 +1,7 @@
+import java.util.Base64
 import java.util.Properties
 import java.io.FileInputStream
+import java.io.File
 
 plugins {
     alias(libs.plugins.kotlin.android)
@@ -8,10 +10,36 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val googleServicesFile = file("google-services.json")
-val firebaseAppId = "com.tervixa.wavemuzix"
-val hasGoogleServicesJson = googleServicesFile.exists() &&
-    googleServicesFile.readText().contains("\"com.tervixa.wavemuzix\"")
+val hasGoogleServicesJson = file("google-services.json").exists()
+
+// Release keystore lookup, in order:
+// 1. WAVE_KEYSTORE_BASE64 env var (CI: the .jks file encoded as base64)
+// 2. WAVE_KEYSTORE_FILE env var / local.properties (a path to the .jks file)
+// 3. wavemuzix-release.jks in the repository root (local builds)
+fun releaseKeystoreFile(): File {
+    val encoded = System.getenv("WAVE_KEYSTORE_BASE64")?.trim().orEmpty()
+    if (encoded.isNotBlank()) {
+        val out = File(rootProject.layout.buildDirectory.dir("keystore").get().asFile, "release.jks")
+        out.parentFile.mkdirs()
+        out.writeBytes(Base64.getMimeDecoder().decode(encoded))
+        return out
+    }
+    val direct = System.getenv("WAVE_KEYSTORE_FILE")?.trim().orEmpty()
+    if (direct.isNotBlank()) {
+        val f = File(direct)
+        return if (f.isAbsolute) f else rootProject.file(direct)
+    }
+    return rootProject.file("wavemuzix-release.jks")
+}
+
+// Reads "Store password: ..." style lines from the local keystore-info.txt file.
+fun keystoreInfoValue(label: String, projectDir: File): String {
+    val info = File(projectDir, "keystore-info.txt")
+    if (!info.exists()) return ""
+    return info.readLines()
+        .firstOrNull { it.trim().startsWith(label) }
+        ?.substringAfter(":")?.trim().orEmpty()
+}
 
 android {
     namespace = "com.tervixa.wavemuzix"
@@ -29,6 +57,9 @@ android {
         val fromLocal = localProps.getProperty(key)
         return (fromEnv ?: fromLocal ?: defaultValue).replace("\"", "\\\"")
     }
+
+    fun plainProp(key: String): String =
+        (System.getenv(key) ?: localProps.getProperty(key) ?: "").trim()
 
     defaultConfig {
         applicationId = "com.tervixa.wavemuzix"
@@ -60,13 +91,20 @@ android {
     }
 
     signingConfigs {
-        val ksPath = secretProp("RELEASE_STORE_FILE")
-        if (ksPath.isNotBlank() && rootProject.file(ksPath).exists()) {
+        val store = releaseKeystoreFile()
+        if (store.exists()) {
+            val ksDir = projectDir
             create("release") {
-                storeFile = rootProject.file(ksPath)
-                storePassword = secretProp("RELEASE_STORE_PASSWORD")
-                keyAlias = secretProp("RELEASE_KEY_ALIAS")
-                keyPassword = secretProp("RELEASE_KEY_PASSWORD")
+                storeFile = store
+                storePassword = plainProp("WAVE_KEYSTORE_PASSWORD")
+                    .ifBlank { plainProp("RELEASE_STORE_PASSWORD") }
+                    .ifBlank { keystoreInfoValue("Store password", ksDir) }
+                keyAlias = plainProp("WAVE_KEY_ALIAS")
+                    .ifBlank { plainProp("RELEASE_KEY_ALIAS") }
+                    .ifBlank { keystoreInfoValue("Key alias", ksDir) }
+                keyPassword = plainProp("WAVE_KEY_PASSWORD")
+                    .ifBlank { plainProp("RELEASE_KEY_PASSWORD") }
+                    .ifBlank { keystoreInfoValue("Key password", ksDir) }
             }
         }
     }

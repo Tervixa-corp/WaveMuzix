@@ -18,6 +18,7 @@ local.properties
 # Secrets, Firebase configs, and release signing keys (NEVER commit these!)
 app/google-services.json
 *.jks
+keystore-info.txt
 *.keystore
 *.p12
 *.pem
