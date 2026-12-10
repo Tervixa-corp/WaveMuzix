@@ -1,4 +1,4 @@
-﻿package com.example.wavemuzix.uiresource.screens
+package com.tervixa.wavemuzix.uiresource.screens
 
 import android.content.Intent
 import android.net.Uri
@@ -24,13 +24,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.wavemuzix.data.MusicPlayer
-import com.example.wavemuzix.data.SettingsManager
-import com.example.wavemuzix.data.FirebaseSyncManager
-import com.example.wavemuzix.ui.theme.DeepBlack
-import com.example.wavemuzix.ui.theme.SoftBlack
-import com.example.wavemuzix.uiresource.components.TutorialOverlay
-import com.example.wavemuzix.uiresource.components.glassContainer
+import com.tervixa.wavemuzix.data.MusicPlayer
+import com.tervixa.wavemuzix.data.SettingsManager
+import com.tervixa.wavemuzix.data.FirebaseSyncManager
+import com.tervixa.wavemuzix.ui.theme.DeepBlack
+import com.tervixa.wavemuzix.ui.theme.SoftBlack
+import com.tervixa.wavemuzix.uiresource.components.TutorialOverlay
+import com.tervixa.wavemuzix.uiresource.components.glassContainer
 import kotlinx.coroutines.launch
 
 @Composable
@@ -792,8 +792,8 @@ fun SettingsScreen(
 
                 item(key = "header_about") { SettingHeader("About us", accentColor) }
                 item(key = "item_version") { SettingItem("Version", "v1.0.0 (stable)") }
-                item(key = "item_author") { SettingItem("Author", "Lumino Global") }
-                item(key = "item_sub_author") { SettingItem("Sub-Author", "Lumino Studios") }
+                item(key = "item_author") { SettingItem("Author", "Tervixa-Corp") }
+                item(key = "item_sub_author") { SettingItem("Sub-Author", "Tervixa Forge") }
                 // Extra space for mini-player visibility
                 item { Spacer(modifier = Modifier.height(150.dp)) }
             }

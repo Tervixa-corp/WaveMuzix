@@ -1,4 +1,4 @@
-﻿package com.example.wavemuzix.ui.theme
+package com.tervixa.wavemuzix.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

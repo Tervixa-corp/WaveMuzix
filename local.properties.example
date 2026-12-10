@@ -1,0 +1,27 @@
+## WaveMuzix Local Configuration Template
+## Copy this file to `local.properties` (which is git-ignored) and fill in your values.
+## Never commit real credentials or signing passwords to version control.
+
+# Android SDK location (auto-populated by Android Studio)
+# sdk.dir=/path/to/Android/Sdk
+
+# Optional: Last.fm API credentials (https://www.last.fm/api/account/create)
+LASTFM_API_KEY=
+LASTFM_API_SECRET=
+
+# Optional: Email OTP delivery (only required if using built-in SMTP/SendGrid OTP)
+SENDGRID_API_KEY=
+GMAIL_SENDER_EMAIL=
+GMAIL_APP_PASSWORD=
+
+# Optional: Firebase Realtime Database URL (for app update checks)
+FIREBASE_RTDB_URL=
+
+# Optional: Tervixa Desktop Control Center API endpoint (HTTPS)
+REMOTE_CONTROL_ENDPOINT=
+
+# Optional: Release APK signing keystore
+RELEASE_STORE_FILE=
+RELEASE_STORE_PASSWORD=
+RELEASE_KEY_ALIAS=
+RELEASE_KEY_PASSWORD=

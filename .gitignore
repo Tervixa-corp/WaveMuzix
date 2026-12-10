@@ -1,6 +1,7 @@
 *.iml
 .gradle
 /local.properties
+local.properties
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
@@ -9,7 +10,17 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/app/build
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+
+# Secrets, Firebase configs, and release signing keys (NEVER commit these!)
+app/google-services.json
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env
+.env.*

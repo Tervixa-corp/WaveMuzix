@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+  <title id="title">Wave Muzix</title>
+  <desc id="desc">A gradient banner for the Wave Muzix Android music app.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10132c"/>
+      <stop offset="0.55" stop-color="#20205a"/>
+      <stop offset="1" stop-color="#103b57"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#55e6c1"/>
+      <stop offset="0.52" stop-color="#5dc8ff"/>
+      <stop offset="1" stop-color="#b48cff"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#53e4c0" stop-opacity="0.05"/>
+      <stop offset="0.5" stop-color="#57bdff" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#b48cff" stop-opacity="0.12"/>
+    </linearGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#dce6ff" opacity="0.14"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="420" rx="30" fill="url(#bg)"/>
+  <rect width="1200" height="420" rx="30" fill="url(#dots)"/>
+  <circle cx="1015" cy="120" r="190" fill="#7758dc" opacity="0.13"/>
+  <circle cx="140" cy="365" r="220" fill="#28ceb3" opacity="0.09"/>
+  <path d="M0 316 C150 262 230 361 380 312 S620 263 770 312 1010 360 1200 286 V420 H0Z" fill="url(#wave)"/>
+  <path d="M0 338 C170 285 245 375 410 325 S650 281 800 326 1045 365 1200 308" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.65"/>
+  <path d="M0 358 C165 312 260 393 425 347 S665 305 825 346 1045 384 1200 333" fill="none" stroke="#a7d9ff" stroke-width="1.5" opacity="0.35"/>
+  <g transform="translate(82 94)">
+    <rect x="0" y="0" width="58" height="58" rx="18" fill="url(#accent)"/>
+    <path d="M15 31c7-17 13 17 20 0s13 17 20 0" fill="none" stroke="#10132c" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <text x="82" y="222" fill="#ffffff" font-family="Segoe UI, Arial, sans-serif" font-size="74" font-weight="750" letter-spacing="-2">Wave Muzix</text>
+  <text x="88" y="271" fill="#d5dcf5" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="400">Your music. Your flow.</text>
+  <g transform="translate(87 311)" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1">
+    <rect width="147" height="34" rx="17" fill="#ffffff" fill-opacity="0.1" stroke="#71e4ca" stroke-opacity="0.55"/>
+    <text x="73.5" y="22" text-anchor="middle" fill="#a8f5e4">DISCOVER</text>
+    <rect x="160" width="137" height="34" rx="17" fill="#ffffff" fill-opacity="0.1" stroke="#70caff" stroke-opacity="0.55"/>
+    <text x="228.5" y="22" text-anchor="middle" fill="#b7e5ff">LISTEN</text>
+    <rect x="310" width="134" height="34" rx="17" fill="#ffffff" fill-opacity="0.1" stroke="#c19dff" stroke-opacity="0.55"/>
+    <text x="377" y="22" text-anchor="middle" fill="#e0d0ff">YOUR LIBRARY</text>
+  </g>
+  <g transform="translate(936 113)" opacity="0.92">
+    <circle cx="95" cy="95" r="93" fill="#ffffff" fill-opacity="0.055" stroke="#dce6ff" stroke-opacity="0.18"/>
+    <circle cx="95" cy="95" r="70" fill="none" stroke="url(#accent)" stroke-width="2" opacity="0.7"/>
+    <path d="M67 95c9-26 18 26 28 0s19 26 28 0" fill="none" stroke="url(#accent)" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="95" cy="95" r="5" fill="#fff"/>
+  </g>
+</svg>

@@ -6,34 +6,49 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     id("com.google.devtools.ksp")
-    alias(libs.plugins.google.services)
 }
 
+val hasGoogleServicesJson = file("google-services.json").exists()
+
 android {
-    namespace = "com.example.wavemuzix"
+    namespace = "com.tervixa.wavemuzix"
     compileSdk = 37
 
+    val localProps = Properties().apply {
+        val localFile = rootProject.file("local.properties")
+        if (localFile.exists()) {
+            FileInputStream(localFile).use { load(it) }
+        }
+    }
+
+    fun secretProp(key: String, defaultValue: String = ""): String {
+        val fromEnv = System.getenv(key)
+        val fromLocal = localProps.getProperty(key)
+        return (fromEnv ?: fromLocal ?: defaultValue).replace("\"", "\\\"")
+    }
+
     defaultConfig {
-        applicationId = "com.example.wavemuzix"
+        applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.0.1 (trial)"
+        versionCode = 12
+        versionName = "1.2"
 
-        // Load SendGrid API Key from local.properties
-        val properties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            val stream = FileInputStream(localPropertiesFile)
-            properties.load(stream)
-            stream.close()
+        // All secrets and external service endpoints are injected via local.properties or CI env vars.
+        // Never commit real credentials to version control. See local.properties.example.
+        buildConfigField("String", "SENDGRID_API_KEY", "\"${secretProp("SENDGRID_API_KEY")}\"")
+        buildConfigField("String", "GMAIL_APP_PASSWORD", "\"${secretProp("GMAIL_APP_PASSWORD")}\"")
+        buildConfigField("String", "GMAIL_SENDER_EMAIL", "\"${secretProp("GMAIL_SENDER_EMAIL")}\"")
+        buildConfigField("String", "LASTFM_API_KEY", "\"${secretProp("LASTFM_API_KEY")}\"")
+        buildConfigField("String", "LASTFM_API_SECRET", "\"${secretProp("LASTFM_API_SECRET")}\"")
+        buildConfigField("String", "FIREBASE_RTDB_URL", "\"${secretProp("FIREBASE_RTDB_URL")}\"")
+        buildConfigField("String", "REMOTE_CONTROL_ENDPOINT", "\"${secretProp("REMOTE_CONTROL_ENDPOINT")}\"")
+
+        // When open-source contributors build without app/google-services.json, provide a safe
+        // compile-time placeholder for default_web_client_id so Gradle builds with zero errors.
+        if (!hasGoogleServicesJson) {
+            resValue("string", "default_web_client_id", "")
         }
-        val sendGridKey = properties.getProperty("SENDGRID_API_KEY") ?: ""
-        buildConfigField("String", "SENDGRID_API_KEY", "\"$sendGridKey\"")
-        val gmailAppPassword = properties.getProperty("GMAIL_APP_PASSWORD") ?: ""
-        buildConfigField("String", "GMAIL_APP_PASSWORD", "\"$gmailAppPassword\"")
-        val gmailSenderEmail = properties.getProperty("GMAIL_SENDER_EMAIL") ?: "wavemuzix@gmail.com"
-        buildConfigField("String", "GMAIL_SENDER_EMAIL", "\"$gmailSenderEmail\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -41,10 +56,26 @@ android {
         }
     }
 
+    signingConfigs {
+        val ksPath = secretProp("RELEASE_STORE_FILE")
+        if (ksPath.isNotBlank() && rootProject.file(ksPath).exists()) {
+            create("release") {
+                storeFile = rootProject.file(ksPath)
+                storePassword = secretProp("RELEASE_STORE_PASSWORD")
+                keyAlias = secretProp("RELEASE_KEY_ALIAS")
+                keyPassword = secretProp("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            val releaseSign = signingConfigs.findByName("release")
+            if (releaseSign != null) {
+                signingConfig = releaseSign
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -66,13 +97,8 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
-
-    /* configurations.all {
-        exclude(group = "com.google.protobuf", module = "protobuf-javalite")
-        exclude(group = "androidx.compose.runtime", module = "runtime-annotation")
-        exclude(group = "androidx.compose.runtime", module = "runtime-annotation-android")
-    } */
 }
 
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
@@ -82,7 +108,6 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     }
 }
 
-// Fix for KSP unexpected jvm signature V
 project.extensions.configure<com.google.devtools.ksp.gradle.KspExtension> {
     arg("ksp.kotlin.skipMetadataVersionCheck", "true")
 }
@@ -103,7 +128,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.runtime)
     implementation("androidx.compose.runtime:runtime-saveable")
-    
+
     implementation(libs.androidx.compose.material3)
 
     implementation(libs.androidx.graphics.shapes)
@@ -129,15 +154,17 @@ dependencies {
     implementation("com.github.teamnewpipe:NewPipeExtractor:v0.26.5") {
         exclude(group = "com.google.protobuf", module = "protobuf-javalite")
     }
-    implementation("com.google.protobuf:protobuf-javalite:4.26.1") // Explicitly include version needed for Firestore
+    implementation("com.google.protobuf:protobuf-javalite:4.26.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation(libs.glide.compose)
     implementation(libs.androidx.palette)
-    
+
     // UI Libraries
     implementation(libs.haze)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.glass)
     implementation(libs.liquidglass)
-    
+
     // Material Motion
     implementation("io.github.fornewid:material-motion-compose-core:2.0.1")
 
@@ -149,7 +176,7 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-    
+
     // Work Manager
     implementation(libs.androidx.work.runtime)
     implementation(libs.mp3agic)
@@ -173,4 +200,10 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+}
+
+// Apply Google Services plugin ONLY when app/google-services.json is present so
+// open-source builds succeed out-of-the-box without committing Firebase credentials.
+if (hasGoogleServicesJson) {
+    apply(plugin = "com.google.gms.google-services")
 }

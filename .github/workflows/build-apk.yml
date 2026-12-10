@@ -14,14 +14,21 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
 
-      - name: Auto-Extract Project ZIP (Mobile Upload Support)
+      - name: Auto-Extract Latest Project ZIP (Mobile Upload Support)
         run: |
           if ls *.zip 1> /dev/null 2>&1; then
-            echo "Found ZIP file in repository root. Extracting..."
-            for z in *.zip; do
-              unzip -o "$z"
-            done
+            # Always select the most recently committed .zip file in git history
+            # (prevents older 'WaveMuzix-SimpMusic-Updated.zip' from overwriting 'WaveMuzix-SimpMusic-Updated (1).zip')
+            LATEST_ZIP=$(git log --name-only --pretty=format: -- "*.zip" | grep -v '^$' | head -n 1 || true)
+            if [ -z "$LATEST_ZIP" ] || [ ! -f "$LATEST_ZIP" ]; then
+              LATEST_ZIP=$(ls -1 *.zip | sort -V | tail -n 1)
+            fi
+            echo "Extracting latest uploaded ZIP: $LATEST_ZIP"
+            unzip -o "$LATEST_ZIP"
+            rm -f *.zip
           fi
           if [ ! -f "gradlew" ]; then
             SUBDIR=$(find . -maxdepth 2 -name "gradlew" | head -n 1 | xargs dirname 2>/dev/null || true)
@@ -52,7 +59,15 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon 2>&1 | tee gradle_build.log || {
+            echo "=========================================="
+            echo "KOTLIN COMPILER ERRORS SUMMARY:"
+            grep -E "^e: |FAILURE:|What went wrong" gradle_build.log || true
+            echo "=========================================="
+            exit 1
+          }
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
