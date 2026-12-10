@@ -11,7 +11,7 @@ plugins {
 val googleServicesFile = file("google-services.json")
 val firebaseAppId = "com.tervixa.wavemuzix"
 val hasGoogleServicesJson = googleServicesFile.exists() &&
-    googleServicesFile.readText().contains("\"\"")
+    googleServicesFile.readText().contains("\"com.tervixa.wavemuzix\"")
 
 android {
     namespace = "com.tervixa.wavemuzix"
