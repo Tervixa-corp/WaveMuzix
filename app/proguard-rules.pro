@@ -35,3 +35,20 @@
 # Keep the Rhino runtime that NewPipeExtractor uses for signature de-obfuscation.
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.** { *; }
+
+# Keep generic signatures, annotations, and inner classes required by Gson TypeToken & Retrofit
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+
+# Keep all Gson models, Room entities, repository responses, and Firebase DTOs intact
+-keep class com.tervixa.wavemuzix.model.** { *; }
+-keep class com.tervixa.wavemuzix.data.database.** { *; }
+-keep class com.tervixa.wavemuzix.data.FirebaseSyncManager$** { *; }
+-keep class com.tervixa.wavemuzix.data.RemoteControlRepository$** { *; }
+-keep class com.tervixa.wavemuzix.data.UpdateManager$** { *; }
+-keep class com.tervixa.wavemuzix.repository.HomeResponse { *; }
+-keep class com.tervixa.wavemuzix.repository.HomeShelf { *; }
+-keep class com.tervixa.wavemuzix.repository.SearchSuggestionsResponse { *; }
+-keep class com.tervixa.wavemuzix.repository.ArtistDetail { *; }
+-keep class com.tervixa.wavemuzix.repository.PlaylistDetail { *; }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken

@@ -22,3 +22,7 @@
 - Removed committed `app/google-services.json`, RTDB export, root debug dumps, and duplicate CI workflow; installed full GNU GPL v3.0 `LICENSE`.
 - Guarded all Firebase calls (`LoginViewModel`, `AdminPortalScreen`, `ManageAccountScreen`, `LibraryScreen`, `MainViewModel`, `NotificationPushScreen`, `AppLogger`) behind `FirebaseGuard.isReady()`.
 - Fixed ExoPlayer wrong-thread access in `warmUpRestoredSongCache`, scoped `DownloadManager.cancelAllDownloads` to `"wavemuzix_download"`, hardened `00:00` network-drop recovery and 10-min background service survival, fixed Compose `LazyColumn`/`LazyRow` duplicate-key crashes, and eliminated unsafe `!!` force-unwraps across screens.
+
+## Update: crash fix (versionCode 15)
+
+This build fixes a crash. Install over the old 1.4 build; you do not need to uninstall.

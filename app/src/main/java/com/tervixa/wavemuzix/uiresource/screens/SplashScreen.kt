@@ -104,7 +104,7 @@ fun SplashScreen(
                         Color.Transparent,
                     ),
                     center = Offset(size.width / 2f, size.height * 0.44f),
-                    radius = size.minDimension * 0.58f,
+                    radius = (size.minDimension * 0.58f).coerceAtLeast(1f),
                 ),
             )
         }

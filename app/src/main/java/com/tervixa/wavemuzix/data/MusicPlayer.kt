@@ -4267,7 +4267,7 @@ object MusicPlayer {
                     .header("Origin", "https://music.youtube.com")
                     .header("Referer", "https://music.youtube.com/")
                 if (!cookies.isNullOrEmpty()) {
-                    reqBuilder.header("Cookie", cookies!!)
+                    cookies?.let { reqBuilder.header("Cookie", it) }
                 }
                 RetrofitClient.getOkHttpClient().newCall(reqBuilder.build()).execute().use { resp ->
                     if (!resp.isSuccessful) return@use

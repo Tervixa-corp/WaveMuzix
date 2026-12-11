@@ -48,15 +48,17 @@ class MyDownloader private constructor(private val client: OkHttpClient) : Downl
     companion object {
         private var instance: MyDownloader? = null
 
+        @Synchronized
         fun getInstance(): MyDownloader {
-            if (instance == null) {
-                val client = OkHttpClient.Builder()
-                    .connectTimeout(30, TimeUnit.SECONDS)
-                    .readTimeout(30, TimeUnit.SECONDS)
-                    .build()
-                instance = MyDownloader(client)
-            }
-            return instance!!
+            val existing = instance
+            if (existing != null) return existing
+            val client = OkHttpClient.Builder()
+                .connectTimeout(30, TimeUnit.SECONDS)
+                .readTimeout(30, TimeUnit.SECONDS)
+                .build()
+            val created = MyDownloader(client)
+            instance = created
+            return created
         }
     }
 }

@@ -214,7 +214,7 @@ fun Modifier.drawInteractiveGlass(
                                 Color.Transparent,
                             ),
                             center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
-                            radius = size.minDimension * 1.25f,
+                            radius = (size.minDimension * 1.25f).coerceAtLeast(1f),
                         ),
                         blendMode = BlendMode.Plus,
                     )

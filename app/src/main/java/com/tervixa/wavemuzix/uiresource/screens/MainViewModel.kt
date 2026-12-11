@@ -82,7 +82,7 @@ class MainViewModel : ViewModel() {
         
         // STAGE 1: Immediate UI-critical settings
         com.tervixa.wavemuzix.data.NetworkClientProvider.init(context)
-        com.tervixa.wavemuzix.data.AutoBackupWorker.scheduleOrCancel(context)
+        runCatching { com.tervixa.wavemuzix.data.AutoBackupWorker.scheduleOrCancel(context) }
         val settingsManager = SettingsManager(context)
         currentAccentColor = Color(settingsManager.accentColor)
         isLiquidGlass = settingsManager.isLiquidGlass
@@ -97,8 +97,7 @@ class MainViewModel : ViewModel() {
         isOnboardingComplete = settingsManager.isOnboardingComplete
         userLocation = settingsManager.userLocation
 
-        // Update Launcher Icon to match internal theme setting on startup
-        IconManager.updateIcon(context, themeMode)
+        // Never toggle launcher activity-aliases during startup (kills app on MIUI/HyperOS & Android 12+).
         
 
         // OFFLINE CACHE: Load previous Home data immediately to eliminate "white screen" lag
@@ -388,8 +387,7 @@ class MainViewModel : ViewModel() {
         SettingsManager.reactiveSwipeRightAction = settingsManager.songSwipeRightAction
         SettingsManager.reactiveSwipeLeftAction = settingsManager.songSwipeLeftAction
 
-            // Update Launcher Icon to match new internal theme setting
-            IconManager.updateIcon(context, themeMode)
+            // Icon switching is triggered explicitly from Settings -> App Icon.
 
             kotlinx.coroutines.delay(1000)
             isUpdatingSettings = false

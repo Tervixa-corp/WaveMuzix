@@ -66,6 +66,8 @@ abstract class AppDatabase : RoomDatabase() {
                     "wave_database"
                 )
                     .addMigrations(MIGRATION_10_11)
+                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigrationOnDowngrade()
                     .build()
                 INSTANCE = instance
                 instance

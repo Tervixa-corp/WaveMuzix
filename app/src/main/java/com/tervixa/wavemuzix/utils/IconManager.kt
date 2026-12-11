@@ -44,24 +44,28 @@ object IconManager {
             if (isDarkMode) "MainActivityDark" else "MainActivityLight"
         }
 
-        val targetComponent = ComponentName(packageName, "$packageName.$targetAliasName")
-        if (packageManager.getComponentEnabledSetting(targetComponent) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
-            packageManager.setComponentEnabledSetting(
-                targetComponent,
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                PackageManager.DONT_KILL_APP,
-            )
-        }
-
-        aliasMap.values.filter { it != targetAliasName }.forEach { other ->
-            val comp = ComponentName(packageName, "$packageName.$other")
-            if (packageManager.getComponentEnabledSetting(comp) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+        try {
+            val targetComponent = ComponentName(packageName, "$packageName.$targetAliasName")
+            if (packageManager.getComponentEnabledSetting(targetComponent) != PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
                 packageManager.setComponentEnabledSetting(
-                    comp,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    targetComponent,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                     PackageManager.DONT_KILL_APP,
                 )
             }
+
+            aliasMap.values.filter { it != targetAliasName }.forEach { other ->
+                val comp = ComponentName(packageName, "$packageName.$other")
+                if (packageManager.getComponentEnabledSetting(comp) != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
+                    packageManager.setComponentEnabledSetting(
+                        comp,
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP,
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            // OEM launchers (MIUI/HyperOS) may reject dynamic alias switches; never crash.
         }
     }
 

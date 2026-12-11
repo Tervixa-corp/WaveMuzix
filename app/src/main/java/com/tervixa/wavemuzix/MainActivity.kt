@@ -54,8 +54,8 @@ import com.tervixa.wavemuzix.uiresource.screens.NotificationsScreen
 import com.tervixa.wavemuzix.uiresource.screens.PlaylistScreen
 import com.tervixa.wavemuzix.uiresource.screens.ArtistScreen
 import com.tervixa.wavemuzix.uiresource.screens.PlayerScreen
-import com.tervixa.wavemuzix.uiresource.screens.RadioBuilderScreen
 import com.tervixa.wavemuzix.uiresource.screens.QueueScreen
+import com.tervixa.wavemuzix.uiresource.screens.RadioBuilderScreen
 import com.tervixa.wavemuzix.uiresource.screens.LoginScreen
 import com.tervixa.wavemuzix.uiresource.screens.AdminPortalScreen
 import com.tervixa.wavemuzix.uiresource.screens.NotificationPushScreen
@@ -93,7 +93,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var googleSignInClient: GoogleSignInClient
+    private var googleSignInClient: GoogleSignInClient? = null
     private val loginViewModel: LoginViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
 
@@ -124,14 +124,17 @@ class MainActivity : ComponentActivity() {
 
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
 
-        val webClientId = getString(R.string.default_web_client_id)
-        val gsoBuilder = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestEmail()
-        if (webClientId.isNotBlank()) {
-            gsoBuilder.requestIdToken(webClientId)
+        googleSignInClient = try {
+            val webClientId = runCatching { getString(R.string.default_web_client_id) }.getOrDefault("")
+            val gsoBuilder = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail()
+            if (webClientId.isNotBlank()) {
+                gsoBuilder.requestIdToken(webClientId)
+            }
+            GoogleSignIn.getClient(this, gsoBuilder.build())
+        } catch (_: Throwable) {
+            null
         }
-        val gso = gsoBuilder.build()
-        googleSignInClient = GoogleSignIn.getClient(this, gso)
 
         val permissionsToRequest = mutableListOf<String>()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -158,7 +161,7 @@ class MainActivity : ComponentActivity() {
         val unifiedRepository = UnifiedMusicRepository(repository, audioStreamRepository)
 
         MusicPlayer.unifiedRepository = unifiedRepository
-        MusicPlayer.cookies = CookieManager(this).getCookies()
+        MusicPlayer.cookies = runCatching { CookieManager(this).getCookies() }.getOrNull()
 
         mainViewModel.initialize(this)
 
@@ -390,7 +393,6 @@ class MainActivity : ComponentActivity() {
                                                         },
                                                         onLoginClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("login") },
                                                         onManageAccountClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("manage_account") },
-                                                        onOpenRadioBuilder = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("radio_builder") },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,
                                                         viewModel = mainViewModel,
                                                         onScrolling = { isScrolledToTop = it }
@@ -524,7 +526,14 @@ class MainActivity : ComponentActivity() {
                                                     LoginScreen(
                                                         onLoginSuccess = { mainViewModel.triggerUpdate(context); navController.navigate("legal_consent") { popUpTo("login") { inclusive = true } } },
                                                         onBack = { navController.popBackStack() },
-                                                        onGoogleSignInClick = { googleSignInLauncher.launch(googleSignInClient.signInIntent) },
+                                                        onGoogleSignInClick = {
+                                                            val client = googleSignInClient
+                                                            if (client != null) {
+                                                                googleSignInLauncher.launch(client.signInIntent)
+                                                            } else {
+                                                                android.widget.Toast.makeText(context, "Google Sign-In is unavailable in this build", android.widget.Toast.LENGTH_SHORT).show()
+                                                            }
+                                                        },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,
                                                         viewModel = loginViewModel
                                                     )
