@@ -8,7 +8,7 @@ App stores such as **F-Droid** and **IzzyOnDroid** (as well as privacy-focused A
 1. **Google Play Services Auth & Location** (`com.google.android.gms:play-services-auth`, `play-services-location`)
 2. **Firebase SDKs** (`com.google.firebase:firebase-auth`, `firebase-firestore`, `firebase-bom`, and the `com.google.gms.google-services` Gradle plugin)
 
-Just like [SimpMusic](https://github.com/maxrave-dev/SimpMusic) provides both a `full` flavor and a `foss` flavor, you can build a `foss` flavor of **WaveMuzix** where all music streaming, `FEmusic_home` scraping, word-by-word lyrics, local Room database analytics, offline downloads, and local JSON backup/restore work identically—while replacing Firebase Cloud Sync with a no-op stub.
+You can build a dedicated `foss` flavor of **WaveMuzix** where all music streaming, `FEmusic_home` scraping, word-by-word lyrics, local Room database analytics, offline downloads, and local JSON backup/restore work identically—while replacing Firebase Cloud Sync with a no-op stub.
 
 ---
 

@@ -39,3 +39,7 @@ For FOSS / F-Droid build guidance, see [docs/FOSS_BUILD.md](docs/FOSS_BUILD.md).
 - [SECURITY.md](SECURITY.md) — Private vulnerability reporting policy
 - [PRIVACY_POLICY.md](PRIVACY_POLICY.md) — Data handling & privacy commitments
 - Licensed under [GNU GPL v3.0](LICENSE).
+
+## Inspiration
+
+WaveMuzix draws design and architecture inspiration from open-source Android music clients [SimpMusic](https://github.com/maxrave-dev/SimpMusic) and [InnerTune](https://github.com/z-huang/InnerTune).

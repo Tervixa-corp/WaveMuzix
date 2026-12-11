@@ -1,6 +1,6 @@
 # WaveMuzix v1.4
 
-## Highlights (Full SimpMusic v2.7.0+ Parity & Crash Hardening)
+## Highlights (Major Feature Expansion & Crash Hardening)
 
 ### New Features
 - **Radio Builder (`Create -> Radio`)**: Combine seed artists, songs, and genres with Artist Variety, Music Discovery, and Mood Filters; save favorite presets.
