@@ -2,6 +2,8 @@
 
 ## [1.4] - 2026-12-11
 
+- **Start-up crash fixed (versionCode 15)**: This build fixes a crash on start. Install over the old 1.4 build; you do not need to uninstall.
+
 ### Added (SimpMusic v2.7.0 Feature Parity)
 - **8D Spatial Audio DSP (`EightDAudioProcessor`)**: Real-time Media3 `AudioProcessor` rotating stereo audio around the listener's head with configurable revolution period (`3–30s`) and clockwise/counter-clockwise toggle.
 - **AMOLED Pure Black Theme**: True `#000000` AMOLED mode added alongside Light, Dark, and System themes.
