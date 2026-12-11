@@ -34,7 +34,7 @@ object SecurePrefsHelper {
                     EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                 )
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 Log.w(TAG, "Keystore unavailable; falling back to private SharedPreferences", e)
                 appCtx.getSharedPreferences(SECURE_PREFS_NAME, Context.MODE_PRIVATE)
             }

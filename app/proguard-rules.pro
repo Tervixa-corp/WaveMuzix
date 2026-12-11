@@ -1,24 +1,8 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# WaveMuzix ProGuard / R8 Full Mode Rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Preserve file names and line numbers for readable crash reports in last_crash.txt
+-keepattributes SourceFile,LineNumberTable
+-keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*,RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault,Exceptions
 
 # Rhino (bundled inside NewPipeExtractor) and other libraries reference
 # desktop-only JDK classes that do not exist on Android. R8 must not fail on them.
@@ -31,16 +15,42 @@
 -dontwarn org.w3c.dom.**
 -dontwarn org.mozilla.javascript.**
 -dontwarn org.mozilla.javascript.engine.**
+-dontwarn com.sun.mail.**
+-dontwarn javax.mail.**
+-dontwarn javax.activation.**
+-dontwarn org.jsoup.**
+-dontwarn com.grack.nanojson.**
 
-# Keep the Rhino runtime that NewPipeExtractor uses for signature de-obfuscation.
+# NewPipeExtractor + Rhino JS de-obfuscation engine
 -keep class org.mozilla.javascript.** { *; }
 -keep class org.mozilla.classfile.** { *; }
+-keep class org.schabi.newpipe.** { *; }
+-keep class com.grack.nanojson.** { *; }
 
-# Keep generic signatures, annotations, and inner classes required by Gson TypeToken & Retrofit
--keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
+# Google Tink (androidx.security:security-crypto) & Protobuf-JavaLite reflection
+-keep class com.google.crypto.tink.** { *; }
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+-keep class com.google.protobuf.** { *; }
 
-# Keep all Gson models, Room entities, repository responses, and Firebase DTOs intact
+# Retrofit & OkHttp & Gson (R8 Full Mode safe)
+-keep,allowobfuscation,allowshrinking interface retrofit2.Call
+-keep,allowobfuscation,allowshrinking class retrofit2.Response
+-keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
+-keep class com.tervixa.wavemuzix.data.SponsorBlockApiService { *; }
+-keep class com.tervixa.wavemuzix.data.SponsorSegment { *; }
+-keep class com.tervixa.wavemuzix.data.EmailApiService { *; }
+-keep class com.tervixa.wavemuzix.data.SendGridRequest { *; }
+-keep class com.tervixa.wavemuzix.data.Personalization { *; }
+-keep class com.tervixa.wavemuzix.data.EmailUser { *; }
+-keep class com.tervixa.wavemuzix.data.Content { *; }
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keep class kotlin.Pair { *; }
+-keep class kotlin.Triple { *; }
+
+# Keep all WaveMuzix Gson models, Room entities, repository responses, and Firebase DTOs intact
 -keep class com.tervixa.wavemuzix.model.** { *; }
+-keep class com.tervixa.wavemuzix.data.model.** { *; }
 -keep class com.tervixa.wavemuzix.data.database.** { *; }
 -keep class com.tervixa.wavemuzix.data.FirebaseSyncManager$** { *; }
 -keep class com.tervixa.wavemuzix.data.RemoteControlRepository$** { *; }
@@ -50,5 +60,9 @@
 -keep class com.tervixa.wavemuzix.repository.SearchSuggestionsResponse { *; }
 -keep class com.tervixa.wavemuzix.repository.ArtistDetail { *; }
 -keep class com.tervixa.wavemuzix.repository.PlaylistDetail { *; }
--keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
+-keep class com.tervixa.wavemuzix.repository.VideoDetails { *; }
+
+# Compose alpha blur / backdrop libraries & Media3
+-keep class dev.chrisbanes.haze.** { *; }
+-keep class com.kashif_e.backdrop.** { *; }
+-keep class androidx.media3.** { *; }

@@ -2,11 +2,11 @@
   <img src="assets/readme/wave-muzix-banner.svg" alt="WaveMuzix Banner" width="100%" />
 </p>
 
-# WaveMuzix `v1.4`
+# WaveMuzix `v1.4.1`
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android CI](https://github.com/Tervixa-corp/WaveMuzix/actions/workflows/android.yml/badge.svg)](https://github.com/Tervixa-corp/WaveMuzix/actions/workflows/android.yml)
-[![Release](https://img.shields.io/github/v/release/Tervixa-corp/WaveMuzix)](https://github.com/Tervixa-corp/WaveMuzix/releases)
+[![Release](https://github.com/Tervixa-corp/WaveMuzix/releases)](https://github.com/Tervixa-corp/WaveMuzix/releases)
 
 **WaveMuzix** is a modern, open-source native Android music streaming & offline playback app built with **Jetpack Compose**, **Media3 ExoPlayer**, **Liquid Glass optics**, and **Material 3 Expressive** concentric dock architecture.
 
