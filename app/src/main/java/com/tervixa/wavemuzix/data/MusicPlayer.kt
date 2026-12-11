@@ -583,19 +583,38 @@ object MusicPlayer {
         }
     }
 
+    @OptIn(UnstableApi::class)
+    private val eightDAudioProcessor = EightDAudioProcessor()
+
+    @OptIn(UnstableApi::class)
+    fun update8dAudioSettings(enabled: Boolean, rotationSeconds: Float, clockwise: Boolean) {
+        eightDAudioProcessor.is8dEnabled = enabled
+        eightDAudioProcessor.rotationPeriodSeconds = rotationSeconds.coerceIn(3f, 30f)
+        eightDAudioProcessor.clockwise = clockwise
+    }
+
     private var lastTrackLoudnessDb: Double? = null
 
     private fun calculateBaseVolume(loudness: Double?): Float {
         lastTrackLoudnessDb = loudness
-        if (settingsManager?.isNormalizeVolume != true) return 1.0f
-        if (loudness == null || loudness <= 0.0) return 1.0f
-        return Math.pow(10.0, -loudness / 20.0).toFloat().coerceIn(0.25f, 1.0f)
+        val normFactor = if (settingsManager?.isNormalizeVolume != true || loudness == null || loudness <= 0.0) {
+            1.0f
+        } else {
+            Math.pow(10.0, -loudness / 20.0).toFloat().coerceIn(0.25f, 1.0f)
+        }
+        return (normFactor * AudioFxManager.preampVolumeFactor()).coerceIn(0.03f, 1.0f)
     }
 
     fun updateNormalizationState() {
         baseVolume = calculateBaseVolume(lastTrackLoudnessDb)
         val vol = (baseVolume * userVolume).coerceIn(0f, 1f)
         activePlayer?.volume = vol
+    }
+
+    fun refreshVolumeForPreamp() {
+        mainScope.launch {
+            updateNormalizationState()
+        }
     }
 
     @OptIn(UnstableApi::class)
@@ -620,8 +639,8 @@ object MusicPlayer {
             if (!ua.isNullOrBlank()) {
                 extraHeaders["User-Agent"] = ua
             }
-            if (!cookies.isNullOrEmpty()) {
-                extraHeaders["Cookie"] = cookies!!
+            cookies?.takeIf { it.isNotEmpty() }?.let { cookieHeader ->
+                extraHeaders["Cookie"] = cookieHeader
             }
             dataSpec.withAdditionalHeaders(extraHeaders)
         }
@@ -956,7 +975,7 @@ object MusicPlayer {
         if (player != null) return player
 
         synchronized(this) {
-            if (activePlayer != null) return activePlayer!!
+            activePlayer?.let { return it }
 
             if (appContext == null) appContext = context.applicationContext
             if (settingsManager == null) {
@@ -1114,7 +1133,25 @@ object MusicPlayer {
 
         val loadControl = loadControlBuilder.build()
 
-        val renderersFactory = DefaultRenderersFactory(context)
+        update8dAudioSettings(
+            enabled = settings.is8dAudioEnabled,
+            rotationSeconds = settings.eightDRotationSeconds,
+            clockwise = settings.eightDClockwise,
+        )
+
+        val renderersFactory = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): androidx.media3.exoplayer.audio.AudioSink {
+                return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(eightDAudioProcessor))
+                    .build()
+            }
+        }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
             .setEnableAudioTrackPlaybackParams(true) // Enable hardware params for smoother tempo control
 
@@ -1313,7 +1350,7 @@ object MusicPlayer {
                                 val vPlayer = getVideoPlayer(context)
                                 val videoMediaItem = MediaItem.Builder()
                                     .setMediaId(mediaId ?: "")
-                                    .setUri(Uri.parse(currentResult!!.videoUrl))
+                                    .setUri(Uri.parse(currentResult?.videoUrl.orEmpty()))
                                     .setMimeType(currentResult.videoMimeType ?: "video/mp4")
                                     .build()
                                 vPlayer.stop()
@@ -1463,7 +1500,7 @@ object MusicPlayer {
                                 Log.e("MusicPlayer", "DIAGNOSTIC: Media3 failed to parse the stream. Possible extraction corruption.")
                             }
 
-                            if ((isNetworkError || isParsingError) && consecutiveErrors < 1) {
+                            if ((isNetworkError || isParsingError) && consecutiveErrors < 2) {
                                 Log.w("MusicPlayer", "Attempting automated recovery/URL refresh for current song.")
                                 consecutiveErrors++
                                 mainScope.launch {
@@ -1854,8 +1891,18 @@ object MusicPlayer {
                     }
                 }
 
-                // 4. SimpMusic Crossfade Pre-Buffer & DJ Transition Trigger
-                val crossfadeDurationMs = ((settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12) * 1000L)
+                // 4. SimpMusic AutoMix / Crossfade Pre-Buffer & DJ Transition Trigger
+                val baseCrossfadeSec = (settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12)
+                val autoMixPlan = if (settingsManager?.isAutoMixEnabled == true && rawDuration > 30_000L) {
+                    AutoMixEngine.computePlan(
+                        outgoingDurationMs = rawDuration,
+                        outgoingLoudnessDb = lastTrackLoudnessDb,
+                        incomingLoudnessDb = null,
+                        baseCrossfadeSeconds = baseCrossfadeSec,
+                    )
+                } else null
+                val crossfadeDurationMs = autoMixPlan?.fadeDurationMs ?: (baseCrossfadeSec * 1000L)
+                val crossfadeTriggerPosMs = autoMixPlan?.outgoingFadeStartMs ?: (rawDuration - crossfadeDurationMs)
                 if (settingsManager?.isCrossfadeEnabled == true &&
                     currentP.playbackState == Player.STATE_READY &&
                     !isCrossfadeTriggered &&
@@ -1871,7 +1918,7 @@ object MusicPlayer {
                 if (settingsManager?.isCrossfadeEnabled == true &&
                     !isCrossfadeTriggered &&
                     rawDuration > (crossfadeDurationMs + 3000L) &&
-                    rawPosition >= (rawDuration - crossfadeDurationMs) &&
+                    rawPosition >= crossfadeTriggerPosMs &&
                     repeatMode != Player.REPEAT_MODE_ONE
                 ) {
                     val nextQueueSong = queue.getOrNull(currentIndex + 1)
@@ -4255,7 +4302,6 @@ object MusicPlayer {
             try {
                 val downloaded = database?.songDao()?.getDownloadByVideoId(song.videoId)
                 val cachedResumeFile = getInstantResumeCacheFile(context, song.videoId)
-                val player = getInstance(context)
                 val metadata = createMediaMetadata(song)
                 val localFile = when {
                     downloaded != null && java.io.File(downloaded.filePath).exists() -> java.io.File(downloaded.filePath)
@@ -4265,6 +4311,7 @@ object MusicPlayer {
                 if (localFile != null) {
                     withContext(Dispatchers.Main) {
                         if (currentSong?.videoId == song.videoId && !isPlaying) {
+                            val player = getInstance(context)
                             val item = MediaItem.Builder()
                                 .setUri(Uri.fromFile(localFile))
                                 .setMediaId(song.videoId)
@@ -4291,6 +4338,7 @@ object MusicPlayer {
 
                 withContext(Dispatchers.Main) {
                     if (currentSong?.videoId == song.videoId && !isPlaying) {
+                        val player = getInstance(context)
                         val item = MediaItem.Builder()
                             .setUri(result.url)
                             .setMediaId(song.videoId)

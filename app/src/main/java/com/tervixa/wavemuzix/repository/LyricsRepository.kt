@@ -47,7 +47,37 @@ class LyricsRepository {
     fun getLastSongId(): String? = lastFetchedSongId
 
     fun getCachedLyrics(videoId: String): String? = lyricsCache[videoId]?.lyrics
+    private val suppressedVideoIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     fun getCachedProvider(videoId: String): String? = lyricsCache[videoId]?.provider
+
+    /** Deletes lyrics locally for a song and suppresses re-fetching the same bad copy (SimpMusic v2.7.0 #2959). */
+    suspend fun deleteLyrics(
+        videoId: String,
+        dao: com.tervixa.wavemuzix.data.database.SongDao? = null,
+    ) {
+        suppressedVideoIds.add(videoId)
+        lyricsCache.remove(videoId)
+        if (dao != null) {
+            saveToDb(dao, videoId, "", "Deleted")
+        }
+    }
+
+    /** Saves user-supplied LRC / eLRC lyrics offline and clears suppression (SimpMusic v2.5.0 #2338). */
+    suspend fun saveCustomLyrics(
+        videoId: String,
+        rawLrc: String,
+        dao: com.tervixa.wavemuzix.data.database.SongDao? = null,
+    ): LyricsResult {
+        suppressedVideoIds.remove(videoId)
+        val enhanced = normalizeAndEnhanceLrc(rawLrc.trim())
+        val result = LyricsResult(enhanced, "Custom (Local)")
+        lyricsCache[videoId] = result
+        if (dao != null) {
+            saveToDb(dao, videoId, enhanced, "Custom (Local)")
+        }
+        return result
+    }
 
     private fun cleanTitle(title: String): String {
         return title
@@ -107,6 +137,16 @@ class LyricsRepository {
             }
         }
 
+        // Reject studio-original lyrics for remixes, live versions, acoustic, slowed/sped-up, or instrumentals
+        val variantTags = listOf("remix", "live", "acoustic", "slowed", "sped up", "reverb", "instrumental", "karaoke", "mashup")
+        val expLower = expectedTitle.lowercase()
+        val candLower = candidateTitle.orEmpty().lowercase()
+        for (tag in variantTags) {
+            val expHas = Regex("\\b${Regex.escape(tag)}\\b").containsMatchIn(expLower)
+            val candHas = Regex("\\b${Regex.escape(tag)}\\b").containsMatchIn(candLower)
+            if (expHas != candHas) return false
+        }
+
         val expTitleNorm = normalizeForComparison(expectedTitle)
         val candTitleNorm = normalizeForComparison(candidateTitle.orEmpty())
         if (expTitleNorm.isNotEmpty() && candTitleNorm.isNotEmpty()) {
@@ -156,6 +196,7 @@ class LyricsRepository {
     ): LyricsResult? = coroutineScope {
         val videoId = song.videoId
         lastFetchedSongId = videoId
+        if (suppressedVideoIds.contains(videoId)) return@coroutineScope null
         lyricsCache[videoId]?.let { return@coroutineScope it }
 
         if (dao != null) {

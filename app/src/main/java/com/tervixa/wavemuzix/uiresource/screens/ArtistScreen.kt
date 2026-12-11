@@ -203,8 +203,7 @@ fun ArtistScreen(
         drawContent()
     }
 
-    if (selectedSongForOptions != null) {
-        val song = selectedSongForOptions!!
+    selectedSongForOptions?.let { song ->
         val isDownloaded = downloadedSongs.any { it.videoId == song.videoId }
         val isFavorite = likedSongs.any { it.videoId == song.videoId }
 
@@ -377,7 +376,7 @@ fun ArtistScreen(
                             }
                             items(
                                 songsToShow,
-                                key = { "artist_song_${it.videoId}" },
+                                key = { "artist_song_${it.videoId}_${it.hashCode()}" },
                                 contentType = { "artist_song_card" },
                             ) { song ->
                                 ArtistSongCard(

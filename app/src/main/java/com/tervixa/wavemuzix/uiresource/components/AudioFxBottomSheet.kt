@@ -476,7 +476,7 @@ fun BuiltInEqualizerBottomSheet(
                     value = AudioFxManager.preampDb,
                     onValueChange = { AudioFxManager.setPreamp(context, it) },
                     enabled = isEnabled,
-                    valueRange = -8f..8f,
+                    valueRange = -30f..8f,
                     colors = SliderDefaults.colors(
                         thumbColor = Color.White,
                         activeTrackColor = accent,

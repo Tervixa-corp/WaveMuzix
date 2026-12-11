@@ -214,12 +214,58 @@ fun AccentColorPickerDialog(
         Color(0xFFA2845E),
         Color(0xFF8E8E93),
     )
+    val musicAppPresets = listOf(
+        "Spotify" to Color(0xFF1DB954),
+        "SoundCloud" to Color(0xFFFF5500),
+        "Apple Music" to Color(0xFFFA243C),
+        "YT Music" to Color(0xFFFF0033),
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Accent Colour", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold) },
         text = {
-            LazyVerticalGrid(
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Music App Presets",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    musicAppPresets.forEach { (label, presetColor) ->
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onSelect(presetColor) }
+                                .padding(vertical = 4.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(presetColor)
+                                    .border(
+                                        width = if (presetColor == current) 3.dp else 1.dp,
+                                        color = if (presetColor == current) Color.White else Color.White.copy(alpha = 0.25f),
+                                        shape = CircleShape,
+                                    ),
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 52.dp),
                 modifier = Modifier.height(260.dp),
                 contentPadding = PaddingValues(8.dp),
@@ -241,6 +287,7 @@ fun AccentColorPickerDialog(
                             .clickable { onSelect(color) },
                     )
                 }
+            }
             }
         },
         confirmButton = {
@@ -398,6 +445,21 @@ fun SettingsScreen(
 
     var showColorPicker by remember { mutableStateOf(false) }
     var showPlayerTypeDialog by remember { mutableStateOf(false) }
+    var settingsSearchQuery by remember { mutableStateOf("") }
+    var liquidGlassIntensity by remember { mutableFloatStateOf(settingsManager.liquidGlassIntensity) }
+    var appIconStyle by remember { mutableStateOf(settingsManager.appIconStyle) }
+    var isAutoMixEnabled by remember { mutableStateOf(settingsManager.isAutoMixEnabled) }
+    var showAppIconDialog by remember { mutableStateOf(false) }
+    var scrollLongText by remember { mutableStateOf(settingsManager.scrollLongText) }
+    var animatedLyricsBg by remember { mutableStateOf(settingsManager.animatedLyricsBackground) }
+    var bassReactiveLyricsBg by remember { mutableStateOf(settingsManager.bassReactiveLyricsBackground) }
+    var is8dAudioEnabled by remember { mutableStateOf(settingsManager.is8dAudioEnabled) }
+    var eightDRotationSeconds by remember { mutableFloatStateOf(settingsManager.eightDRotationSeconds) }
+    var eightDClockwise by remember { mutableStateOf(settingsManager.eightDClockwise) }
+    var aiProviderId by remember { mutableStateOf(settingsManager.aiProviderId) }
+    var aiModelId by remember { mutableStateOf(settingsManager.aiModelId) }
+    var showAiProviderDialog by remember { mutableStateOf(false) }
+    var showAiModelDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showThemeColorSourceDialog by remember { mutableStateOf(false) }
     var showCountryDialog by remember { mutableStateOf(false) }
@@ -460,6 +522,27 @@ fun SettingsScreen(
                 ),
                 flingBehavior = rememberSmoothFlingBehavior(),
             ) {
+                item(key = "settings_search_bar") {
+                    OutlinedTextField(
+                        value = settingsSearchQuery,
+                        onValueChange = { settingsSearchQuery = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp, bottom = 12.dp),
+                        placeholder = { Text("Search settings (theme, 8D audio, lyrics, AI...)") },
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search settings") },
+                        trailingIcon = {
+                            if (settingsSearchQuery.isNotEmpty()) {
+                                IconButton(onClick = { settingsSearchQuery = "" }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                }
+                            }
+                        },
+                        shape = RoundedCornerShape(20.dp),
+                    )
+                }
+
                 // GROUP 1: USER INTERFACE & APPEARANCE
                 item(key = "group_ui") {
                     SettingGroup(
@@ -510,9 +593,36 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
+                        if (liquidGlassEnabled) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                            ) {
+                                Text(
+                                    text = "Liquid Glass Look (iOS 27): ${(liquidGlassIntensity * 100).toInt()}%",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Slider(
+                                    value = liquidGlassIntensity,
+                                    onValueChange = {
+                                        liquidGlassIntensity = it
+                                        settingsManager.liquidGlassIntensity = it
+                                    },
+                                    valueRange = 0f..1f,
+                                )
+                            }
+                        }
+                        SimpSettingItem(
+                            title = "App Icon",
+                            subtitle = appIconStyle,
+                            smallSubtitle = true,
+                            onClick = { showAppIconDialog = true },
+                        )
                         SimpSettingItem(
                             title = "Now Playing / Player Screen Design",
-                            subtitle = "$playerType • Choose Classic, Material 3, Vinyl Turntable, Walkman Cassette, TP-7 Recorder, or Clover Card",
+                            subtitle = "$playerType • Choose Classic, SoundCloud, Material 3, Vinyl Turntable, Walkman Cassette, TP-7, or Clover Card",
                             smallSubtitle = true,
                             onClick = { showPlayerTypeDialog = true },
                         )
@@ -565,6 +675,116 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
+                        SimpSettingItem(
+                            title = "Scroll Long Text",
+                            subtitle = "Marquee-scroll long song and artist titles instead of ellipsizing",
+                            smallSubtitle = true,
+                            switch = scrollLongText to {
+                                scrollLongText = it
+                                settingsManager.scrollLongText = it
+                                syncSettings()
+                            },
+                        )
+                        SimpSettingItem(
+                            title = "Animated Lyrics Background",
+                            subtitle = "Slowly drifting artwork mesh behind full-screen lyrics",
+                            smallSubtitle = true,
+                            switch = animatedLyricsBg to {
+                                animatedLyricsBg = it
+                                settingsManager.animatedLyricsBackground = it
+                                syncSettings()
+                            },
+                        )
+                        SimpSettingItem(
+                            title = "Bass-Reactive Lyrics Pulse",
+                            subtitle = "Pulse the animated lyrics background subtly with song bass energy",
+                            smallSubtitle = true,
+                            isEnable = animatedLyricsBg,
+                            switch = bassReactiveLyricsBg to {
+                                bassReactiveLyricsBg = it
+                                settingsManager.bassReactiveLyricsBackground = it
+                                syncSettings()
+                            },
+                        )
+                    }
+                }
+
+                // GROUP 1B: 8D SPATIAL AUDIO & MULTI-PROVIDER AI (SimpMusic v2.7.0 Parity)
+                item(key = "group_8d_ai") {
+                    val q = settingsSearchQuery.trim()
+                    if (q.isEmpty() || listOf("8d", "spatial", "audio", "rotation", "ai", "provider", "gemini", "openrouter", "groq", "deepseek", "anthropic", "model").any { it.contains(q, ignoreCase = true) }) {
+                        SettingGroup(
+                            title = "8D Spatial Audio & AI",
+                            accentColor = accentColor,
+                        ) {
+                            SimpSettingItem(
+                                title = "AutoMix (Loudness & Drop-Aware Crossfade)",
+                                subtitle = "Fade over outgoing outros without cutting final drops and enter cleanly on incoming intros",
+                                smallSubtitle = true,
+                                switch = isAutoMixEnabled to {
+                                    isAutoMixEnabled = it
+                                    settingsManager.isAutoMixEnabled = it
+                                    syncSettings()
+                                },
+                            )
+                            SimpSettingItem(
+                                title = "8D Spatial Audio",
+                                subtitle = if (is8dAudioEnabled) "Active • ${eightDRotationSeconds.toInt()}s per revolution (${if (eightDClockwise) "Clockwise" else "Counter-clockwise"})" else "Move music smoothly around your head in stereo",
+                                smallSubtitle = true,
+                                switch = is8dAudioEnabled to {
+                                    is8dAudioEnabled = it
+                                    settingsManager.is8dAudioEnabled = it
+                                    MusicPlayer.update8dAudioSettings(it, eightDRotationSeconds, eightDClockwise)
+                                    syncSettings()
+                                },
+                            )
+                            if (is8dAudioEnabled) {
+                                SimpSettingItem(
+                                    title = "8D Rotation Direction",
+                                    subtitle = if (eightDClockwise) "Clockwise" else "Counter-clockwise",
+                                    smallSubtitle = true,
+                                    switch = eightDClockwise to {
+                                        eightDClockwise = it
+                                        settingsManager.eightDClockwise = it
+                                        MusicPlayer.update8dAudioSettings(is8dAudioEnabled, eightDRotationSeconds, it)
+                                    },
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                                ) {
+                                    Text(
+                                        text = "Revolution Period: ${eightDRotationSeconds.toInt()} seconds",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Slider(
+                                        value = eightDRotationSeconds,
+                                        onValueChange = {
+                                            eightDRotationSeconds = it
+                                            settingsManager.eightDRotationSeconds = it
+                                            MusicPlayer.update8dAudioSettings(is8dAudioEnabled, it, eightDClockwise)
+                                        },
+                                        valueRange = 3f..30f,
+                                        steps = 26,
+                                    )
+                                }
+                            }
+                            val currentProvider = com.tervixa.wavemuzix.data.AiProviderCatalog.findById(aiProviderId)
+                            SimpSettingItem(
+                                title = "AI Provider",
+                                subtitle = "${currentProvider.displayName} • Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Anthropic & more",
+                                smallSubtitle = true,
+                                onClick = { showAiProviderDialog = true },
+                            )
+                            SimpSettingItem(
+                                title = "AI Model",
+                                subtitle = aiModelId,
+                                smallSubtitle = true,
+                                onClick = { showAiModelDialog = true },
+                            )
+                        }
                     }
                 }
 
@@ -1344,6 +1564,59 @@ fun SettingsScreen(
             },
         )
     }
+    if (showAppIconDialog) {
+        SingleChoiceSettingDialog(
+            title = "Choose App Icon",
+            options = com.tervixa.wavemuzix.utils.IconManager.ICON_OPTIONS,
+            current = appIconStyle,
+            isLiquidGlass = isLiquidGlass,
+            onDismiss = { showAppIconDialog = false },
+            onSelect = { selectedIcon ->
+                appIconStyle = selectedIcon
+                settingsManager.appIconStyle = selectedIcon
+                com.tervixa.wavemuzix.utils.IconManager.applySelectedIcon(context, selectedIcon, themeMode)
+                showAppIconDialog = false
+            },
+        )
+    }
+
+    if (showAiProviderDialog) {
+        val providerNames = com.tervixa.wavemuzix.data.AiProviderCatalog.providers.map { it.displayName }
+        val currentName = com.tervixa.wavemuzix.data.AiProviderCatalog.findById(aiProviderId).displayName
+        SingleChoiceSettingDialog(
+            title = "Select AI Provider",
+            options = providerNames,
+            current = currentName,
+            isLiquidGlass = isLiquidGlass,
+            onDismiss = { showAiProviderDialog = false },
+            onSelect = { selectedName ->
+                val spec = com.tervixa.wavemuzix.data.AiProviderCatalog.providers.firstOrNull { it.displayName == selectedName }
+                    ?: com.tervixa.wavemuzix.data.AiProviderCatalog.providers.first()
+                aiProviderId = spec.id
+                aiModelId = spec.defaultModel
+                settingsManager.aiProviderId = spec.id
+                settingsManager.aiModelId = spec.defaultModel
+                showAiProviderDialog = false
+            },
+        )
+    }
+
+    if (showAiModelDialog) {
+        val currentSpec = com.tervixa.wavemuzix.data.AiProviderCatalog.findById(aiProviderId)
+        SingleChoiceSettingDialog(
+            title = "${currentSpec.displayName} Model",
+            options = currentSpec.models,
+            current = aiModelId,
+            isLiquidGlass = isLiquidGlass,
+            onDismiss = { showAiModelDialog = false },
+            onSelect = { selectedModel ->
+                aiModelId = selectedModel
+                settingsManager.aiModelId = selectedModel
+                showAiModelDialog = false
+            },
+        )
+    }
+
     if (showThemeDialog) {
         ThemeSelectionDialog(
             current = themeMode,
@@ -1643,8 +1916,7 @@ fun SettingsScreen(
     }
 
     // Real WaveMuzix WebView Login UI for Connect To Wave (YouTube Music, Spotify, Last.fm, Discord)
-    if (activeConnectDialog != null) {
-        val service = activeConnectDialog!!
+    activeConnectDialog?.let { service ->
         val isServiceConnected = when (service) {
             "YouTube Music" -> isYtmConnected
             "Spotify" -> isSpotifyConnected
@@ -1980,7 +2252,7 @@ fun ThemeSelectionDialog(
 ) {
     SingleChoiceSettingDialog(
         title = "Select Theme Mode",
-        options = listOf("Light", "Dark", "System"),
+        options = listOf("Light", "Dark", "AMOLED", "System"),
         current = current,
         isLiquidGlass = isLiquidGlass,
         onDismiss = onDismiss,

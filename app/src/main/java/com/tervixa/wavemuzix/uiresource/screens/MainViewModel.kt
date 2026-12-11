@@ -166,8 +166,8 @@ class MainViewModel : ViewModel() {
                 isOnboardingComplete = settingsManager.isOnboardingComplete
                 userLocation = settingsManager.userLocation
                 
-                Firebase.firestore.collection("users").document(currentUser!!.uid).get()
-                    .addOnSuccessListener { doc ->
+                (if (com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) currentUser?.uid?.let { uid -> Firebase.firestore.collection("users").document(uid).get() } else null)
+                    ?.addOnSuccessListener { doc ->
                         userName = doc.getString("displayName") ?: currentUser?.displayName
                         userAvatarUrl = doc.getString("photoUrl") ?: currentUser?.photoUrl?.toString()
                     }
@@ -349,7 +349,7 @@ class MainViewModel : ViewModel() {
                 val cookieManager = CookieManager(context)
                 val response = withContext(Dispatchers.IO) {
                     repository.fetchHomeContinuation(
-                        continuationToken!!,
+                        (continuationToken ?: return@withContext null),
                         cookieManager.getCookies(),
                         settingsManager.selectedLanguages,
                         userLocation ?: settingsManager.userLocation

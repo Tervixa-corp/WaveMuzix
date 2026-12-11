@@ -456,7 +456,12 @@ fun PlayerScreen(
     val settingsManager = remember { SettingsManager(context) }
     val playerType = settingsManager.playerType
 
-    if (playerType == "Material 3") {
+    if (playerType == "SoundCloud") {
+        SoundCloudPlayerScreen(
+            onBack = onBack,
+            onQueueClick = onQueueClick,
+        )
+    } else if (playerType == "Material 3") {
         Material3PlayerScreen(
             onBack = onBack,
             onQueueClick = onQueueClick,

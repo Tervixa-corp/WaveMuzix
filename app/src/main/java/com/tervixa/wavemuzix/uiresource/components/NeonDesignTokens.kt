@@ -310,3 +310,17 @@ fun NeonStatPill(
         }
     }
 }
+
+
+/**
+ * Respects `Settings -> Interface -> Scroll Long Text` (SimpMusic v2.7.0 #196 / #2789).
+ * Applies `basicMarquee()` only when enabled; otherwise lets text ellipsize cleanly.
+ */
+@androidx.compose.runtime.Composable
+fun androidx.compose.ui.Modifier.waveMarquee(): androidx.compose.ui.Modifier {
+    return if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) {
+        this.then(androidx.compose.foundation.basicMarquee())
+    } else {
+        this
+    }
+}

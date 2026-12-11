@@ -146,16 +146,18 @@ fun Modifier.drawInteractiveGlass(
                 )
                 if (isClearSheet) {
                     // Clean small refraction height for options bottom sheet, video details, etc.
+                    val glassScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveLiquidGlassIntensity.coerceIn(0.15f, 1.25f)
                     lens(
-                        refractionHeight = 6.dp.toPx(),
-                        refractionAmount = 12.dp.toPx(),
+                        refractionHeight = 6.dp.toPx() * glassScale,
+                        refractionAmount = 12.dp.toPx() * glassScale,
                         depthEffect = false,
                     )
                 } else {
                     // Reduced refraction height for sleek, low-distortion MiniPlayerBar, BottomNavBar & Notification Popup
+                    val glassScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveLiquidGlassIntensity.coerceIn(0.15f, 1.25f)
                     lens(
-                        refractionHeight = (size.minDimension / (refractionHeightFactor * 1.95f) + 1.2f.dp.toPx() * press) * 0.48f,
-                        refractionAmount = size.minDimension / refractionAmountFactor * 0.72f,
+                        refractionHeight = (size.minDimension / (refractionHeightFactor * 1.95f) + 1.2f.dp.toPx() * press) * 0.48f * glassScale,
+                        refractionAmount = size.minDimension / refractionAmountFactor * 0.72f * glassScale,
                         depthEffect = true,
                     )
                 }

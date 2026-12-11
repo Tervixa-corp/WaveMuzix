@@ -284,22 +284,29 @@ fun HomeScreen(
         }
     }
 
-    if (showUpdateDialog && updateInfo != null) {
+    val currentUpdateInfo = updateInfo
+    if (showUpdateDialog && currentUpdateInfo != null) {
+        val versionNameStr = (currentUpdateInfo["versionName"] as? String).orEmpty()
+        val notesStr = (currentUpdateInfo["notes"] as? String).orEmpty()
+        val urlStr = (currentUpdateInfo["url"] as? String).orEmpty()
+        val versionCodeAny = currentUpdateInfo["versionCode"]
         com.tervixa.wavemuzix.uiresource.components.UpdateDialog(
-            newVersionName = updateInfo!!["versionName"] as String,
-            updateNotes = updateInfo!!["notes"] as String,
+            newVersionName = versionNameStr,
+            updateNotes = notesStr,
             onDismiss = { showUpdateDialog = false },
             onUpdateClick = {
-                val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(updateInfo!!["url"] as String))
-                context.startActivity(intent)
+                if (urlStr.isNotBlank()) {
+                    val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(urlStr))
+                    context.startActivity(intent)
+                }
                 showUpdateDialog = false
             },
             onIgnoreClick = {
                 AppNotificationManager.addNotification(
                     AppNotification(
-                        id = "update_${updateInfo!!["versionCode"]}",
+                        id = "update_$versionCodeAny",
                         title = "New update available",
-                        description = "Version ${updateInfo!!["versionName"]} is ready to install",
+                        description = "Version $versionNameStr is ready to install",
                         type = NotificationType.UPDATE
                     )
                 )
@@ -309,8 +316,7 @@ fun HomeScreen(
         )
     }
 
-    if (selectedSongForOptions != null) {
-        val song = selectedSongForOptions!!
+    selectedSongForOptions?.let { song ->
         val isDownloaded = downloadedSongs.any { it.videoId == song.videoId }
         val isFavorite = likedSongs.any { it.videoId == song.videoId }
         val cookies = cookieManager.getCookies()
@@ -497,7 +503,7 @@ fun HomeScreen(
                                     ) {
                                         items(
                                             items = albums,
-                                            key = { album -> "home_album_${album["browseId"]}" }
+                                            key = { album -> "home_album_${album["browseId"]}_${album["title"]}_${album.hashCode()}" }
                                         ) { album ->
                                             PlaylistCard(
                                                 playlist = album,

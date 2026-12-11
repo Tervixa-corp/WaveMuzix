@@ -73,7 +73,7 @@ fun ManageAccountScreen(
 
     LaunchedEffect(user?.uid) {
         val userId = user?.uid
-        if (userId != null) {
+        if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
             val db = Firebase.firestore
             try {
                 val doc = db.collection("users").document(userId).get().await()
@@ -416,7 +416,7 @@ fun ManageAccountScreen(
                             
                             // 2. Save EVERYTHING to Firestore (including the Base64 photo)
                             val userId = user?.uid
-                            if (userId != null) {
+                            if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
                                 val db = Firebase.firestore
                                 val userData = mutableMapOf<String, Any>(
                                     "phoneNumber" to phoneNumber,
@@ -527,7 +527,7 @@ fun ManageAccountScreen(
                         scope.launch {
                             try {
                                 val userId = user?.uid
-                                if (userId != null) {
+                                if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
                                     Firebase.firestore.collection("users").document(userId).delete().await()
                                 }
                                 

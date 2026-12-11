@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
@@ -57,7 +58,7 @@ object AudioFxManager {
     val bandGainsDb = mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
     var bassBoostStrength by mutableIntStateOf(0) // 0..1000
     var virtualizerStrength by mutableIntStateOf(0) // 0..1000
-    var preampDb by mutableFloatStateOf(0f) // -8f..+8f
+    var preampDb by mutableFloatStateOf(0f) // -30f..+8f
 
     private var hardwareEq: Equalizer? = null
     private var hardwareBassBoost: BassBoost? = null
@@ -73,7 +74,7 @@ object AudioFxManager {
         currentPreset = settings.builtInEqPreset
         bassBoostStrength = settings.builtInBassBoostStrength.coerceIn(0, 1000)
         virtualizerStrength = settings.builtInVirtualizerStrength.coerceIn(0, 1000)
-        preampDb = settings.builtInPreampDb.coerceIn(-8f, 8f)
+        preampDb = settings.builtInPreampDb.coerceIn(-30f, 8f)
 
         val parsed = settings.builtInEqBandsCsv
             .split(",")
@@ -83,7 +84,7 @@ object AudioFxManager {
                 bandGainsDb[i] = parsed[i].coerceIn(-12f, 12f)
             }
         } else {
-            val presetBands = PRESETS[currentPreset] ?: PRESETS["Flat"]!!
+            val presetBands = PRESETS[currentPreset] ?: PRESETS["Flat"] ?: List(10) { 0f }
             for (i in 0 until 10) {
                 bandGainsDb[i] = presetBands[i]
             }
@@ -148,7 +149,8 @@ object AudioFxManager {
             }
 
             hardwarePreamp?.let { enhancer ->
-                enhancer.enabled = isEnabled && kotlin.math.abs(preampDb) > 0.1f
+                // Positive preamp boosts via LoudnessEnhancer; negative preamp (-30..0 dB) attenuates via ExoPlayer volume factor
+                enhancer.enabled = isEnabled && preampDb > 0.1f
                 if (enhancer.enabled) {
                     enhancer.setTargetGain((preampDb * 100f).roundToInt())
                 }
@@ -196,10 +198,17 @@ object AudioFxManager {
         applyCurrentStateToHardware()
     }
 
+    /** Returns linear volume attenuation factor (0.03f..1f) when preampDb is negative (-30..0 dB). */
+    fun preampVolumeFactor(): Float {
+        if (!isEnabled || preampDb >= -0.1f) return 1f
+        return 10f.pow(preampDb / 20f).coerceIn(0.0316f, 1f)
+    }
+
     fun setPreamp(context: Context, db: Float) {
-        preampDb = db.coerceIn(-8f, 8f)
+        preampDb = db.coerceIn(-30f, 8f)
         SettingsManager(context.applicationContext).builtInPreampDb = preampDb
         applyCurrentStateToHardware()
+        MusicPlayer.refreshVolumeForPreamp()
     }
 
     fun resetToFlat(context: Context) {

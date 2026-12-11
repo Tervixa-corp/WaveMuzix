@@ -94,6 +94,24 @@ private val DarkColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF2E2E38),
 )
 
+private val AmoledColorScheme = darkColorScheme(
+    primary = AccentPrimary,
+    secondary = AccentSecondary,
+    tertiary = Pink80,
+    background = Color.Black,
+    surface = Color.Black,
+    surfaceContainer = Color(0xFF0A0A0C),
+    surfaceContainerHigh = Color(0xFF141418),
+    surfaceContainerHighest = Color(0xFF1E1E24),
+    onPrimary = TextPrimary,
+    onSecondary = TextPrimary,
+    onBackground = TextPrimary,
+    onSurface = TextPrimary,
+    onSurfaceVariant = Color(0xFFA8A8B3),
+    surfaceVariant = Color(0xFF121216),
+    outlineVariant = Color(0xFF262630),
+)
+
 private val LightColorScheme = lightColorScheme(
     primary = AccentPrimary,
     secondary = AccentSecondary,
@@ -115,6 +133,7 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun WaveMuzixTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    amoledTheme: Boolean = false,
     accentColor: Color = AccentPrimary,
     themeColorSource: String = "Default",
     content: @Composable () -> Unit,
@@ -123,6 +142,11 @@ fun WaveMuzixTheme(
     val useDynamicWallpaper = themeColorSource == "Dynamic Wallpaper" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     val colorScheme = when {
+        useDynamicWallpaper && amoledTheme -> dynamicDarkColorScheme(context).copy(
+            background = Color.Black,
+            surface = Color.Black,
+            surfaceContainer = Color(0xFF0A0A0C),
+        )
         useDynamicWallpaper && darkTheme -> dynamicDarkColorScheme(context).copy(
             background = DeepBlack,
             surface = SoftBlack,
@@ -130,6 +154,7 @@ fun WaveMuzixTheme(
         useDynamicWallpaper && !darkTheme -> dynamicLightColorScheme(context).copy(
             background = Color(0xFFFAFAFA),
         )
+        amoledTheme -> AmoledColorScheme.copy(primary = accentColor)
         darkTheme -> DarkColorScheme.copy(primary = accentColor)
         else -> LightColorScheme.copy(primary = accentColor)
     }

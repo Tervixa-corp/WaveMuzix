@@ -250,7 +250,7 @@ fun QueueScreen(
         )
     }
     if (artistPickerSong != null) {
-        val artists = remember(artistPickerSong) { artistPickerSong!!.parseArtists() }
+        val artists = remember(artistPickerSong) { artistPickerSong?.parseArtists().orEmpty() }
         ArtistModalBottomSheet(
             artists = artists,
             isLiquidGlass = isLiquidGlass,
@@ -393,7 +393,7 @@ fun QueueScreen(
                                     },
                                     onDragEnd = {
                                         if (draggingIndex != null && targetIndex != null && draggingIndex != targetIndex) {
-                                            MusicPlayer.moveItem(draggingIndex!!, targetIndex!!)
+                                            val fromIdx = draggingIndex; val toIdx = targetIndex; if (fromIdx != null && toIdx != null) MusicPlayer.moveItem(fromIdx, toIdx)
                                         }
                                         draggingIndex = null
                                         targetIndex = null
@@ -428,8 +428,8 @@ fun QueueScreen(
 
                             val itemTranslationY by animateFloatAsState(
                                 targetValue = if (draggingIndex != null && targetIndex != null && !isDragging) {
-                                    val start = draggingIndex!!
-                                    val end = targetIndex!!
+                                    val start = draggingIndex ?: return@detectDragGesturesAfterLongPress
+                                    val end = targetIndex ?: return@detectDragGesturesAfterLongPress
                                     if (start < end) {
                                         if (index in (start + 1)..end) -rowShiftPx else 0f
                                     } else {

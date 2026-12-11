@@ -36,6 +36,7 @@ object AppLogger {
         }
 
         // Log to Firestore (Async)
+        if (!com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 Firebase.firestore.collection(LOGS_COLLECTION).add(logData)

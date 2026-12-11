@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.4] - 2026-12-11
+
+### Added (SimpMusic v2.7.0 Feature Parity)
+- **8D Spatial Audio DSP (`EightDAudioProcessor`)**: Real-time Media3 `AudioProcessor` rotating stereo audio around the listener's head with configurable revolution period (`3–30s`) and clockwise/counter-clockwise toggle.
+- **AMOLED Pure Black Theme**: True `#000000` AMOLED mode added alongside Light, Dark, and System themes.
+- **Music App Accent Colour Presets**: One-tap Spotify, SoundCloud, Apple Music, and YouTube Music accent presets in the colour picker.
+- **Search in Settings**: Live search field at the top of Settings to locate controls quickly.
+- **Expanded Equalizer Preamp (`-30 dB` to `+8 dB`)**: Smooth volume attenuation down to `-30 dB` for listening quietly under games or streams.
+- **Multi-Provider AI Catalog (`AiProviderConfig`)**: Support for Gemini, OpenRouter, Groq, DeepSeek, Mistral AI, xAI, Together AI, Fireworks AI, Cerebras, and Anthropic with per-provider model picker and encrypted API key storage.
+- **Lyrics Controls & Accuracy**: Remix/Live/Acoustic/Slowed candidate-mismatch guard in `LyricsRepository`, local `deleteLyrics` with suppression, offline `saveCustomLyrics` (LRC/eLRC), and Animated / Bass-Reactive Lyrics background toggles.
+- **Scroll Long Text Toggle**: Option to disable marquee scrolling for long titles.
+
+### Fixed & Hardened
+- **Open-Source Build Safety**: Removed committed `app/google-services.json` and RTDB export, guarded all Firebase calls in `LoginViewModel`, `AdminPortalScreen`, and `NotificationPushScreen` with `FirebaseGuard.isReady()`.
+- **ExoPlayer Threading Crash**: Moved `getInstance(context)` inside `Dispatchers.Main` in `MusicPlayer.warmUpRestoredSongCache`.
+- **Download Cancel Bug**: Scoped `DownloadManager.cancelAllDownloads` to `cancelAllWorkByTag("wavemuzix_download")` so `AutoBackupWorker` is no longer cancelled.
+- **Null-Safety & Layout**: Eliminated critical `!!` force-unwraps in `MainActivity`, `HomeScreen`, `MusicPlayer`, and `AudioFxManager`; removed forced portrait lock in `AndroidManifest.xml`.
+- **Repository Hygiene & CI**: Installed full GNU GPL v3.0 `LICENSE`, removed root debug dumps and duplicate workflow, and unified `.github/workflows/android.yml`.
+
 ## [1.2] - 2026-12-10
 
 The 1.1 repository on master still held the old `com.example.wavemuzix` trial app (versionCode 1). This release replaces it with the Neon source tree (`com.tervixa.wavemuzix`). Changes below come from the diff `9b06377..92d1937` (249 files).

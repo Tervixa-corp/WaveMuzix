@@ -120,7 +120,7 @@ fun NotificationsScreen(
                         item {
                             Text("Updates & Info", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
-                        items(appNotifications, key = { it.id }) { notification ->
+                        items(appNotifications.distinctBy { it.id }, key = { it.id }) { notification ->
                             var showExpandedSheet by remember { mutableStateOf(false) }
                             
                             AppNotificationCard(notification) {
@@ -146,7 +146,7 @@ fun NotificationsScreen(
                         item {
                             Text("Active Downloads", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         }
-                        items(activeDownloads, key = { it.videoId }) { download ->
+                        items(activeDownloads.distinctBy { it.videoId }, key = { it.videoId }) { download ->
                             DownloadProgressCard(download)
                         }
                     }

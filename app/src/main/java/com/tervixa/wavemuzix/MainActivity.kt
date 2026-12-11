@@ -182,9 +182,10 @@ class MainActivity : ComponentActivity() {
             val hazeState = remember { HazeState() }
             val rootSheetPortal = remember { WaveBottomSheetPortalState() }
 
+            val amoledTheme = mainViewModel.themeMode == "AMOLED"
             val darkTheme = when (mainViewModel.themeMode) {
                 "Light" -> false
-                "Dark" -> true
+                "Dark", "AMOLED" -> true
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
 
@@ -196,6 +197,7 @@ class MainActivity : ComponentActivity() {
             ) {
                 WaveMuzixTheme(
                     darkTheme = darkTheme,
+                    amoledTheme = amoledTheme,
                     accentColor = mainViewModel.currentAccentColor,
                     themeColorSource = mainViewModel.themeColorSource
                 ) {
@@ -292,18 +294,19 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                if (showUpdateDialog && updateInfoState.value != null) {
+                                val latestUpdateInfo = updateInfoState.value
+                                if (showUpdateDialog && latestUpdateInfo != null) {
                                     UIUpdateDialog(
-                                        newVersionName = updateInfoState.value!!.version.toString(),
+                                        newVersionName = latestUpdateInfo.version.toString(),
                                         updateNotes = "New features and bug fixes",
                                         onDismiss = { showUpdateDialog = false },
                                         onUpdateClick = {
-                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(updateInfoState.value!!.url))
+                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(latestUpdateInfo.url))
                                             context.startActivity(intent)
                                             showUpdateDialog = false
                                         },
                                         onIgnoreClick = {
-                                            settingsManager.lastIgnoredVersion = updateInfoState.value!!.version
+                                            settingsManager.lastIgnoredVersion = latestUpdateInfo.version
                                             showUpdateDialog = false
                                         },
                                         isLiquidGlass = mainViewModel.isLiquidGlass
@@ -386,6 +389,7 @@ class MainActivity : ComponentActivity() {
                                                         },
                                                         onLoginClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("login") },
                                                         onManageAccountClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("manage_account") },
+                                                        onOpenRadioBuilder = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("radio_builder") },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,
                                                         viewModel = mainViewModel,
                                                         onScrolling = { isScrolledToTop = it }
@@ -419,6 +423,12 @@ class MainActivity : ComponentActivity() {
                                                         onManageAccountClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("manage_account") },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,
                                                         onScrolling = { isScrolledToTop = it }
+                                                    )
+                                                }
+                                                composable("radio_builder") {
+                                                    RadioBuilderScreen(
+                                                        onBack = { navController.popBackStack() },
+                                                        onRadioStarted = { navController.popBackStack() },
                                                     )
                                                 }
                                                 composable("analytics") {

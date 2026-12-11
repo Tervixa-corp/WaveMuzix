@@ -95,9 +95,29 @@ object DownloadManager {
     fun cancelAllDownloads(context: Context) {
         activeDownloads.clear()
         latestNotification.value = null
-        androidx.work.WorkManager.getInstance(context).cancelAllWork()
+        androidx.work.WorkManager.getInstance(context).cancelAllWorkByTag("wavemuzix_download")
     }
     
+    /** Removes a completed or in-progress download immediately (SimpMusic v2.6.0 #2176). */
+    suspend fun removeDownload(context: Context, videoId: String) {
+        cancelDownload(context, videoId)
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val dao = com.tervixa.wavemuzix.data.database.AppDatabase.getDatabase(context.applicationContext).songDao()
+                val entity = dao.getDownloadByVideoId(videoId)
+                if (entity != null) {
+                    runCatching { java.io.File(entity.filePath).delete() }
+                    dao.deleteDownload(videoId)
+                }
+            }
+        }
+    }
+
+    /** Multi-select batch removal of downloaded tracks (SimpMusic v2.6.0 #2709). */
+    suspend fun removeDownloadsBatch(context: Context, videoIds: Collection<String>) {
+        videoIds.forEach { removeDownload(context, it) }
+    }
+
     fun clearLatestNotification() {
         latestNotification.value = null
     }
@@ -115,6 +135,8 @@ object DownloadManager {
             )
             if (result != null) {
                 val request = androidx.work.OneTimeWorkRequestBuilder<DownloadWorker>()
+                    .addTag("wavemuzix_download")
+                    .addTag(song.videoId)
                     .setInputData(androidx.work.workDataOf(
                         "url" to result.url,
                         "videoId" to song.videoId,

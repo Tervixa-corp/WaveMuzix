@@ -3,6 +3,7 @@ package com.tervixa.wavemuzix.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
@@ -454,6 +455,68 @@ class SettingsManager(context: Context) {
             reactiveSwipeLeftAction = value
         }
 
+    // 8D Spatial Audio (SimpMusic v2.6.0 parity)
+    var is8dAudioEnabled: Boolean
+        get() = prefs.getBoolean("is_8d_audio_enabled", false)
+        set(value) { prefs.edit().putBoolean("is_8d_audio_enabled", value).apply() }
+
+    var eightDRotationSeconds: Float
+        get() = prefs.getFloat("eight_d_rotation_seconds", 10f).coerceIn(3f, 30f)
+        set(value) { prefs.edit().putFloat("eight_d_rotation_seconds", value.coerceIn(3f, 30f)).apply() }
+
+    var eightDClockwise: Boolean
+        get() = prefs.getBoolean("eight_d_clockwise", true)
+        set(value) { prefs.edit().putBoolean("eight_d_clockwise", value).apply() }
+
+    // Interface & Lyrics (SimpMusic v2.7.0 parity)
+    var scrollLongText: Boolean
+        get() = prefs.getBoolean("scroll_long_text", true)
+        set(value) {
+            prefs.edit().putBoolean("scroll_long_text", value).apply()
+            reactiveScrollLongText = value
+        }
+
+    var animatedLyricsBackground: Boolean
+        get() = prefs.getBoolean("animated_lyrics_background", true)
+        set(value) { prefs.edit().putBoolean("animated_lyrics_background", value).apply() }
+
+    var bassReactiveLyricsBackground: Boolean
+        get() = prefs.getBoolean("bass_reactive_lyrics_background", false)
+        set(value) { prefs.edit().putBoolean("bass_reactive_lyrics_background", value).apply() }
+
+    // Multi-Provider AI Settings (SimpMusic v2.7.0 parity)
+    var aiProviderId: String
+        get() = prefs.getString("ai_provider_id", "gemini") ?: "gemini"
+        set(value) { prefs.edit().putString("ai_provider_id", value).apply() }
+
+    var aiModelId: String
+        get() = prefs.getString("ai_model_id", AiProviderCatalog.findById(aiProviderId).defaultModel)
+            ?: AiProviderCatalog.findById(aiProviderId).defaultModel
+        set(value) { prefs.edit().putString("ai_model_id", value).apply() }
+
+    var aiApiKey: String
+        get() = securePrefs.getString("ai_api_key", "") ?: ""
+        set(value) { securePrefs.edit().putString("ai_api_key", value.trim()).apply() }
+
+    // iOS 27 Liquid Glass Look Slider (SimpMusic be0b198)
+    var liquidGlassIntensity: Float
+        get() = prefs.getFloat("liquid_glass_intensity", 0.75f).coerceIn(0f, 1f)
+        set(value) {
+            val clamped = value.coerceIn(0f, 1f)
+            prefs.edit().putFloat("liquid_glass_intensity", clamped).apply()
+            reactiveLiquidGlassIntensity = clamped
+        }
+
+    // 5-Icon Picker (SimpMusic v2.7.0 #2799)
+    var appIconStyle: String
+        get() = prefs.getString("app_icon_style", "Auto (Follow Theme)") ?: "Auto (Follow Theme)"
+        set(value) { prefs.edit().putString("app_icon_style", value).apply() }
+
+    // Loudness & Drop-Aware AutoMix Crossfade (SimpMusic v2.6.0 #2849 / v2.7.0 #2966)
+    var isAutoMixEnabled: Boolean
+        get() = prefs.getBoolean("is_automix_enabled", true)
+        set(value) { prefs.edit().putBoolean("is_automix_enabled", value).apply() }
+
     companion object {
         val SWIPE_ACTION_OPTIONS = listOf(
             "Like",
@@ -469,5 +532,7 @@ class SettingsManager(context: Context) {
         var reactiveDisableHeavyAnimations by mutableStateOf(false)
         var reactiveSwipeRightAction by mutableStateOf("Like")
         var reactiveSwipeLeftAction by mutableStateOf("Play Next")
+        var reactiveScrollLongText by mutableStateOf(true)
+        var reactiveLiquidGlassIntensity by mutableFloatStateOf(0.75f)
     }
 }

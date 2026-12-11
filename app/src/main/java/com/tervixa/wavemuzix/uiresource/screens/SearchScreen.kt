@@ -378,8 +378,7 @@ fun SearchScreen(
         )
     }
 
-    if (selectedSongForOptions != null) {
-        val song = selectedSongForOptions!!
+    selectedSongForOptions?.let { song ->
         val isDownloaded = downloadedSongs.any { it.videoId == song.videoId }
         val isFavorite = likedSongs.any { it.videoId == song.videoId }
 

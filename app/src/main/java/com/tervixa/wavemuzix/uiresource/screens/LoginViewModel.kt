@@ -4,6 +4,7 @@ import com.tervixa.wavemuzix.utils.AppLogger
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.content.Context
+import com.tervixa.wavemuzix.data.FirebaseGuard
 import com.tervixa.wavemuzix.data.FirebaseSyncManager
 import com.tervixa.wavemuzix.data.SettingsManager
 import com.tervixa.wavemuzix.data.RetrofitClient
@@ -21,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 class LoginViewModel : ViewModel() {
-    private val auth: FirebaseAuth by lazy { Firebase.auth }
+    private val auth: FirebaseAuth? get() = if (FirebaseGuard.isReady()) runCatching { Firebase.auth }.getOrNull() else null
 
     private val _user = MutableStateFlow<FirebaseUser?>(null)
     val user = _user.asStateFlow()
@@ -70,14 +71,15 @@ class LoginViewModel : ViewModel() {
     }
 
     init {
-        auth.addAuthStateListener(authStateListener)
-        // Initial check
-        _user.value = auth.currentUser
+        auth?.let { firebaseAuth ->
+            firebaseAuth.addAuthStateListener(authStateListener)
+            _user.value = firebaseAuth.currentUser
+        }
     }
 
     override fun onCleared() {
         super.onCleared()
-        auth.removeAuthStateListener(authStateListener)
+        auth?.removeAuthStateListener(authStateListener)
     }
 
     fun signInWithEmail(context: Context, email: String, password: String, onSuccess: () -> Unit) {
@@ -85,8 +87,14 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
+            val firebaseAuth = auth
+            if (firebaseAuth == null) {
+                _error.value = "Firebase is not configured in this build."
+                _isLoading.value = false
+                return@launch
+            }
             try {
-                val result = auth.signInWithEmailAndPassword(trimmedEmail, password).await()
+                val result = firebaseAuth.signInWithEmailAndPassword(trimmedEmail, password).await()
                 val user = result.user
                 
                 if (user != null) {
@@ -107,7 +115,7 @@ class LoginViewModel : ViewModel() {
                 }
             } catch (e: Exception) {
                 _error.value = e.localizedMessage ?: "Login failed"
-                auth.signOut()
+                auth?.signOut()
                 _user.value = null
             } finally {
                 _isLoading.value = false
@@ -127,8 +135,12 @@ class LoginViewModel : ViewModel() {
                     return@launch
                 }
 
+                val firebaseAuth = auth ?: run {
+                    _error.value = "Firebase is not configured in this build."
+                    return@launch
+                }
                 // Check if account already exists
-                val result = auth.fetchSignInMethodsForEmail(trimmedEmail).await()
+                val result = firebaseAuth.fetchSignInMethodsForEmail(trimmedEmail).await()
                 if (!result.signInMethods.isNullOrEmpty()) {
                     _error.value = "An account with this email already exists. Please sign in instead."
                     return@launch
@@ -138,7 +150,7 @@ class LoginViewModel : ViewModel() {
                 pendingUserData = PendingUser(trimmedEmail, password, name, phoneNumber)
                 
                 // SEND OTP EMAIL
-                sendOtpEmail(trimmedEmail, generatedOtp!!)
+                sendOtpEmail(trimmedEmail, generatedOtp.orEmpty())
                 
                 _showOtpScreen.value = true
                 startResendTimer()
@@ -172,7 +184,7 @@ class LoginViewModel : ViewModel() {
                 resetEmail = trimmedEmail
                 _isForgotPasswordMode.value = true
                 
-                sendOtpEmail(trimmedEmail, generatedOtp!!)
+                sendOtpEmail(trimmedEmail, generatedOtp.orEmpty())
                 
                 _showOtpScreen.value = true
                 startResendTimer()
@@ -215,8 +227,14 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
+            val firebaseAuth = auth
+            if (firebaseAuth == null) {
+                _error.value = "Firebase is not configured in this build."
+                _isLoading.value = false
+                return@launch
+            }
             try {
-                val result = auth.createUserWithEmailAndPassword(data.email, data.password).await()
+                val result = firebaseAuth.createUserWithEmailAndPassword(data.email, data.password).await()
                 val user = result.user
                 
                 user?.updateProfile(userProfileChangeRequest {
@@ -253,8 +271,14 @@ class LoginViewModel : ViewModel() {
         val email = resetEmail ?: return
         viewModelScope.launch {
             _isLoading.value = true
+            val firebaseAuth = auth
+            if (firebaseAuth == null) {
+                _error.value = "Firebase is not configured in this build."
+                _isLoading.value = false
+                return@launch
+            }
             try {
-                auth.sendPasswordResetEmail(email).await()
+                firebaseAuth.sendPasswordResetEmail(email).await()
                 AppLogger.info("Password reset email sent via Firebase: $email")
                 _isForgotPasswordMode.value = false
                 _showOtpScreen.value = false
@@ -279,7 +303,7 @@ class LoginViewModel : ViewModel() {
             _isLoading.value = true
             try {
                 generatedOtp = (100000..999999).random().toString()
-                sendOtpEmail(email, generatedOtp!!)
+                sendOtpEmail(email, generatedOtp.orEmpty())
                 android.widget.Toast.makeText(context, "New OTP sent to $email", android.widget.Toast.LENGTH_LONG).show()
                 startResendTimer()
             } catch (e: Exception) {
@@ -317,9 +341,15 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             _error.value = null
+            val firebaseAuth = auth
+            if (firebaseAuth == null) {
+                _error.value = "Firebase is not configured in this build."
+                _isLoading.value = false
+                return@launch
+            }
             try {
                 val credential = com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken, null)
-                val result = auth.signInWithCredential(credential).await()
+                val result = firebaseAuth.signInWithCredential(credential).await()
                 val user = result.user
                 
                 // Save/Update user info in Firestore for Admin visibility
@@ -341,7 +371,7 @@ class LoginViewModel : ViewModel() {
                 onSuccess()
             } catch (e: Exception) {
                 _error.value = e.localizedMessage ?: "Google sign-in failed"
-                auth.signOut()
+                auth?.signOut()
                 _user.value = null
             } finally {
                 _isLoading.value = false
@@ -355,7 +385,7 @@ class LoginViewModel : ViewModel() {
     }
 
     fun signOut(context: Context) {
-        auth.signOut()
+        auth?.signOut()
         
         // Also sign out from Google to allow account switching
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()

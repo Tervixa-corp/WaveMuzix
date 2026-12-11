@@ -66,7 +66,7 @@ jobs:
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: WaveMuzix-1.2
+          name: WaveMuzix-1.4
           path: dist/WaveMuzix-*-stable.apk
           if-no-files-found: error
 
@@ -81,7 +81,7 @@ jobs:
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: WaveMuzix-1.2
+          name: WaveMuzix-1.4
           path: dist
 
       - name: Remove old debug APK from the release
@@ -92,9 +92,9 @@ jobs:
       - name: Create release with APK
         uses: softprops/action-gh-release@v2
         with:
-          name: "WaveMuzix 1.2"
+          name: "WaveMuzix 1.4"
           tag_name: ${{ github.ref_name }}
-          body_path: RELEASE_NOTES_1.2.md
+          body_path: RELEASE_NOTES_1.4.md
           # The old app-release.apk asset stays on the release so its download URL keeps working.
           files: dist/WaveMuzix-*-stable.apk
           overwrite_files: false

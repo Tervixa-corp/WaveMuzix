@@ -230,7 +230,7 @@ fun LoginScreen(
 
                             if (error != null) {
                                 Text(
-                                    text = error!!,
+                                    text = error.orEmpty(),
                                     color = Color(0xFFFF453A),
                                     style = MaterialTheme.typography.labelSmall,
                                     modifier = Modifier.padding(start = 4.dp)
@@ -436,7 +436,7 @@ fun LoginScreen(
 
                         if (error != null) {
                             Text(
-                                text = error!!,
+                                text = error.orEmpty(),
                                 color = Color(0xFFFF453A),
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(start = 4.dp)

@@ -1,5 +1,7 @@
 package com.tervixa.wavemuzix.uiresource.screens
 
+import com.tervixa.wavemuzix.data.FirebaseGuard
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -92,12 +94,16 @@ fun AdminPortalScreen(
     var showUserDetail by remember { mutableStateOf<AdminUser?>(null) }
     var showClearAllMessagesDialog by remember { mutableStateOf(false) }
 
-    val db = remember { Firebase.firestore }
+    val db = remember { if (FirebaseGuard.isReady()) Firebase.firestore else null }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        val db = Firebase.firestore
+        val db = if (FirebaseGuard.isReady()) Firebase.firestore else null
+        if (db == null) {
+            isLoading = false
+            return@LaunchedEffect
+        }
         
         // Measure Latency
         val startTime = System.currentTimeMillis()
@@ -263,9 +269,10 @@ fun AdminPortalScreen(
                     onClick = {
                         showClearAllMessagesDialog = false
                         // Batch delete all notifications
-                        val collectionRef = db.collection("notifications")
+                        val firestore = db ?: return@Button
+                        val collectionRef = firestore.collection("notifications")
                         collectionRef.get().addOnSuccessListener { snapshot ->
-                            val batch = db.batch()
+                            val batch = firestore.batch()
                             snapshot.documents.forEach { batch.delete(it.reference) }
                             batch.commit().addOnSuccessListener {
                                 Toast.makeText(context, "All messages cleared", Toast.LENGTH_SHORT).show()
@@ -423,7 +430,7 @@ fun AdminOverview(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     HealthRow("Firestore Latency", "${firestoreLatency}ms", if (firestoreLatency < 100) Color.Green else if (firestoreLatency < 500) Color.Yellow else Color.Red)
-                    HealthRow("Auth Service", if (Firebase.auth.currentUser != null) "Operational" else "Degraded", Color.Green)
+                    HealthRow("Auth Service", if (FirebaseGuard.safeCurrentUser() != null) "Operational" else "Offline / Local", Color.Green)
                     HealthRow("Storage Quota", "0.5% Used", Color.Green)
                     HealthRow("API Error Rate", "0.00%", Color.Green)
                 }
@@ -543,7 +550,7 @@ fun AdminUsersList(
     isLiquidGlass: Boolean
 ) {
     val context = LocalContext.current
-    val db = Firebase.firestore
+    val db = remember { if (FirebaseGuard.isReady()) Firebase.firestore else null }
     var emailToReset by remember { mutableStateOf("") }
     var showResetDialog by remember { mutableStateOf<AdminUser?>(null) }
     var userSearchQuery by remember { mutableStateOf("") }
@@ -653,7 +660,7 @@ fun AdminUsersList(
                                     showMenu = false
                                     if (user.email.isNotBlank()) {
                                         try {
-                                            com.google.firebase.auth.FirebaseAuth.getInstance().sendPasswordResetEmail(user.email)
+                                            if (!FirebaseGuard.isReady()) { Toast.makeText(context, "Firebase is not configured in this build", Toast.LENGTH_SHORT).show() } else com.google.firebase.auth.FirebaseAuth.getInstance().sendPasswordResetEmail(user.email)
                                                 .addOnSuccessListener { 
                                                     Toast.makeText(context, "Reset email sent to ${user.email}", Toast.LENGTH_SHORT).show() 
                                                 }
@@ -674,8 +681,8 @@ fun AdminUsersList(
                                 leadingIcon = { Icon(if (user.disabled) Icons.Default.CheckCircle else Icons.Default.Block, null, tint = if (user.disabled) Color.Green else Color.Yellow) },
                                 onClick = {
                                     showMenu = false
-                                    db.collection("users").document(user.id).update("disabled", !user.disabled)
-                                        .addOnSuccessListener { Toast.makeText(context, if (user.disabled) "Account enabled" else "Account disabled", Toast.LENGTH_SHORT).show() }
+                                    db?.collection("users")?.document(user.id)?.update("disabled", !user.disabled)
+                                        ?.addOnSuccessListener { Toast.makeText(context, if (user.disabled) "Account enabled" else "Account disabled", Toast.LENGTH_SHORT).show() }
                                 }
                             )
                             HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
@@ -685,8 +692,8 @@ fun AdminUsersList(
                                 onClick = {
                                     showMenu = false
                                     // Note: This only deletes Firestore data. Full auth deletion needs Admin SDK/Cloud Function
-                                    db.collection("users").document(user.id).delete()
-                                        .addOnSuccessListener { Toast.makeText(context, "User record deleted from Firestore", Toast.LENGTH_SHORT).show() }
+                                    db?.collection("users")?.document(user.id)?.delete()
+                                        ?.addOnSuccessListener { Toast.makeText(context, "User record deleted from Firestore", Toast.LENGTH_SHORT).show() }
                                 }
                             )
                         }
@@ -724,11 +731,15 @@ fun AdminUsersList(
                 Button(
                     onClick = {
                         if (emailToReset.isNotBlank()) {
+                            if (!FirebaseGuard.isReady()) {
+                                Toast.makeText(context, "Firebase is not configured in this build", Toast.LENGTH_SHORT).show()
+                                return@Button
+                            }
                             com.google.firebase.auth.FirebaseAuth.getInstance().sendPasswordResetEmail(emailToReset)
                                 .addOnSuccessListener { 
                                     Toast.makeText(context, "Reset email sent to $emailToReset", Toast.LENGTH_SHORT).show()
                                     // Optionally update Firestore so we don't have to ask again
-                                    db.collection("users").document(showResetDialog!!.id).update("email", emailToReset)
+                                    showResetDialog?.id?.let { uid -> db?.collection("users")?.document(uid)?.update("email", emailToReset) }
                                     showResetDialog = null
                                 }
                                 .addOnFailureListener { e ->
@@ -754,7 +765,7 @@ fun AdminUsersList(
 fun AdminLogsList(logs: List<PushLog>, isLiquidGlass: Boolean) {
     val dateFormat = remember { SimpleDateFormat("dd MMM, hh:mm a", Locale.getDefault()) }
     val context = LocalContext.current
-    val db = Firebase.firestore
+    val db = remember { if (FirebaseGuard.isReady()) Firebase.firestore else null }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -805,8 +816,8 @@ fun AdminLogsList(logs: List<PushLog>, isLiquidGlass: Boolean) {
                     confirmButton = {
                         TextButton(
                             onClick = {
-                                db.collection("notifications").document(log.id).delete()
-                                    .addOnSuccessListener {
+                                db?.collection("notifications")?.document(log.id)?.delete()
+                                    ?.addOnSuccessListener {
                                         Toast.makeText(context, "Message deleted successfully", Toast.LENGTH_SHORT).show()
                                         showDeleteDialog = false
                                     }

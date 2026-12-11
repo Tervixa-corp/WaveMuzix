@@ -117,6 +117,7 @@ fun LibraryScreen(
     onSearchClick: () -> Unit,
     onLoginClick: () -> Unit,
     onManageAccountClick: () -> Unit,
+    onOpenRadioBuilder: () -> Unit = {},
     isLiquidGlass: Boolean,
     onScrolling: (Boolean) -> Unit = {}
 ) {
@@ -124,6 +125,7 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager(context) }
     var showLibraryTutorial by remember { mutableStateOf(!settingsManager.hasSeenLibraryTutorial) }
+    var showImportPlaylistDialog by remember { mutableStateOf(false) }
     val cookieManager = remember { CookieManager(context) }
     val auth = remember { if (com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) Firebase.auth else null }
 
@@ -208,7 +210,7 @@ fun LibraryScreen(
     LaunchedEffect(isLoggedIn) {
         if (isLoggedIn) {
             val userId = auth?.currentUser?.uid
-            if (userId != null) {
+            if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
                 Firebase.firestore.collection("users").document(userId).get()
                     .addOnSuccessListener { doc ->
                         userName = doc.getString("displayName") ?: auth?.currentUser?.displayName
@@ -333,6 +335,49 @@ fun LibraryScreen(
                 scrollState = listState
             )
 
+            if (showImportPlaylistDialog) {
+                com.tervixa.wavemuzix.uiresource.components.PlaylistImportDialog(
+                    playlistRepository = playlistRepository,
+                    onDismiss = { showImportPlaylistDialog = false },
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            val mix = com.tervixa.wavemuzix.data.ReplayMixGenerator.getDailyReplayMix(songDao)
+                            if (mix.isNotEmpty()) {
+                                MusicPlayer.playSong(context, mix.first(), mix, isFromFixedList = false)
+                            } else {
+                                android.widget.Toast.makeText(context, "Play a few songs first to unlock Replay Mix", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text("Replay Mix", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                }
+                OutlinedButton(
+                    onClick = onOpenRadioBuilder,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text("Radio Builder", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                }
+                OutlinedButton(
+                    onClick = { showImportPlaylistDialog = true },
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text("Import URL", maxLines = 1, style = MaterialTheme.typography.labelMedium)
+                }
+            }
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),

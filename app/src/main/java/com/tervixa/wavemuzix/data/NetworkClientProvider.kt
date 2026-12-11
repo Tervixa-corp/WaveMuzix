@@ -48,7 +48,7 @@ object NetworkClientProvider {
 
         return synchronized(this) {
             if (cachedClient != null && cachedSignature == sig) {
-                return@synchronized cachedClient!!
+                cachedClient?.let { return@synchronized it }
             }
             val builder = OkHttpClient.Builder()
                 .connectTimeout(connectTimeoutSec, TimeUnit.SECONDS)

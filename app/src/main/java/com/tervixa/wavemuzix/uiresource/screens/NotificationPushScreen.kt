@@ -1,5 +1,7 @@
 package com.tervixa.wavemuzix.uiresource.screens
 
+import com.tervixa.wavemuzix.data.FirebaseGuard
+
 import com.tervixa.wavemuzix.utils.AppLogger
 import android.net.Uri
 import android.widget.Toast
@@ -187,7 +189,7 @@ fun NotificationPushScreen(
                             
                             // EXTREME COMPRESSION & BASE64 (Option 1)
                             if (selectedImageUri != null) {
-                                val base64String = ImageUtils.compressAndEncodeToBase64(context, selectedImageUri!!)
+                                val base64String = selectedImageUri?.let { ImageUtils.compressAndEncodeToBase64(context, it) }
                                 if (base64String != null) {
                                     finalImageUrl = base64String
                                 } else {
@@ -205,6 +207,10 @@ fun NotificationPushScreen(
                                 "timestamp" to System.currentTimeMillis()
                             )
 
+                            if (!FirebaseGuard.isReady()) {
+                                Toast.makeText(context, "Firebase is not configured in this build", Toast.LENGTH_LONG).show()
+                                return@launch
+                            }
                             Firebase.firestore.collection("notifications")
                                 .document(notificationId)
                                 .set(notificationData)
