@@ -1,4 +1,5 @@
 package com.tervixa.wavemuzix.uiresource.components
+import androidx.compose.foundation.basicMarquee
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -320,7 +321,7 @@ fun NeonStatPill(
 @androidx.compose.foundation.ExperimentalFoundationApi
 fun androidx.compose.ui.Modifier.waveMarquee(): androidx.compose.ui.Modifier {
     return if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) {
-        this.then(androidx.compose.foundation.basicMarquee())
+        this.basicMarquee()
     } else {
         this
     }

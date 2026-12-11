@@ -231,12 +231,13 @@ class MainViewModel : ViewModel() {
                 }
                 
                 // Update persistent lists directly
+                val safeResponse = response ?: return@launch
                 quickPicks.clear()
-                quickPicks.addAll(response.quickPicks)
+                quickPicks.addAll(safeResponse.quickPicks)
                 trending.clear()
-                trending.addAll(response.trending)
+                trending.addAll(safeResponse.trending)
                 albums.clear()
-                albums.addAll(response.albums)
+                albums.addAll(safeResponse.albums)
                 shelves.clear()
                 shelves.addAll(response.shelves)
                 val favArtists = settingsManager.selectedArtists.take(2)
@@ -262,13 +263,13 @@ class MainViewModel : ViewModel() {
                 }
                 continuationToken = response.continuation
                 
-                if (userName == null) userName = response.userName
-                if (userAvatarUrl == null) userAvatarUrl = response.userAvatarUrl
+                if (userName == null) userName = safeResponse.userName
+                if (userAvatarUrl == null) userAvatarUrl = safeResponse.userAvatarUrl
                 
-                _homeData.value = response
+                _homeData.value = safeResponse
                 
                 // Final Performance Optimization: Pre-load top thumbnails into memory cache
-                preloadImages(context, response)
+                preloadImages(context, safeResponse)
 
                 // Cache the response to disk for the next startup
                 viewModelScope.launch(Dispatchers.IO) {
@@ -306,25 +307,25 @@ class MainViewModel : ViewModel() {
                     )
                 }
                 
+                val safeResponse = response ?: return@launch
                 quickPicks.clear()
-                quickPicks.addAll(response.quickPicks)
+                quickPicks.addAll(safeResponse.quickPicks)
                 trending.clear()
                 trending.addAll(response.trending)
                 albums.clear()
                 albums.addAll(response.albums)
                 shelves.clear()
-                val safeResponse = response ?: return@withContext Unit
                 shelves.addAll(safeResponse.shelves)
                 continuationToken = safeResponse.continuation
                 
                 if (userName == null) userName = response.userName
                 if (userAvatarUrl == null) userAvatarUrl = response.userAvatarUrl
                 
-                Log.d("MainViewModel", "Feed refreshed. Shelves: ${response.shelves.size}")
-                _homeData.value = response
+                Log.d("MainViewModel", "Feed refreshed. Shelves: ${safeResponse.shelves.size}")
+                _homeData.value = safeResponse
 
                 // Refresh memory cache for new thumbnails
-                preloadImages(context, response)
+                preloadImages(context, safeResponse)
 
                 // Update Offline Cache
                 viewModelScope.launch(Dispatchers.IO) {
@@ -356,9 +357,10 @@ class MainViewModel : ViewModel() {
                         userLocation ?: settingsManager.userLocation
                     )
                 }
-                val safeResponse = response ?: return@withContext Unit
-                shelves.addAll(safeResponse.shelves)
-                continuationToken = safeResponse.continuation
+                if (response != null) {
+                    shelves.addAll(response.shelves)
+                    continuationToken = response.continuation
+                }
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Load more failed: ${e.message}")
             } finally {
