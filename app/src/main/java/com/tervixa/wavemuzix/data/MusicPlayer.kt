@@ -649,7 +649,7 @@ object MusicPlayer {
     @OptIn(UnstableApi::class)
     private val dataSourceFactory by lazy {
         androidx.media3.datasource.DefaultDataSource.Factory(
-            appContext!!,
+            requireNotNull(appContext) { "MusicPlayer.getInstance(context) must be called first" },
             resolvingHttpDataSourceFactory
         )
     }

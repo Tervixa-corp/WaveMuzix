@@ -105,7 +105,7 @@ class MainViewModel : ViewModel() {
             viewModelScope.launch(Dispatchers.Default) {
                 try {
                     val gson = Gson()
-                    val cachedResponse = gson.fromJson(cachedJson, HomeResponse::class.java)
+                    val cachedResponse = gson.fromJson(cachedJson, HomeResponse::class.java) ?: return@launch
                     
                     // Critical: When deserializing List<Any>, Gson turns them into Maps.
                     // We need to keep the UI safe by ensuring the persistent lists are populated correctly.
@@ -135,14 +135,14 @@ class MainViewModel : ViewModel() {
                         trending.clear()
                         trending.addAll(safeTrending)
                         albums.clear()
-                        albums.addAll(cachedResponse.albums)
+                        albums.addAll(cachedResponse.albums ?: emptyList())
                         shelves.clear()
                         shelves.addAll(fixedShelves)
                         continuationToken = cachedResponse.continuation
                         _homeData.value = cachedResponse.copy(shelves = fixedShelves)
                         Log.d("MainViewModel", "Loaded Home Feed from Offline Cache (Refined Deserialization)")
                     }
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     Log.e("MainViewModel", "Failed to parse Home cache", e)
                 }
             }

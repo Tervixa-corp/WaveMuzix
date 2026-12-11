@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tervixa.wavemuzix.BuildConfig
 import com.tervixa.wavemuzix.data.AudioFxManager
 import com.tervixa.wavemuzix.data.CookieManager
 import com.tervixa.wavemuzix.data.DataBackupManager
@@ -1446,7 +1447,7 @@ fun SettingsScreen(
                     ) {
                         SimpSettingItem(
                             title = "Version",
-                            subtitle = "v1.0.0 (stable) • WaveMuzix Next-Gen Engine",
+                            subtitle = "v${BuildConfig.VERSION_NAME} (stable) • WaveMuzix Next-Gen Engine",
                             smallSubtitle = true,
                         )
                         SimpSettingItem(
@@ -2099,6 +2100,7 @@ fun PlayerTypeSelectionDialog(
         title = "Select Player Design",
         options = listOf(
             "Classic",
+            "SoundCloud",
             "Material 3",
             "Vinyl Turntable",
             "Walkman Cassette",

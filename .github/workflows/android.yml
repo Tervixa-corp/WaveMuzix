@@ -13,6 +13,8 @@ jobs:
   build:
     name: Build release APK
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -28,6 +30,17 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x gradlew
+
+      - name: Configure optional Firebase google-services.json
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
+            echo "google-services.json restored from secret"
+          else
+            echo "GOOGLE_SERVICES_JSON_BASE64 not set; building in FOSS/Firebase-optional mode"
+          fi
 
       - name: Signing report
         env:
@@ -48,8 +61,10 @@ jobs:
         run: ./gradlew assembleRelease --stacktrace
 
       - name: Give the APK a readable file name
+        id: meta
         run: |
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p dist
           mv app/build/outputs/apk/release/app-release.apk "dist/WaveMuzix-${VERSION}-stable.apk"
           ls -l dist
@@ -66,7 +81,7 @@ jobs:
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: WaveMuzix-1.4
+          name: WaveMuzix-${{ steps.meta.outputs.version }}
           path: dist/WaveMuzix-*-stable.apk
           if-no-files-found: error
 
@@ -78,25 +93,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download APK artifact
         uses: actions/download-artifact@v4
         with:
-          name: WaveMuzix-1.4
+          name: WaveMuzix-${{ needs.build.outputs.version }}
           path: dist
-
-      - name: Remove old debug APK from the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release delete-asset "${{ github.ref_name }}" app-debug.apk --repo "${{ github.repository }}" --yes || true
 
       - name: Create release with APK
         uses: softprops/action-gh-release@v2
         with:
-          name: "WaveMuzix 1.4"
+          name: "WaveMuzix ${{ needs.build.outputs.version }}"
           tag_name: ${{ github.ref_name }}
-          body_path: RELEASE_NOTES_1.4.md
-          # The old app-release.apk asset stays on the release so its download URL keeps working.
+          body_path: RELEASE_NOTES_${{ needs.build.outputs.version }}.md
           files: dist/WaveMuzix-*-stable.apk
-          overwrite_files: false
+          overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

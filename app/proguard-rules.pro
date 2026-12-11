@@ -66,3 +66,39 @@
 -keep class dev.chrisbanes.haze.** { *; }
 -keep class com.kashif_e.backdrop.** { *; }
 -keep class androidx.media3.** { *; }
+
+# --- 1.4.1 release-crash fix, proven by CI run 48717703855 ---
+# R8 full mode failed with "Missing class" for classes that Tink's
+# KeysDownloader references but that are not on Android. They are
+# desktop/server-only parts of Tink; the app never calls them.
+# -dontwarn tells the shrinker to leave those references alone.
+-dontwarn com.google.api.client.http.**
+-dontwarn com.google.api.client.http.javanet.**
+-dontwarn org.joda.time.**
+# Keep every class the app reaches by name or by reflection at run time.
+-keep class com.tervixa.wavemuzix.WaveMuzixApp { *; }
+-keep class com.tervixa.wavemuzix.MainActivity { *; }
+-keep class com.tervixa.wavemuzix.MainActivityLight { *; }
+-keep class com.tervixa.wavemuzix.MainActivityDark { *; }
+-keep class com.tervixa.wavemuzix.MainActivityLiquidGlass { *; }
+-keep class com.tervixa.wavemuzix.MainActivityMinimalLight { *; }
+-keep class com.tervixa.wavemuzix.MainActivityMinimalDark { *; }
+-keep class com.tervixa.wavemuzix.** { *; }
+-keep class androidx.security.crypto.** { *; }
+-keep class com.google.crypto.tink.** { *; }
+-keep class com.google.protobuf.** { *; }
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+-keep class retrofit2.** { *; }
+-keep class okhttp3.** { *; }
+-keep class okio.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class **.model.** { *; }
+-keep class com.tervixa.wavemuzix.data.database.** { *; }
+-keep class androidx.room.** { *; }
+-keep class androidx.work.** { *; }
+-keep class androidx.media3.** { *; }
+-keep class org.schabi.newpipe.** { *; }
+-keep class org.mozilla.javascript.** { *; }
+-keep class com.grack.nanojson.** { *; }
+-keep class dev.chrisbanes.haze.** { *; }
+-keep class com.kashif_e.backdrop.** { *; }

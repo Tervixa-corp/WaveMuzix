@@ -97,7 +97,6 @@ fun HomeScreen(
     onSongClick: (Song) -> Unit,
     onLoginClick: () -> Unit,
     onManageAccountClick: () -> Unit,
-    onOpenRadioBuilder: () -> Unit = {},
     isLiquidGlass: Boolean,
     viewModel: MainViewModel? = null,
     onScrolling: (Boolean) -> Unit = {}

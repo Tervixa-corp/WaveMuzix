@@ -8,7 +8,10 @@
 - **R8 Full Mode / ProGuard Rules (`app/proguard-rules.pro`)**: Added keep rules for Google Tink (`androidx.security:security-crypto`), Protobuf-JavaLite, NewPipeExtractor + NanoJson, Retrofit API services & DTOs (`SponsorBlockApiService`, `EmailApiService`, `data.model.**`, `repository.VideoDetails`), `kotlin.Pair`/`Triple` for Gson deserialization, Haze/Backdrop, and Media3; re-enabled `SourceFile,LineNumberTable` for readable `last_crash.txt` stack traces.
 - **Encrypted Preferences Fallback (`SecurePrefsHelper.kt`)**: Widened `catch (e: Exception)` to `catch (e: Throwable)` so Tink/Protobuf errors in release builds fall back cleanly to private `SharedPreferences`.
 - **Resource Shrinking Protection (`res/raw/keep.xml`)**: Protected launcher activity-alias icons (`ic_launcher*`), `ic_app_icon*`, and `preloaded_fonts` from being stripped when `isShrinkResources = true`.
-- **Null-Safety & Hygiene**: Removed `mediaSession!!` in `PlaybackService.kt` and added `.gitattributes` for consistent LF line endings.
+- **Offline Home Cache Null Safety (`MainViewModel.kt`)**: Guarded `HomeResponse` deserialization and `albums` list against nulls and `Throwable` errors on startup.
+- **SoundCloud Player Picker (`SettingsScreen.kt`)**: Added `"SoundCloud"` to `PlayerTypeSelectionDialog` so it can be selected directly from Settings.
+- **Dynamic Version Label (`SettingsScreen.kt`)**: Replaced hardcoded `v1.0.0` in *About Us → Version* with `BuildConfig.VERSION_NAME`.
+- **Null-Safety & Hygiene**: Removed leftover `!!` operators in `PlaybackService.kt` and `MusicPlayer.kt`, removed unused `onOpenRadioBuilder` parameter in `HomeScreen.kt`, added `.gitattributes` for consistent LF line endings, and updated `.github/workflows/android.yml` with dynamic versioning and optional `GOOGLE_SERVICES_JSON_BASE64` secret support.
 
 ## [1.4] - 2026-12-11
 
