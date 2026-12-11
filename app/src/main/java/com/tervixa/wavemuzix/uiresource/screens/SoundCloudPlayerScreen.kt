@@ -32,7 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tervixa.wavemuzix.data.MusicPlayer
-import com.tervixa.wavemuzix.uiresource.components.WaveImage
+import com.tervixa.wavemuzix.uiresource.components.WaveArtworkImage
 import kotlin.math.abs
 import kotlin.math.sin
 
@@ -81,8 +81,8 @@ fun SoundCloudPlayerScreen(
             .background(Color.Black),
     ) {
         // Full-bleed artwork card
-        WaveImage(
-            model = currentSong?.thumbnailUrl.orEmpty(),
+        WaveArtworkImage(
+            url = currentSong?.thumbnailUrl.orEmpty(),
             contentDescription = currentSong?.title,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,

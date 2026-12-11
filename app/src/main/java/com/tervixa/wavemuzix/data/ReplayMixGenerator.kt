@@ -39,6 +39,7 @@ object ReplayMixGenerator {
                     if (videoId.isNotBlank() && !orderedSongs.containsKey(videoId)) {
                         val latest = list.first()
                         orderedSongs[videoId] = Song(
+                            id = videoId,
                             videoId = videoId,
                             title = latest.title,
                             artist = latest.artist,
@@ -59,6 +60,7 @@ object ReplayMixGenerator {
             mostPlayed.forEach { entity ->
                 if (!orderedSongs.containsKey(entity.videoId) && orderedSongs.size < maxTracks) {
                     orderedSongs[entity.videoId] = Song(
+                        id = entity.videoId,
                         videoId = entity.videoId,
                         title = entity.title,
                         artist = entity.artist,

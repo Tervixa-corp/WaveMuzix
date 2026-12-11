@@ -100,10 +100,6 @@ class PlaybackService : MediaSessionService() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 mediaSession?.let { onUpdateNotification(it, false) }
             }
-
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                mediaSession?.let { onUpdateNotification(it, false) }
-            }
         }
         player.addListener(sessionListener)
 
@@ -165,7 +161,7 @@ class PlaybackService : MediaSessionService() {
         if (mediaSession != null) {
             val metadata = player.mediaMetadata
             val notification = notificationProvider.buildNotification(
-                (mediaSession ?: return),
+                (mediaSession!!),
                 metadata.title?.toString() ?: "WaveMuzix",
                 metadata.artist?.toString() ?: "Ready to play"
             )

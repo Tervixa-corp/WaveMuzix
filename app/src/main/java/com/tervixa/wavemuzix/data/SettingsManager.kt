@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 
 class SettingsManager(context: Context) {
+    private val appContext: Context = context.applicationContext
     private val prefs: SharedPreferences = context.getSharedPreferences("wave_settings", Context.MODE_PRIVATE)
+    private val securePrefs: SharedPreferences get() = SecurePrefsHelper.getSecurePrefs(appContext)
 
     // --- Core WaveMuzix + SimpMusic Appearance & UI Settings ---
     var isLiquidGlass: Boolean

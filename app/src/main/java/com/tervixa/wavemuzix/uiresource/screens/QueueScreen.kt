@@ -428,9 +428,11 @@ fun QueueScreen(
 
                             val itemTranslationY by animateFloatAsState(
                                 targetValue = if (draggingIndex != null && targetIndex != null && !isDragging) {
-                                    val start = draggingIndex ?: return@detectDragGesturesAfterLongPress
-                                    val end = targetIndex ?: return@detectDragGesturesAfterLongPress
-                                    if (start < end) {
+                                    val start = draggingIndex ?: -1
+                                    val end = targetIndex ?: -1
+                                    if (start < 0 || end < 0) {
+                                        0f
+                                    } else if (start < end) {
                                         if (index in (start + 1)..end) -rowShiftPx else 0f
                                     } else {
                                         if (index in end until start) rowShiftPx else 0f

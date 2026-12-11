@@ -56,7 +56,7 @@ class MyDownloader private constructor(private val client: OkHttpClient) : Downl
                     .build()
                 instance = MyDownloader(client)
             }
-            return instance ?: init(null)
+            return instance!!
         }
     }
 }

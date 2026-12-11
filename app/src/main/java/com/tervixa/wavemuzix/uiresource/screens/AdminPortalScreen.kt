@@ -269,7 +269,7 @@ fun AdminPortalScreen(
                     onClick = {
                         showClearAllMessagesDialog = false
                         // Batch delete all notifications
-                        val firestore = db ?: return@Button
+                        val firestore = db ?: return@TextButton
                         val collectionRef = firestore.collection("notifications")
                         collectionRef.get().addOnSuccessListener { snapshot ->
                             val batch = firestore.batch()
@@ -821,7 +821,7 @@ fun AdminLogsList(logs: List<PushLog>, isLiquidGlass: Boolean) {
                                         Toast.makeText(context, "Message deleted successfully", Toast.LENGTH_SHORT).show()
                                         showDeleteDialog = false
                                     }
-                                    .addOnFailureListener { e ->
+                                    ?.addOnFailureListener { e ->
                                         Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                                     }
                             }

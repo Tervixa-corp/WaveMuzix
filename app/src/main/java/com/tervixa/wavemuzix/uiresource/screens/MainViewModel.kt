@@ -313,8 +313,9 @@ class MainViewModel : ViewModel() {
                 albums.clear()
                 albums.addAll(response.albums)
                 shelves.clear()
-                shelves.addAll(response.shelves)
-                continuationToken = response.continuation
+                val safeResponse = response ?: return@withContext Unit
+                shelves.addAll(safeResponse.shelves)
+                continuationToken = safeResponse.continuation
                 
                 if (userName == null) userName = response.userName
                 if (userAvatarUrl == null) userAvatarUrl = response.userAvatarUrl
@@ -355,8 +356,9 @@ class MainViewModel : ViewModel() {
                         userLocation ?: settingsManager.userLocation
                     )
                 }
-                shelves.addAll(response.shelves)
-                continuationToken = response.continuation
+                val safeResponse = response ?: return@withContext Unit
+                shelves.addAll(safeResponse.shelves)
+                continuationToken = safeResponse.continuation
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Load more failed: ${e.message}")
             } finally {

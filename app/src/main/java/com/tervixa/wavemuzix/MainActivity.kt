@@ -54,6 +54,7 @@ import com.tervixa.wavemuzix.uiresource.screens.NotificationsScreen
 import com.tervixa.wavemuzix.uiresource.screens.PlaylistScreen
 import com.tervixa.wavemuzix.uiresource.screens.ArtistScreen
 import com.tervixa.wavemuzix.uiresource.screens.PlayerScreen
+import com.tervixa.wavemuzix.uiresource.screens.RadioBuilderScreen
 import com.tervixa.wavemuzix.uiresource.screens.QueueScreen
 import com.tervixa.wavemuzix.uiresource.screens.LoginScreen
 import com.tervixa.wavemuzix.uiresource.screens.AdminPortalScreen
@@ -421,6 +422,7 @@ class MainActivity : ComponentActivity() {
                                                         },
                                                         onLoginClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("login") },
                                                         onManageAccountClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("manage_account") },
+                                                        onOpenRadioBuilder = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("radio_builder") },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,
                                                         onScrolling = { isScrolledToTop = it }
                                                     )

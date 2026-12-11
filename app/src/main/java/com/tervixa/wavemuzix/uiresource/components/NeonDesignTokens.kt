@@ -317,6 +317,7 @@ fun NeonStatPill(
  * Applies `basicMarquee()` only when enabled; otherwise lets text ellipsize cleanly.
  */
 @androidx.compose.runtime.Composable
+@androidx.compose.foundation.ExperimentalFoundationApi
 fun androidx.compose.ui.Modifier.waveMarquee(): androidx.compose.ui.Modifier {
     return if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) {
         this.then(androidx.compose.foundation.basicMarquee())
