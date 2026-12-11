@@ -158,10 +158,11 @@ class PlaybackService : MediaSessionService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val player = MusicPlayer.getInstance(this)
         
-        if (mediaSession != null) {
+        val session = mediaSession
+        if (session != null) {
             val metadata = player.mediaMetadata
             val notification = notificationProvider.buildNotification(
-                (mediaSession!!),
+                session,
                 metadata.title?.toString() ?: "WaveMuzix",
                 metadata.artist?.toString() ?: "Ready to play"
             )
