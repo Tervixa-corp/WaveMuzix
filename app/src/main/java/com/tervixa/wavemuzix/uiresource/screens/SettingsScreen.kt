@@ -113,7 +113,7 @@ fun SettingGroup(
  * Indented cleanly from the section heading with a clear title + descriptive subtitle (`description`).
  */
 @Composable
-fun SimpSettingItem(
+fun WaveSettingItem(
     title: String,
     subtitle: String? = null,
     smallSubtitle: Boolean = false,
@@ -552,7 +552,7 @@ fun SettingsScreen(
                         title = "User Interface & Appearance",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Translucent Bottom & Top Bars",
                             subtitle = "Enable frosted Haze blur across the bottom navigation bar, mini player, and top headers",
                             smallSubtitle = true,
@@ -562,7 +562,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Turn Off Heavy Animations",
                             subtitle = "Disable bouncy screen transitions and shrinking bars while keeping simple swipe & heart animations",
                             smallSubtitle = true,
@@ -573,19 +573,19 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Swipe Right on Song Card",
                             subtitle = "$swipeRightAction • Action triggered when swiping a song card right",
                             smallSubtitle = true,
                             onClick = { showSwipeRightDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Swipe Left on Song Card",
                             subtitle = "$swipeLeftAction • Action triggered when swiping a song card left",
                             smallSubtitle = true,
                             onClick = { showSwipeLeftDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Enable Liquid Glass Effect",
                             subtitle = "3D refractive lens optics, vibrancy saturation, specular borders, and fluid spring motion",
                             smallSubtitle = true,
@@ -617,19 +617,19 @@ fun SettingsScreen(
                                 )
                             }
                         }
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "App Icon",
                             subtitle = appIconStyle,
                             smallSubtitle = true,
                             onClick = { showAppIconDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Now Playing / Player Screen Design",
                             subtitle = "$playerType • Choose Classic, SoundCloud, Material 3, Vinyl Turntable, Walkman Cassette, TP-7, or Clover Card",
                             smallSubtitle = true,
                             onClick = { showPlayerTypeDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Interactive Waveform Seekbar",
                             subtitle = "Render audio amplitude waveform peaks along the Now Playing progress bar",
                             smallSubtitle = true,
@@ -640,25 +640,25 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Theme Mode",
                             subtitle = themeMode,
                             smallSubtitle = true,
                             onClick = { showThemeDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Theme Colour Source",
                             subtitle = themeColorSource,
                             smallSubtitle = true,
                             onClick = { showThemeColorSourceDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Accent Colour",
                             subtitle = "#${Integer.toHexString(accentColorInt).uppercase().takeLast(6)}",
                             smallSubtitle = true,
                             onClick = { showColorPicker = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Blur Player Background",
                             subtitle = "Apply progressive artwork blur and smoothstep tint on Now Playing",
                             smallSubtitle = true,
@@ -668,7 +668,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Keep Screen On",
                             subtitle = null,
                             switch = keepScreenOn to {
@@ -678,7 +678,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Scroll Long Text",
                             subtitle = "Marquee-scroll long song and artist titles instead of ellipsizing",
                             smallSubtitle = true,
@@ -688,7 +688,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Animated Lyrics Background",
                             subtitle = "Slowly drifting artwork mesh behind full-screen lyrics",
                             smallSubtitle = true,
@@ -698,7 +698,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Bass-Reactive Lyrics Pulse",
                             subtitle = "Pulse the animated lyrics background subtly with song bass energy",
                             smallSubtitle = true,
@@ -712,7 +712,7 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 1B: 8D SPATIAL AUDIO & MULTI-PROVIDER AI (SimpMusic v2.7.0 Parity)
+                // GROUP 1B: 8D SPATIAL AUDIO & MULTI-PROVIDER AI
                 item(key = "group_8d_ai") {
                     val q = settingsSearchQuery.trim()
                     if (q.isEmpty() || listOf("8d", "spatial", "audio", "rotation", "ai", "provider", "gemini", "openrouter", "groq", "deepseek", "anthropic", "model").any { it.contains(q, ignoreCase = true) }) {
@@ -720,7 +720,7 @@ fun SettingsScreen(
                             title = "8D Spatial Audio & AI",
                             accentColor = accentColor,
                         ) {
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "AutoMix (Loudness & Drop-Aware Crossfade)",
                                 subtitle = "Fade over outgoing outros without cutting final drops and enter cleanly on incoming intros",
                                 smallSubtitle = true,
@@ -730,7 +730,7 @@ fun SettingsScreen(
                                     syncSettings()
                                 },
                             )
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "8D Spatial Audio",
                                 subtitle = if (is8dAudioEnabled) "Active • ${eightDRotationSeconds.toInt()}s per revolution (${if (eightDClockwise) "Clockwise" else "Counter-clockwise"})" else "Move music smoothly around your head in stereo",
                                 smallSubtitle = true,
@@ -742,7 +742,7 @@ fun SettingsScreen(
                                 },
                             )
                             if (is8dAudioEnabled) {
-                                SimpSettingItem(
+                                WaveSettingItem(
                                     title = "8D Rotation Direction",
                                     subtitle = if (eightDClockwise) "Clockwise" else "Counter-clockwise",
                                     smallSubtitle = true,
@@ -775,13 +775,13 @@ fun SettingsScreen(
                                 }
                             }
                             val currentProvider = com.tervixa.wavemuzix.data.AiProviderCatalog.findById(aiProviderId)
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "AI Provider",
                                 subtitle = "${currentProvider.displayName} • Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Anthropic & more",
                                 smallSubtitle = true,
                                 onClick = { showAiProviderDialog = true },
                             )
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "AI Model",
                                 subtitle = aiModelId,
                                 smallSubtitle = true,
@@ -797,7 +797,7 @@ fun SettingsScreen(
                         title = "Connect To Wave",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "YouTube Music",
                             subtitle = if (isYtmConnected) {
                                 "Connected" + (if (ytmAccountName.isNotBlank()) " • $ytmAccountName" else " • Syncing personalized mixes & library")
@@ -807,7 +807,7 @@ fun SettingsScreen(
                             smallSubtitle = true,
                             onClick = { activeConnectDialog = "YouTube Music" },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Spotify",
                             subtitle = if (isSpotifyConnected) {
                                 "Connected • Hidden Spotify session scraper & sp_dc active"
@@ -817,7 +817,7 @@ fun SettingsScreen(
                             smallSubtitle = true,
                             onClick = { activeConnectDialog = "Spotify" },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Spotify Metadata Fetching",
                             subtitle = "Automatically enrich tracks with true singer names, HD cover art, and exact durations via Spotify",
                             smallSubtitle = true,
@@ -827,7 +827,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Spotify Canvas",
                             subtitle = "Fetch looping visual canvas clips when available from Spotify",
                             smallSubtitle = true,
@@ -837,7 +837,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Last.fm Scrobbling",
                             subtitle = if (isLastFmConnected && lastFmUsername.isNotBlank()) {
                                 "Connected as @$lastFmUsername • Live Now Playing, Scrobbling & Loved Tracks active"
@@ -847,7 +847,7 @@ fun SettingsScreen(
                             smallSubtitle = true,
                             onClick = { activeConnectDialog = "Last.fm" },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Discord Rich Presence",
                             subtitle = if (isDiscordConnected) {
                                 "Connected • Broadcasting live Now Playing status to Discord"
@@ -866,24 +866,24 @@ fun SettingsScreen(
                         title = "Account & Content",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Manage Account",
                             subtitle = null,
                             onClick = onManageAccountClick,
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Content Country",
                             subtitle = contentCountry,
                             smallSubtitle = true,
                             onClick = { showCountryDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Content Languages",
                             subtitle = settingsManager.selectedLanguages.joinToString(", ") { it.replaceFirstChar { c -> c.uppercase() } },
                             smallSubtitle = true,
                             onClick = { showLanguageSelection = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Preferred Audio Language",
                             subtitle = preferredAudioLanguage,
                             smallSubtitle = true,
@@ -899,30 +899,30 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Artist Selection",
                             subtitle = null,
                             onClick = { showArtistSelection = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Streaming Audio Quality",
                             subtitle = streamingQuality,
                             smallSubtitle = true,
                             onClick = { showStreamingQualityDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Download Quality",
                             subtitle = downloadQuality,
                             smallSubtitle = true,
                             onClick = { showDownloadQualityDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Download Threads",
                             subtitle = "$downloadThreads Threads • Number of parallel chunks used by the download engine",
                             smallSubtitle = true,
                             onClick = { showThreadsDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Auto Download Liked Songs",
                             subtitle = "Automatically download any song to offline storage as soon as you tap the heart icon",
                             smallSubtitle = true,
@@ -935,7 +935,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Smart Downloads",
                             subtitle = "Automatically download your most played songs in the background for offline listening",
                             smallSubtitle = true,
@@ -949,14 +949,14 @@ fun SettingsScreen(
                             },
                         )
                         AnimatedVisibility(visible = smartDownloadsEnabled) {
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "Smart Downloads Limit",
                                 subtitle = "$smartDownloadsCount songs • Maximum number of top tracks to keep cached offline",
                                 smallSubtitle = true,
                                 onClick = { showSmartDownloadsDialog = true },
                             )
                         }
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Play Explicit Content",
                             subtitle = null,
                             switch = explicitContentEnabled to {
@@ -965,7 +965,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Send Back Listening Data to YouTube",
                             subtitle = "Report playback progress to YouTube Music to improve your personalized mixes",
                             smallSubtitle = true,
@@ -975,7 +975,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Proxy",
                             subtitle = if (usingProxy) "$proxyType · $proxyHost:$proxyPort" else "Route streaming and metadata traffic through a custom HTTP or SOCKS proxy",
                             smallSubtitle = true,
@@ -988,7 +988,7 @@ fun SettingsScreen(
                         )
                         Crossfade(targetState = usingProxy, label = "proxyCrossfade") { enabled ->
                             if (enabled) {
-                                SimpSettingItem(
+                                WaveSettingItem(
                                     title = "Configure Proxy Server",
                                     subtitle = "$proxyType://$proxyHost:$proxyPort",
                                     smallSubtitle = true,
@@ -1005,7 +1005,7 @@ fun SettingsScreen(
                         title = "Next-Gen Audio Engine",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Limit Volume (Normalize Loudness)",
                             subtitle = "Balance loudness differences across tracks so quiet and loud songs play at a consistent level",
                             smallSubtitle = true,
@@ -1018,7 +1018,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Anti-Clip Peak Limiter",
                             subtitle = "Hardware dynamics limiter that prevents distortion during bass boost or EQ gain",
                             smallSubtitle = true,
@@ -1030,7 +1030,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Seamless Gapless Playback",
                             subtitle = "Pre-buffer upcoming queue tracks in ExoPlayer for zero-silence transitions",
                             smallSubtitle = true,
@@ -1041,7 +1041,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Direct Volume Control (Hi-Res DVC)",
                             subtitle = "Bypass system notification ducking for uninterrupted high-resolution audio output",
                             smallSubtitle = true,
@@ -1053,7 +1053,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Skip Non-Music Silence",
                             subtitle = "Cut non-music dead air at track boundaries without speeding up beats or musical pauses",
                             smallSubtitle = true,
@@ -1065,13 +1065,13 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Equalizer Engine",
                             subtitle = "$equalizerType • Choose between WaveMuzix's built-in 10-band AudioFX or system equalizer",
                             smallSubtitle = true,
                             onClick = { showEqualizerTypeDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Open Wave AudioFX Equalizer",
                             subtitle = "Configure 10-band graphic EQ, 22 studio presets, Bass Boost, and Preamp gain",
                             smallSubtitle = true,
@@ -1088,7 +1088,7 @@ fun SettingsScreen(
                         title = "Playback & Crossfade",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Save Playback State",
                             subtitle = "Save exact millisecond song timestamp, cached audio stream, and queue so playback resumes instantly on reopen",
                             smallSubtitle = true,
@@ -1099,7 +1099,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Save Last Played",
                             subtitle = null,
                             switch = isSaveLastPlayed to {
@@ -1109,7 +1109,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Keep Service Alive",
                             subtitle = "Keep background media playback service active when swiping the app away",
                             smallSubtitle = true,
@@ -1120,7 +1120,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Crossfade",
                             subtitle = "Smoothly overlap the end of the outgoing song with the pre-buffered incoming song",
                             smallSubtitle = true,
@@ -1134,7 +1134,7 @@ fun SettingsScreen(
                         )
                         AnimatedVisibility(visible = isCrossfadeEnabled) {
                             Column {
-                                SimpSettingItem(
+                                WaveSettingItem(
                                     title = "Crossfade DJ Mode",
                                     subtitle = "Seamless club-style blend without volume fade dips, using midpoint EQ bass handoff",
                                     smallSubtitle = true,
@@ -1145,7 +1145,7 @@ fun SettingsScreen(
                                         syncSettings()
                                     },
                                 )
-                                SimpSettingItem(
+                                WaveSettingItem(
                                     title = "Skip Crossfade Within Same Album",
                                     subtitle = "Use natural gapless transitions when consecutive tracks belong to the same album",
                                     smallSubtitle = true,
@@ -1173,7 +1173,7 @@ fun SettingsScreen(
                             )
                         },
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Enable SponsorBlock (NEXT_SYNC)",
                             subtitle = "Automatically trim and bypass non-music segments on video tracks before playback starts",
                             smallSubtitle = true,
@@ -1185,7 +1185,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Skip Sponsor Mentions",
                             subtitle = "Bypass paid promotions and sponsor segments inside music videos",
                             smallSubtitle = true,
@@ -1198,7 +1198,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Skip Intro / Outro Silence",
                             subtitle = "Bypass long video intros, intermissions, and endcards",
                             smallSubtitle = true,
@@ -1211,7 +1211,7 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Skip Non-Music Skits & Dialogues",
                             subtitle = "Bypass acting skits and dialogue tangents in official music videos",
                             smallSubtitle = true,
@@ -1232,13 +1232,13 @@ fun SettingsScreen(
                             60000L -> "Extreme Cache (60s)"
                             else -> "Auto (Recommended)"
                         }
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Network Buffer Size",
                             subtitle = "$currentBufferLabel • Amount of audio preloaded into memory ahead of playback",
                             smallSubtitle = true,
                             onClick = { showBufferDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Data Saver Mode",
                             subtitle = "Reduce stream bitrate and disable background video streams on cellular networks",
                             smallSubtitle = true,
@@ -1254,14 +1254,14 @@ fun SettingsScreen(
                             },
                         )
                         AnimatedVisibility(visible = !isDataSaverEnabled) {
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "Preferred Video Quality",
                                 subtitle = preferredVideoQuality,
                                 smallSubtitle = true,
                                 onClick = { showVideoQualityDialog = true },
                             )
                         }
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Radio Audio Only",
                             subtitle = "Prefer official 1:1 album audio tracks over music videos when curating endless radio queues",
                             smallSubtitle = true,
@@ -1280,19 +1280,19 @@ fun SettingsScreen(
                         title = "Lyrics & Translation",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Main Lyrics Provider",
                             subtitle = "$lyricsProvider • Primary source for word-synced and line-synced lyrics",
                             smallSubtitle = true,
                             onClick = { showLyricsProviderDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Lyrics Style",
                             subtitle = lyricsStyle,
                             smallSubtitle = true,
                             onClick = { showLyricsStyleDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Lyrics Romanization",
                             subtitle = "Automatically transliterate non-Latin scripts (Hindi, Malayalam, Japanese, Korean) into Latin phonetics",
                             smallSubtitle = true,
@@ -1302,7 +1302,7 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Floating Mini-Lyrics Pill",
                             subtitle = "Show a live synced floating mini-lyrics pill while browsing Home, Library, Analytics, or Search",
                             smallSubtitle = true,
@@ -1313,13 +1313,13 @@ fun SettingsScreen(
                                 onUpdateTrigger()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Lyrics Offset",
                             subtitle = "${if (lyricsOffsetMs > 0) "+$lyricsOffsetMs ms" else "$lyricsOffsetMs ms"} • Fine-tune lyric synchronization timing",
                             smallSubtitle = true,
                             onClick = { showLyricsOffsetDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Translation Language",
                             subtitle = translationLanguage.uppercase(),
                             smallSubtitle = true,
@@ -1345,7 +1345,7 @@ fun SettingsScreen(
                         title = "Storage & Cloud Backup",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Player & Thumbnail Cache",
                             subtitle = "$cacheSizeMb · Tap to clear temporary cached thumbnails and streams",
                             smallSubtitle = true,
@@ -1357,13 +1357,13 @@ fun SettingsScreen(
                                 } catch (_: Exception) {}
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Limit Player Cache Size",
                             subtitle = "${if (limitPlayerCacheMb >= 1024) "${limitPlayerCacheMb / 1024} GB" else "$limitPlayerCacheMb MB"} • Maximum disk space reserved for instant song resume caching",
                             smallSubtitle = true,
                             onClick = { showCacheLimitDialog = true },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Auto Cloud & Local Backup",
                             subtitle = "Automatically back up all settings, analytics, listening history, liked songs, most played, followed artists, and playlists to Firebase Cloud",
                             smallSubtitle = true,
@@ -1375,14 +1375,14 @@ fun SettingsScreen(
                             },
                         )
                         AnimatedVisibility(visible = autoBackupEnabled) {
-                            SimpSettingItem(
+                            WaveSettingItem(
                                 title = "Backup Frequency",
                                 subtitle = autoBackupFrequency,
                                 smallSubtitle = true,
                                 onClick = { showBackupFrequencyDialog = true },
                             )
                         }
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Backup Now",
                             subtitle = null,
                             onClick = {
@@ -1393,7 +1393,7 @@ fun SettingsScreen(
                                 }
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Restore Saved Data",
                             subtitle = null,
                             onClick = {
@@ -1413,7 +1413,7 @@ fun SettingsScreen(
                         title = "Contact Us",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Email Support",
                             subtitle = "hritvikkrishnansajeev@gmail.com • Direct developer support",
                             smallSubtitle = true,
@@ -1424,7 +1424,7 @@ fun SettingsScreen(
                                 context.startActivity(intent)
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Email WaveMuzix",
                             subtitle = "wavemuzix@gmail.com • Official inquiries & feedback",
                             smallSubtitle = true,
@@ -1445,12 +1445,12 @@ fun SettingsScreen(
                         title = "About Us",
                         accentColor = accentColor,
                     ) {
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Version",
                             subtitle = "v${BuildConfig.VERSION_NAME} (stable) • WaveMuzix Next-Gen Engine",
                             smallSubtitle = true,
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Auto Check for Updates",
                             subtitle = null,
                             switch = autoCheckUpdate to {
@@ -1459,12 +1459,12 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Author",
                             subtitle = "Tervixa-Corp",
                             smallSubtitle = true,
                         )
-                        SimpSettingItem(
+                        WaveSettingItem(
                             title = "Sub-Author",
                             subtitle = "Tervixa Forge",
                             smallSubtitle = true,
@@ -2222,7 +2222,7 @@ fun LyricsProviderSelectionDialog(
 ) {
     SingleChoiceSettingDialog(
         title = "Select Lyrics Provider",
-        options = listOf("Auto (Recommended)", "BetterLyrics", "WaveLyrics", "LRCLIB", "Netease", "KuGou", "Alsong"),
+        options = listOf("Auto (Recommended)", "BetterLyrics", "LRCLIB", "Netease", "KuGou", "Alsong"),
         current = current,
         isLiquidGlass = isLiquidGlass,
         onDismiss = onDismiss,

@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Modern SimpMusic-inspired Home loading splash screen with animated soundwave equalizer bars
+ * Modern Home loading splash screen with animated soundwave equalizer bars
  * and soft ambient glow.
  */
 @Composable

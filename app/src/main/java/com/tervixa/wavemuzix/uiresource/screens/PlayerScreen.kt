@@ -364,12 +364,12 @@ fun AppleLiquidSlider(
 }
 
 /**
- * SimpMusic Inline Lyric Strip shown right above the Song Title on `PlayerScreen`:
+ * Inline Lyric Strip shown right above the Song Title on `PlayerScreen`:
  * - No leading lyrics icon (removed per user request).
- * - Animates word-by-word with SimpMusic's immersive glow (`SimpWordSyncedLyricLine`).
+ * - Animates word-by-word with immersive glow (`WaveWordSyncedLyricLine`).
  */
 @Composable
-fun SimpInlineTitleLyricStrip(
+fun WaveInlineTitleLyricStrip(
     lyrics: String,
     currentPosition: Long,
     accentColor: Color,
@@ -421,7 +421,7 @@ fun SimpInlineTitleLyricStrip(
             },
             label = "InlineTitleLyricTransition",
         ) { (_, rawLine, bounds) ->
-            SimpWordSyncedLyricLine(
+            WaveWordSyncedLyricLine(
                 rawLineText = rawLine,
                 currentPositionMs = currentPosition,
                 isActiveLine = true,
@@ -780,7 +780,7 @@ fun ClassicPlayerScreen(
                                     )
                                 }
 
-                                // SimpMusic reduced 1:1 Artwork / Video Canvas Container (px = 32.dp, adaptive weight)
+                                // Reduced 1:1 Artwork / Video Canvas Container (px = 32.dp, adaptive weight)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -904,7 +904,7 @@ fun ClassicPlayerScreen(
                                     }
                                 }
 
-                                // SimpMusic Word-by-Word Synced Lyric Strip with equal breathing space between thumbnail & title
+                                // Word-by-Word Synced Lyric Strip with equal breathing space between thumbnail & title
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -912,7 +912,7 @@ fun ClassicPlayerScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    SimpInlineTitleLyricStrip(
+                                    WaveInlineTitleLyricStrip(
                                         lyrics = lyricsText,
                                         currentPosition = currentPosition,
                                         accentColor = color1,
@@ -1695,7 +1695,7 @@ fun Material3PlayerScreen(
                                             iconSize = 22.dp,
                                         )
                                     }
-                                        // SimpMusic reduced 1:1 Rounded Artwork / Video Card
+                                        // Reduced 1:1 Rounded Artwork / Video Card
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1795,8 +1795,8 @@ fun Material3PlayerScreen(
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    // SimpMusic Word-by-Word Synced Lyric Strip ABOVE Song Title with balanced spacing
-                                    SimpInlineTitleLyricStrip(
+                                    // Word-by-Word Synced Lyric Strip ABOVE Song Title with balanced spacing
+                                    WaveInlineTitleLyricStrip(
                                         lyrics = lyricsText,
                                         currentPosition = currentPosition,
                                         accentColor = color1,
@@ -1982,7 +1982,7 @@ fun Material3PlayerScreen(
                                     Spacer(modifier = Modifier.height(14.dp))
 
                                     // Segmented Connected Utility Group
-                                    SimpExpressiveConnectedGroup(
+                                    WaveExpressiveConnectedGroup(
                                         containerColor = color3,
                                         activeContainerColor = color1,
                                         contentColor = color1,
@@ -2296,7 +2296,7 @@ private fun SongVideoModeSwitcher(
 }
 
 @Composable
-private fun SimpExpressiveConnectedGroup(
+private fun WaveExpressiveConnectedGroup(
     containerColor: Color,
     activeContainerColor: Color,
     contentColor: Color,
@@ -3067,7 +3067,7 @@ fun SleepTimerBottomSheet(
 }
 
 /**
- * SimpMusic Floating 3D Liquid Glass `PlayerOptionsBottomSheet`:
+ * Floating 3D Liquid Glass `PlayerOptionsBottomSheet`:
  * - **Separate Volume Control Container** floating in the air ABOVE the Options Bottom Sheet (`Spacer(12.dp)` air gap).
  * - **Increased vertical height** and generous row padding on the Options Bottom Sheet.
  * - **Increased blur & reduced brightness** (`deepFrostedSheet = true`, `baseAlpha = 0.90f`, `blurScale = 2.65f`).
@@ -3276,10 +3276,10 @@ fun OptionItem(icon: ImageVector, title: String, tint: Color = Color.White, onCl
 }
 
 /**
- * SimpMusic Tonal Lyrics Preview Card:
+ * Tonal Lyrics Preview Card:
  * - Positioned lower so only a small part of its top header peeks into view when scrolled to the top.
  * - Uses extra bold (`FontWeight.Black` / `FontWeight(900)`) words and letters, larger line spacing (`26.dp`),
- *   and SimpMusic's word-by-word immersive glow (`Shadow` blur).
+ *   and word-by-word immersive glow (`Shadow` blur).
  */
 @Composable
 fun LyricsPreviewBox(
@@ -3395,7 +3395,7 @@ fun LyricsPreviewBox(
                         val alpha = if (isActive) 1f else (0.50f - distance * 0.08f).coerceIn(0.22f, 0.46f)
                         val nextLineStartMs = lines.getOrNull(index + 1)?.first ?: (lineStartMs + 4200L)
 
-                        SimpWordSyncedLyricLine(
+                        WaveWordSyncedLyricLine(
                             rawLineText = text,
                             currentPositionMs = currentPosition,
                             isActiveLine = isActive,
@@ -3435,8 +3435,8 @@ fun LyricsPreviewBox(
 }
 
 /**
- * SimpMusic Fullscreen Lyrics Overlay:
- * - Features SimpMusic's word-by-word immersive glow (`Shadow` blur), much larger vertical spacing
+ * Fullscreen Lyrics Overlay:
+ * - Features word-by-word immersive glow (`Shadow` blur), much larger vertical spacing
  *   between lyric lines (`padding(vertical = 22.dp)` + `spacedBy(8.dp)`), and heavy `FontWeight.Black` letters.
  */
 @Composable
@@ -3667,7 +3667,7 @@ fun LyricsOverlay(
                             animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
                             label = "syllableBounceY"
                         )
-                        SimpWordSyncedLyricLine(
+                        WaveWordSyncedLyricLine(
                             rawLineText = text,
                             currentPositionMs = adjustedPosition,
                             isActiveLine = isActive && isSynced,
@@ -3996,13 +3996,13 @@ private fun parseRichLyricWords(
 }
 
 /**
- * SimpMusic Word-by-Word Synced Lyric Line Renderer with Heavy Bold Typography (`FontWeight.Black`)
+ * Word-by-Word Synced Lyric Line Renderer with Heavy Bold Typography (`FontWeight.Black`)
  * and Immersive Word-by-Word Glow (`Shadow` blur):
  * - Highlights each sung word in real time with a soft white radial `Shadow` glow.
  * - Uses thick `FontWeight.Black` (`900`) and `FontWeight.ExtraBold` (`800`) letters.
  */
 @Composable
-fun SimpWordSyncedLyricLine(
+fun WaveWordSyncedLyricLine(
     rawLineText: String,
     currentPositionMs: Long,
     isActiveLine: Boolean,
@@ -4065,7 +4065,7 @@ fun SimpWordSyncedLyricLine(
                     else -> 0.36f
                 }
 
-                // SimpMusic immersive word-by-word glow on active & sung words
+                // Immersive word-by-word glow on active & sung words
                 val glowAlpha = when {
                     isCurrentlySingingWord -> 0.45f + (0.45f * progress)
                     isWordSung -> 0.52f

@@ -119,7 +119,7 @@ private fun resolveConcreteRoute(entry: NavBackStackEntry?): String? {
 }
 
 /**
- * Combined SimpMusic-ported 3D Liquid Glass Bottom Navigation Bar + MiniPlayerBar morphing container:
+ * Combined 3D Liquid Glass Bottom Navigation Bar + MiniPlayerBar morphing container:
  * - Features `Home`, `Library`, and `Analytics` inside the capsule + `Search` circular FAB.
  * - Implements smart two-stage Home button navigation:
  *   1) When on `playlist`, `manage_account`, `artist`, `settings`, or `notifications`, tapping Home

@@ -10,7 +10,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Imports public Spotify and Apple Music playlists by URL (SimpMusic d71f306 parity).
+ * Imports public Spotify and Apple Music playlists by URL.
  * Extracts track titles + artists from public embed / JSON-LD metadata and resolves
  * each track to a playable YouTube Music `Song`.
  */

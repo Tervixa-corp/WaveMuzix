@@ -641,8 +641,8 @@ fun AnalyticsScreen(
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
             // 1. Edge-to-Edge WaveMuzix Hero Top Song Header
-            item(key = "simp_analytics_hero_header") {
-                SimpAnalyticsHeroHeader(
+            item(key = "wave_analytics_hero_header") {
+                WaveAnalyticsHeroHeader(
                     topSong = topSongEntity,
                     backgroundColor = backgroundColor,
                     accentColor = accentColor,
@@ -665,7 +665,7 @@ fun AnalyticsScreen(
             }
 
             // 2. Period Step Navigator + Headline Plays Count + Receipt Entry Row
-            item(key = "simp_analytics_period_and_headline") {
+            item(key = "wave_analytics_period_and_headline") {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -673,7 +673,7 @@ fun AnalyticsScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (selectedRange.days != null) {
-                        SimpPeriodNavigator(
+                        WavePeriodNavigator(
                             startMs = windowStartMs,
                             endMs = windowEndMs,
                             canGoForward = periodOffset > 0,
@@ -683,13 +683,13 @@ fun AnalyticsScreen(
                         )
                     }
 
-                    SimpHeadlineCount(
+                    WaveHeadlineCount(
                         totalPlays = totalPlays,
                         deltaPercent = totalPlaysDeltaPct,
                         accentColor = accentColor,
                     )
 
-                    SimpReceiptEntryCard(
+                    WaveReceiptEntryCard(
                         sectionColor = sectionColor,
                         accentColor = accentColor,
                         onClick = { showReceiptSheet = true },
@@ -698,8 +698,8 @@ fun AnalyticsScreen(
             }
 
             // 3. Minimal Borderless 2x2 Quick Facts Grid (No boring box containers!)
-            item(key = "simp_quick_facts") {
-                SimpQuickFactsSection(
+            item(key = "wave_quick_facts") {
+                WaveQuickFactsSection(
                     totalListenedSec = totalListenedSec,
                     listenedDeltaPct = listenedDeltaPct,
                     avgDailySec = avgDailySec,
@@ -713,8 +713,8 @@ fun AnalyticsScreen(
 
             // 4. Recently Played Section (Flat minimal rows + More toggle)
             if (recentlyPlayedSongs.isNotEmpty()) {
-                item(key = "simp_recently_played") {
-                    SimpRecentlyPlayedSection(
+                item(key = "wave_recently_played") {
+                    WaveRecentlyPlayedSection(
                         songs = if (showAllRecent) recentlyPlayedSongs.take(15) else recentlyPlayedSongs.take(5),
                         totalCount = recentlyPlayedSongs.size,
                         showAll = showAllRecent,
@@ -740,8 +740,8 @@ fun AnalyticsScreen(
 
             // 5. Top Artists Section (WaveMuzix FiveImagesComponent 5-tile mosaic + expandable list)
             if (rankedArtists.isNotEmpty()) {
-                item(key = "simp_top_artists") {
-                    SimpTopArtistsSection(
+                item(key = "wave_top_artists") {
+                    WaveTopArtistsSection(
                         artists = rankedArtists,
                         showAll = showAllArtists,
                         onToggleShowAll = { showAllArtists = !showAllArtists },
@@ -758,8 +758,8 @@ fun AnalyticsScreen(
 
             // 6. Top Albums / Collections Section (WaveMuzix FiveImagesComponent 5-tile mosaic)
             if (rankedAlbums.isNotEmpty()) {
-                item(key = "simp_top_albums") {
-                    SimpTopAlbumsSection(
+                item(key = "wave_top_albums") {
+                    WaveTopAlbumsSection(
                         albums = rankedAlbums,
                         showAll = showAllAlbums,
                         onToggleShowAll = { showAllAlbums = !showAllAlbums },
@@ -774,8 +774,8 @@ fun AnalyticsScreen(
 
             // 7. Most Played / Top Tracks Section (Flat minimal rows + play count + listened duration)
             if (filteredPlayed.isNotEmpty()) {
-                item(key = "simp_top_tracks") {
-                    SimpTopTracksSection(
+                item(key = "wave_top_tracks") {
+                    WaveTopTracksSection(
                         tracks = if (showAllTracks) filteredPlayed.take(25) else filteredPlayed.take(6),
                         totalCount = filteredPlayed.size,
                         showAll = showAllTracks,
@@ -801,7 +801,7 @@ fun AnalyticsScreen(
             }
 
             // 8. Music Ratio Concentric Arcs Section (Songs / Albums / Artists)
-            item(key = "simp_music_ratio") {
+            item(key = "wave_music_ratio") {
                 WaveMuzixRatioSection(
                     songsCount = filteredPlayed.size,
                     albumsCount = rankedAlbums.size,
@@ -812,8 +812,8 @@ fun AnalyticsScreen(
             }
 
             // 9. Listening Fingerprint 5-Axis Pentagon Radar Chart
-            item(key = "simp_fingerprint_radar") {
-                SimpFingerprintSection(
+            item(key = "wave_fingerprint_radar") {
+                WaveFingerprintSection(
                     metrics = fingerprintMetrics,
                     accentColor = accentColor,
                     modifier = Modifier.padding(horizontal = 20.dp),
@@ -821,8 +821,8 @@ fun AnalyticsScreen(
             }
 
             // 10. 24-Hour Listening Clock Radial Annulus Chart
-            item(key = "simp_listening_clock") {
-                SimpListeningClockSection(
+            item(key = "wave_listening_clock") {
+                WaveListeningClockSection(
                     hourlyCounts = hourlyCounts,
                     busiestHour = busiestHour,
                     busiestHourPlays = busiestHourPlays,
@@ -832,8 +832,8 @@ fun AnalyticsScreen(
             }
 
             // 11. By Release Decade Horizontal Pill Bars
-            item(key = "simp_decade_chart") {
-                SimpDecadeSection(
+            item(key = "wave_decade_chart") {
+                WaveDecadeSection(
                     decadeBuckets = decadeBuckets,
                     totalPlays = totalPlays.coerceAtLeast(1),
                     accentColor = accentColor,
@@ -842,8 +842,8 @@ fun AnalyticsScreen(
             }
 
             // 12. Activity Timeline by Day / Week / Month
-            item(key = "simp_date_range_timeline") {
-                SimpDateRangeTimelineSection(
+            item(key = "wave_date_range_timeline") {
+                WaveDateRangeTimelineSection(
                     buckets = timelineBuckets,
                     selectedGranularity = timelineGranularity,
                     onSelectGranularity = { timelineGranularity = it },
@@ -874,7 +874,7 @@ fun AnalyticsScreen(
 
         // Floating Collapsing Top Bar in Analytics Screen (sibling of analyticsBackdrop)
         CompositionLocalProvider(LocalBackdrop provides analyticsBackdrop) {
-            SimpAnalyticsTopBar(
+            WaveAnalyticsTopBar(
                 selectedRange = selectedRange,
                 onSelectRange = {
                     selectedRange = it
@@ -903,7 +903,7 @@ private fun MostPlayedSongEntity.toSongModel(): Song =
     )
 
 @Composable
-private fun SimpAnalyticsTopBar(
+private fun WaveAnalyticsTopBar(
     selectedRange: AnalyticsDayRange,
     onSelectRange: (AnalyticsDayRange) -> Unit,
     onOpenReceipt: () -> Unit,
@@ -1033,7 +1033,7 @@ private fun SimpAnalyticsTopBar(
 }
 
 @Composable
-private fun SimpAnalyticsHeroHeader(
+private fun WaveAnalyticsHeroHeader(
     topSong: MostPlayedSongEntity?,
     backgroundColor: Color,
     accentColor: Color,
@@ -1113,7 +1113,7 @@ private fun SimpAnalyticsHeroHeader(
 }
 
 @Composable
-private fun SimpPeriodNavigator(
+private fun WavePeriodNavigator(
     startMs: Long,
     endMs: Long,
     canGoForward: Boolean,
@@ -1160,7 +1160,7 @@ private fun SimpPeriodNavigator(
 }
 
 @Composable
-private fun SimpHeadlineCount(
+private fun WaveHeadlineCount(
     totalPlays: Int,
     deltaPercent: Float,
     accentColor: Color,
@@ -1184,7 +1184,7 @@ private fun SimpHeadlineCount(
 }
 
 @Composable
-private fun SimpReceiptEntryCard(
+private fun WaveReceiptEntryCard(
     sectionColor: Color,
     accentColor: Color,
     onClick: () -> Unit,
@@ -1232,7 +1232,7 @@ private fun SimpReceiptEntryCard(
  * Minimal borderless 2x2 Quick Facts Grid (WaveMuzix `QuickFactsSection` style — no box containers).
  */
 @Composable
-private fun SimpQuickFactsSection(
+private fun WaveQuickFactsSection(
     totalListenedSec: Long,
     listenedDeltaPct: Float,
     avgDailySec: Long,
@@ -1246,7 +1246,7 @@ private fun SimpQuickFactsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Quick facts",
             subtitle = "Your listening rhythm at a glance",
         )
@@ -1333,7 +1333,7 @@ private fun MinimalFactCell(
 }
 
 @Composable
-private fun SimpRecentlyPlayedSection(
+private fun WaveRecentlyPlayedSection(
     songs: List<MostPlayedSongEntity>,
     totalCount: Int,
     showAll: Boolean,
@@ -1347,7 +1347,7 @@ private fun SimpRecentlyPlayedSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Recently played",
             subtitle = "Latest tracks in your stream",
             actionLabel = if (totalCount > 5) (if (showAll) "Less" else "More") else null,
@@ -1417,7 +1417,7 @@ private fun SimpRecentlyPlayedSection(
  * - Tiles #2–#5 form a 2x2 grid of 1:1 squares below (`4.dp` gap, `24.dp` outer clip).
  */
 @Composable
-private fun SimpFiveImagesMosaic(
+private fun WaveFiveImagesMosaic(
     tiles: List<FiveImageTileData>,
     onTileClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -1572,7 +1572,7 @@ private fun MosaicSquareTile(
 }
 
 @Composable
-private fun SimpTopArtistsSection(
+private fun WaveTopArtistsSection(
     artists: List<RankedArtistItem>,
     showAll: Boolean,
     onToggleShowAll: () -> Unit,
@@ -1595,7 +1595,7 @@ private fun SimpTopArtistsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Top artists",
             subtitle = "${artists.size} artists in rotation",
             actionLabel = if (artists.size > 5) (if (showAll) "Less" else "More") else null,
@@ -1603,7 +1603,7 @@ private fun SimpTopArtistsSection(
             accentColor = accentColor,
         )
 
-        SimpFiveImagesMosaic(
+        WaveFiveImagesMosaic(
             tiles = mosaicTiles,
             onTileClick = { index ->
                 artists.getOrNull(index)?.let(onArtistClick)
@@ -1662,7 +1662,7 @@ private fun SimpTopArtistsSection(
 }
 
 @Composable
-private fun SimpTopAlbumsSection(
+private fun WaveTopAlbumsSection(
     albums: List<RankedAlbumItem>,
     showAll: Boolean,
     onToggleShowAll: () -> Unit,
@@ -1685,7 +1685,7 @@ private fun SimpTopAlbumsSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Top albums & releases",
             subtitle = "Most replayed collections",
             actionLabel = if (albums.size > 5) (if (showAll) "Less" else "More") else null,
@@ -1693,7 +1693,7 @@ private fun SimpTopAlbumsSection(
             accentColor = accentColor,
         )
 
-        SimpFiveImagesMosaic(
+        WaveFiveImagesMosaic(
             tiles = mosaicTiles,
             onTileClick = { index ->
                 albums.getOrNull(index)?.let(onAlbumClick)
@@ -1703,7 +1703,7 @@ private fun SimpTopAlbumsSection(
 }
 
 @Composable
-private fun SimpTopTracksSection(
+private fun WaveTopTracksSection(
     tracks: List<MostPlayedSongEntity>,
     totalCount: Int,
     showAll: Boolean,
@@ -1718,7 +1718,7 @@ private fun SimpTopTracksSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Top tracks",
             subtitle = "Most played songs & listened duration",
             actionLabel = if (totalCount > 6) (if (showAll) "Less" else "More") else null,
@@ -1824,7 +1824,7 @@ private fun WaveMuzixRatioSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Music ratio",
             subtitle = "Balance across songs, albums, and artists",
         )
@@ -1916,7 +1916,7 @@ private fun RatioLegendRow(
  * and current-period filled + stroked pentagon with vertex dots and labels.
  */
 @Composable
-private fun SimpFingerprintSection(
+private fun WaveFingerprintSection(
     metrics: List<FingerprintMetric>,
     accentColor: Color,
     modifier: Modifier = Modifier,
@@ -1932,7 +1932,7 @@ private fun SimpFingerprintSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Listening fingerprint",
             subtitle = "5-axis audio profile vs previous period",
         )
@@ -2063,7 +2063,7 @@ private fun SimpFingerprintSection(
  * and a center readout, paired with Busiest Hour stats.
  */
 @Composable
-private fun SimpListeningClockSection(
+private fun WaveListeningClockSection(
     hourlyCounts: List<Int>,
     busiestHour: Int,
     busiestHourPlays: Int,
@@ -2082,7 +2082,7 @@ private fun SimpListeningClockSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "Listening clock",
             subtitle = "24-hour radial distribution of your plays",
         )
@@ -2204,7 +2204,7 @@ private fun buildAnnulusWedge(
  * WaveMuzix `DecadeChart` Horizontal Proportional Pill Bars by Release Era.
  */
 @Composable
-private fun SimpDecadeSection(
+private fun WaveDecadeSection(
     decadeBuckets: List<Pair<String, Int>>,
     totalPlays: Int,
     accentColor: Color,
@@ -2216,7 +2216,7 @@ private fun SimpDecadeSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SimpSectionHeader(
+        WaveSectionHeader(
             title = "By release decade",
             subtitle = "100% of played songs analyzed",
         )
@@ -2271,7 +2271,7 @@ private fun SimpDecadeSection(
  * WaveMuzix `DateRangeSection` Horizontal Activity Bars by Day / Week / Month.
  */
 @Composable
-private fun SimpDateRangeTimelineSection(
+private fun WaveDateRangeTimelineSection(
     buckets: List<TimelineBucket>,
     selectedGranularity: TimelineGranularity,
     onSelectGranularity: (TimelineGranularity) -> Unit,
@@ -2375,7 +2375,7 @@ private fun SimpDateRangeTimelineSection(
 }
 
 @Composable
-private fun SimpSectionHeader(
+private fun WaveSectionHeader(
     title: String,
     subtitle: String? = null,
     actionLabel: String? = null,

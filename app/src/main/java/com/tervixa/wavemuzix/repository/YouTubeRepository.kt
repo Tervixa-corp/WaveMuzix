@@ -93,7 +93,7 @@ data class HomeResponse(
 ) : Serializable
 
 /**
- * SimpMusic-style rich search suggestion item shown while typing:
+ * Rich search suggestion item shown while typing:
  * Can represent an Artist, Song, Video, Album, or Playlist with its thumbnail, subtitle, and action payload.
  */
 data class SearchSuggestionItem(
@@ -314,7 +314,7 @@ class YouTubeRepository {
         )
     }
 
-    // --- INNER-TUBE WEB_REMIX CLIENT FOR FAST SIMPMUSIC SEARCH & MULTI-SINGER EXTRACTION ---
+    // --- YOUTUBE MUSIC WEB_REMIX CLIENT FOR FAST SEARCH & MULTI-SINGER EXTRACTION ---
 
     private fun buildWebRemixContextJson(hl: String = "en", gl: String = "IN"): JSONObject {
         return JSONObject().apply {
@@ -643,7 +643,7 @@ class YouTubeRepository {
     }
 
     /**
-     * SimpMusic-exact typing search suggestions (`getSearchSuggestionsWithItems`):
+     * Typing search suggestions (`getSearchSuggestionsWithItems`):
      * Fetches both text query suggestions AND the most relevant rich items (matching Artist first
      * if the user types an artist name, followed by top relevant Songs, Videos, Albums, or Playlists).
      */
@@ -735,7 +735,7 @@ class YouTubeRepository {
                 queries.addAll(newPipeQueriesDeferred.await().take(6))
             }
 
-            // Sort recommended items SimpMusic-style:
+            // Sort recommended items by relevance:
             // If an artist's name closely matches the typed query (or starts with / contains it),
             // place the Artist card FIRST, followed by the most relevant Songs, Albums, and Playlists!
             val qLower = trimmed.lowercase()
@@ -1126,7 +1126,7 @@ class YouTubeRepository {
 
 
     /**
-     * SimpMusic-matched high-speed multi-threaded Search backend:
+     * High-speed multi-threaded Search backend:
      * Uses YouTube Music `WEB_REMIX` InnerTube search in parallel with NewPipe fallback so:
      * 1. Every song has all its actual singers/artists (never record-label channel names),
      * 2. Relevant Artists appear prominently at the top when searching an artist or song,
@@ -1230,7 +1230,7 @@ class YouTubeRepository {
                 }
             }
 
-            // Full SimpMusic parallel search for SearchScreen:
+            // Full parallel search for SearchScreen:
             // Combines WEB_REMIX unfiltered + Songs + Videos + Artists + Albums + Playlists in parallel
             supervisorScope {
                 val webUnfilteredDeferred = async {
@@ -1900,7 +1900,7 @@ class YouTubeRepository {
     /**
      * Scrapes YouTube Music `FEmusic_home` (plus continuation tokens) using the user's
      * logged-in Connect cookies (`SAPISIDHASH` auth) when connected, or non-logged-in visitor
-     * metadata when not connected — matching SimpMusic's exact `HomePage` scraping pipeline.
+     * metadata when not connected via the `HomePage` scraping pipeline.
      */
     private suspend fun scrapeFEmusicHome(cookies: String?): HomeResponse? {
         try {
@@ -2029,7 +2029,7 @@ class YouTubeRepository {
 
             processSectionList(firstSectionList)
 
-            // Follow up to 2 continuation tokens from FEmusic_home just like SimpMusic HomeViewModel
+            // Follow up to 2 continuation tokens from FEmusic_home
             var nextContinuation = firstSectionList
                 ?.optJSONArray("continuations")
                 ?.optJSONObject(0)

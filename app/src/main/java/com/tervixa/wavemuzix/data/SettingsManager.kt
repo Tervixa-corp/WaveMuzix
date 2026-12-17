@@ -13,7 +13,7 @@ class SettingsManager(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("wave_settings", Context.MODE_PRIVATE)
     private val securePrefs: SharedPreferences get() = SecurePrefsHelper.getSecurePrefs(appContext)
 
-    // --- Core WaveMuzix + SimpMusic Appearance & UI Settings ---
+    // --- Core WaveMuzix Appearance & UI Settings ---
     var isLiquidGlass: Boolean
         get() = prefs.getBoolean("liquid_glass", false)
         set(value) { prefs.edit().putBoolean("liquid_glass", value).commit() }
@@ -238,7 +238,7 @@ class SettingsManager(context: Context) {
         get() = prefs.getFloat("builtin_preamp_db", 0f)
         set(value) { prefs.edit().putFloat("builtin_preamp_db", value).commit() }
 
-    // --- Playback & SimpMusic Crossfade Settings ---
+    // --- Playback & Crossfade Settings ---
     var isSavePlaybackState: Boolean
         get() = prefs.getBoolean("save_playback_state", false)
         set(value) { prefs.edit().putBoolean("save_playback_state", value).commit() }
@@ -398,7 +398,7 @@ class SettingsManager(context: Context) {
         get() = prefs.getString("home_feed_cache", null)
         set(value) { prefs.edit().putString("home_feed_cache", value).apply() }
 
-    // --- SimpMusic Search History Persistence ---
+    // --- Search History Persistence ---
     var searchHistory: List<String>
         get() {
             val raw = prefs.getString("search_history_json", null) ?: return emptyList()
@@ -457,7 +457,7 @@ class SettingsManager(context: Context) {
             reactiveSwipeLeftAction = value
         }
 
-    // 8D Spatial Audio (SimpMusic v2.6.0 parity)
+    // 8D Spatial Audio
     var is8dAudioEnabled: Boolean
         get() = prefs.getBoolean("is_8d_audio_enabled", false)
         set(value) { prefs.edit().putBoolean("is_8d_audio_enabled", value).apply() }
@@ -470,7 +470,7 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("eight_d_clockwise", true)
         set(value) { prefs.edit().putBoolean("eight_d_clockwise", value).apply() }
 
-    // Interface & Lyrics (SimpMusic v2.7.0 parity)
+    // Interface & Lyrics
     var scrollLongText: Boolean
         get() = prefs.getBoolean("scroll_long_text", true)
         set(value) {
@@ -486,7 +486,7 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("bass_reactive_lyrics_background", false)
         set(value) { prefs.edit().putBoolean("bass_reactive_lyrics_background", value).apply() }
 
-    // Multi-Provider AI Settings (SimpMusic v2.7.0 parity)
+    // Multi-Provider AI Settings
     var aiProviderId: String
         get() = prefs.getString("ai_provider_id", "gemini") ?: "gemini"
         set(value) { prefs.edit().putString("ai_provider_id", value).apply() }
@@ -500,7 +500,7 @@ class SettingsManager(context: Context) {
         get() = securePrefs.getString("ai_api_key", "") ?: ""
         set(value) { securePrefs.edit().putString("ai_api_key", value.trim()).apply() }
 
-    // iOS 27 Liquid Glass Look Slider (SimpMusic be0b198)
+    // Liquid Glass Look Slider
     var liquidGlassIntensity: Float
         get() = prefs.getFloat("liquid_glass_intensity", 0.75f).coerceIn(0f, 1f)
         set(value) {
@@ -509,12 +509,12 @@ class SettingsManager(context: Context) {
             reactiveLiquidGlassIntensity = clamped
         }
 
-    // 5-Icon Picker (SimpMusic v2.7.0 #2799)
+    // 5-Icon Picker
     var appIconStyle: String
         get() = prefs.getString("app_icon_style", "Auto (Follow Theme)") ?: "Auto (Follow Theme)"
         set(value) { prefs.edit().putString("app_icon_style", value).apply() }
 
-    // Loudness & Drop-Aware AutoMix Crossfade (SimpMusic v2.6.0 #2849 / v2.7.0 #2966)
+    // Loudness & Drop-Aware AutoMix Crossfade
     var isAutoMixEnabled: Boolean
         get() = prefs.getBoolean("is_automix_enabled", true)
         set(value) { prefs.edit().putBoolean("is_automix_enabled", value).apply() }

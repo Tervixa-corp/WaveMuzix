@@ -3,7 +3,7 @@ package com.tervixa.wavemuzix.data
 import kotlin.math.roundToLong
 
 /**
- * Loudness- and drop-aware AutoMix transition calculator (SimpMusic v2.6.0 #2849 / v2.7.0 #2966).
+ * Loudness- and drop-aware AutoMix transition calculator.
  *
  * Estimates the ideal outgoing fade-start point so the transition plays across the song's
  * outro without cutting the first half of the final chorus/drop, and calculates an incoming

@@ -331,7 +331,7 @@ class MainActivity : ComponentActivity() {
                                         ) {
                                             val tabs = listOf("home", "library", "analytics", "search", "settings")
 
-                                            // Snappy, low-latency SimpMusic screen transitions (200ms FastOutSlowIn + short 18% horizontal offset + fade)
+                                            // Snappy, low-latency screen transitions (200ms FastOutSlowIn + short 18% horizontal offset + fade)
                                             NavHost(
                                                 navController = navController,
                                                 startDestination = "home",

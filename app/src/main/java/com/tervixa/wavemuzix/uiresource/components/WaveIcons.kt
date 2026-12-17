@@ -113,7 +113,7 @@ object WaveIcons {
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply {
-            // SimpMusic-style Analytics pulse + bar chart icon
+            // Analytics pulse + bar chart icon
             path(
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.White),

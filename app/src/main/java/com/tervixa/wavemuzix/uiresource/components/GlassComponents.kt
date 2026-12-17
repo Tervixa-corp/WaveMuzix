@@ -554,7 +554,7 @@ fun Modifier.liquidGlass(
 }
 
 /**
- * Applies SimpMusic 3D Liquid Glass blur, contrast/saturation/brightness, lens refraction,
+ * Applies 3D Liquid Glass blur, contrast/saturation/brightness, lens refraction,
  * and sculpted 3D specular border outline to Option Sheets, Artist Selection, Video Details,
  * and floating containers.
  *

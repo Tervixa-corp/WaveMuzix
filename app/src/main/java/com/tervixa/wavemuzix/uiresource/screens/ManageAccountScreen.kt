@@ -263,7 +263,7 @@ fun ManageAccountScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Connect To Wave Services Card (SimpMusic style)
+            // Connect To Wave Services Card
             val settingsManager = remember { SettingsManager(context) }
             val cookieManager = remember { CookieManager(context) }
             var ytmConnected by remember { mutableStateOf(settingsManager.isYouTubeMusicConnected || !cookieManager.getCookies().isNullOrBlank()) }

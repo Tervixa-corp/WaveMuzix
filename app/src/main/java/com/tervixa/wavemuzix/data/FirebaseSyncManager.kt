@@ -162,7 +162,7 @@ object FirebaseSyncManager {
 
     suspend fun pushFavorite(context: Context, song: FavoriteSongEntity) {
         val user = FirebaseGuard.safeCurrentUser() ?: return
-        val db = Firebase.firestore
+        val db = runCatching { Firebase.firestore }.getOrNull() ?: return
         val firestoreSong = FavoriteSongFirestore(
             song.videoId, song.title, song.artist, song.thumbnailUrl, song.artistId, song.timestamp
         )
@@ -178,7 +178,7 @@ object FirebaseSyncManager {
 
     suspend fun removeFavorite(videoId: String) {
         val user = FirebaseGuard.safeCurrentUser() ?: return
-        val db = Firebase.firestore
+        val db = runCatching { Firebase.firestore }.getOrNull() ?: return
         try {
             db.collection(USERS_COLLECTION).document(user.uid)
                 .collection(FAVORITES_COLLECTION).document(videoId)
@@ -198,7 +198,7 @@ object FirebaseSyncManager {
         durationMs: Long
     ) {
         val user = FirebaseGuard.safeCurrentUser() ?: return
-        val db = Firebase.firestore
+        val db = runCatching { Firebase.firestore }.getOrNull() ?: return
         val userRef = db.collection(USERS_COLLECTION).document(user.uid)
 
         try {
@@ -239,7 +239,7 @@ object FirebaseSyncManager {
     suspend fun syncToFirebase(context: Context) {
         val user = FirebaseGuard.safeCurrentUser() ?: return
         val userId = user.uid
-        val db = Firebase.firestore
+        val db = runCatching { Firebase.firestore }.getOrNull() ?: return
         val localDb = AppDatabase.getDatabase(context)
 
         withContext(Dispatchers.IO + kotlinx.coroutines.NonCancellable) {
@@ -402,7 +402,7 @@ object FirebaseSyncManager {
     suspend fun syncFromFirebase(context: Context) {
         val user = FirebaseGuard.safeCurrentUser() ?: return
         val userId = user.uid
-        val db = Firebase.firestore
+        val db = runCatching { Firebase.firestore }.getOrNull() ?: return
         val localDb = AppDatabase.getDatabase(context)
 
         withContext(Dispatchers.IO) {

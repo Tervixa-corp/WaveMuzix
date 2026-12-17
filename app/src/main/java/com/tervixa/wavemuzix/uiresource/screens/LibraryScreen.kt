@@ -103,8 +103,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * SimpMusic-ported LibraryScreen:
- * - Features SimpMusic's exact `LibraryTilingBox` at the top:
+ * WaveMuzix LibraryScreen:
+ * - Features `LibraryTilingBox` at the top:
  *   1) Full-width 132.dp `FavoriteCard` with radial glow, Heart badge, track count, and 3-card tilted `SleeveFan`
  *   2) 2x2 grid of 118.dp `CollectionCard`s (`Followed`, `Most Played`, `Downloaded`, `Playlists`) with 2-card `SleeveFan` / dashed `EmptySleeve`
  * - Tapping any of the top cards (`Favorite`, `Followed`, `Most Played`, `Downloaded`, `Playlists`) opens a dedicated full-screen
@@ -146,7 +146,7 @@ fun LibraryScreen(
     var newPlaylistName by remember { mutableStateOf("") }
     var showPlaylistDialogFor by remember { mutableStateOf<SongModel?>(null) }
 
-    // Full-screen category screen opened when tapping top cards in SimpLibraryTilingBox
+    // Full-screen category screen opened when tapping top cards in WaveLibraryTilingBox
     var openedCategoryScreen by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = openedCategoryScreen != null) {
@@ -390,10 +390,10 @@ fun LibraryScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1) SimpMusic LibraryTilingBox (Favorite Hero Card + 2x2 Collection Grid)
+                // 1) LibraryTilingBox (Favorite Hero Card + 2x2 Collection Grid)
                 // Tapping any top card opens a dedicated full-screen view instead of sorting below!
-                item(key = "simp_library_tiling_box") {
-                    SimpLibraryTilingBox(
+                item(key = "wave_library_tiling_box") {
+                    WaveLibraryTilingBox(
                         favoriteThumbs = likedSongs.take(3).map { it.thumbnailUrl },
                         favoriteCount = likedSongs.size,
                         followedThumbs = followedArtists.take(2).map { it.thumbnailUrl },
@@ -409,8 +409,8 @@ fun LibraryScreen(
                     )
                 }
 
-                // 2) SimpMusic Category Filter Chips Row
-                item(key = "simp_library_filter_chips") {
+                // 2) Category Filter Chips Row
+                item(key = "wave_library_filter_chips") {
                     val categories = remember {
                         listOf("Recently Added", "Playlists", "Videos")
                     }
@@ -434,7 +434,7 @@ fun LibraryScreen(
                     }
                 }
 
-                // 3) Active Category List (SimpMusic flat full-width song/playlist/artist rows)
+                // 3) Active Category List (flat full-width song/playlist/artist rows)
                 when (activeTab) {
                     "Recently Added" -> {
                         item(key = "recently_added_header") {
@@ -1347,10 +1347,10 @@ private fun LibraryCategoryDetailScreen(
 }
 
 /**
- * SimpMusic `LibraryTilingBox` ported 1:1
+ * `LibraryTilingBox` layout
  */
 @Composable
-private fun SimpLibraryTilingBox(
+private fun WaveLibraryTilingBox(
     favoriteThumbs: List<String>,
     favoriteCount: Int,
     followedThumbs: List<String>,
@@ -1368,7 +1368,7 @@ private fun SimpLibraryTilingBox(
             .padding(vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        SimpFavoriteCard(
+        WaveFavoriteCard(
             thumbs = favoriteThumbs,
             trackCount = favoriteCount,
             onClick = { onSelectCategory("Favorite") }
@@ -1378,7 +1378,7 @@ private fun SimpLibraryTilingBox(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SimpCollectionCard(
+            WaveCollectionCard(
                 title = "Followed",
                 subtitle = "$followedCount artists",
                 icon = WaveIcons.Artist,
@@ -1388,7 +1388,7 @@ private fun SimpLibraryTilingBox(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelectCategory("Followed") }
             )
-            SimpCollectionCard(
+            WaveCollectionCard(
                 title = "Most Played",
                 subtitle = "$mostPlayedCount tracks",
                 icon = Icons.AutoMirrored.Rounded.TrendingUp,
@@ -1404,7 +1404,7 @@ private fun SimpLibraryTilingBox(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            SimpCollectionCard(
+            WaveCollectionCard(
                 title = "Downloaded",
                 subtitle = "$downloadedCount tracks",
                 icon = Icons.Rounded.DownloadForOffline,
@@ -1414,7 +1414,7 @@ private fun SimpLibraryTilingBox(
                 modifier = Modifier.weight(1f),
                 onClick = { onSelectCategory("Downloaded") }
             )
-            SimpCollectionCard(
+            WaveCollectionCard(
                 title = "Playlists",
                 subtitle = "$playlistCount playlists",
                 icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
@@ -1429,7 +1429,7 @@ private fun SimpLibraryTilingBox(
 }
 
 @Composable
-private fun SimpFavoriteCard(
+private fun WaveFavoriteCard(
     thumbs: List<String>,
     trackCount: Int,
     onClick: () -> Unit
@@ -1534,7 +1534,7 @@ private fun SimpFavoriteCard(
 }
 
 @Composable
-private fun SimpCollectionCard(
+private fun WaveCollectionCard(
     title: String,
     subtitle: String,
     icon: ImageVector,

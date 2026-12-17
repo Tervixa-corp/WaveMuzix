@@ -43,7 +43,7 @@ import kotlin.math.abs
 import kotlin.math.sign
 
 /**
- * Press/hold state holder for a single liquid-glass surface, ported from SimpMusic.
+ * Press/hold state holder for a single liquid-glass surface.
  */
 class GlassInteraction(
     private val animationScope: CoroutineScope,
@@ -89,7 +89,7 @@ fun rememberGlassLuminance(
 }
 
 /**
- * SimpMusic 3D Liquid Glass surface with multi-stop specular 3D rim border/outline.
+ * 3D Liquid Glass surface with multi-stop specular 3D rim border/outline.
  * Supports `brightnessOffset` and `extraBlurDp` so Options Bottom Sheets, Artist Selection,
  * and Video Details can use higher blur and reduced brightness while standard controls keep
  * crisp refraction.

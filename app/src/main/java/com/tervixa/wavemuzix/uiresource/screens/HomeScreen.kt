@@ -958,7 +958,7 @@ fun PlaylistShelfRow(
 }
 
 /**
- * SimpMusic `QuickPicksItem` / `SongFullWidthItems` row:
+ * `QuickPicksItem` / `SongFullWidthItems` row:
  * - Uses a 52.dp 1:1 square thumbnail box where square thumbnails fill (`ContentScale.Crop`)
  *   and rectangular thumbnails fit inside the 1:1 box (`ContentScale.Fit`).
  */
@@ -1059,7 +1059,7 @@ fun HomeSongCard(
 }
 
 /**
- * SimpMusic `HomeItemSong` (160.dp 1:1 square card for horizontal song shelves:
+ * `HomeItemSong` (160.dp 1:1 square card for horizontal song shelves:
  * square thumbnails fill the 1:1 box, rectangular thumbnails fit inside the 1:1 box)
  */
 @Composable

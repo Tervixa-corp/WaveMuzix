@@ -171,7 +171,7 @@ fun WaveMuzixTheme(
     }
 
     val poppinsFontFamily = rememberPoppinsFontFamily()
-    val appTypography = buildSimpTypography(
+    val appTypography = buildWaveTypography(
         fontFamily = poppinsFontFamily,
         colorScheme = colorScheme,
     )

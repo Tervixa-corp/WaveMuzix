@@ -98,7 +98,7 @@ object DownloadManager {
         androidx.work.WorkManager.getInstance(context).cancelAllWorkByTag("wavemuzix_download")
     }
     
-    /** Removes a completed or in-progress download immediately (SimpMusic v2.6.0 #2176). */
+    /** Removes a completed or in-progress download immediately. */
     suspend fun removeDownload(context: Context, videoId: String) {
         cancelDownload(context, videoId)
         withContext(Dispatchers.IO) {
@@ -113,7 +113,7 @@ object DownloadManager {
         }
     }
 
-    /** Multi-select batch removal of downloaded tracks (SimpMusic v2.6.0 #2709). */
+    /** Multi-select batch removal of downloaded tracks. */
     suspend fun removeDownloadsBatch(context: Context, videoIds: Collection<String>) {
         videoIds.forEach { removeDownload(context, it) }
     }

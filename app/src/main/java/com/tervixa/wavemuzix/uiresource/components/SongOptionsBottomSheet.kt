@@ -30,7 +30,7 @@ import com.tervixa.wavemuzix.model.SongArtist
 import com.tervixa.wavemuzix.model.parseArtists
 
 /**
- * SimpMusic Floating 3D Liquid Glass Song Options Bottom Sheet:
+ * Floating 3D Liquid Glass Song Options Bottom Sheet:
  * - **Floating in air** (`padding(horizontal = 14.dp, vertical = 12.dp)` detached from phone edges).
  * - **Increased vertical height & breathing room**: Taller header and option rows for comfortable touch targets.
  * - **Increased blur & reduced brightness** (`deepFrostedSheet = true`, `baseAlpha = 0.90f`, `blurScale = 2.65f`).
@@ -260,7 +260,7 @@ fun SongOptionsBottomSheet(
 }
 
 /**
- * SimpMusic Floating 3D Liquid Glass `ArtistModalBottomSheet` with increased blur & reduced brightness
+ * Floating 3D Liquid Glass `ArtistModalBottomSheet` with increased blur & reduced brightness
  * (`deepFrostedSheet = true`) and solid Queue-screen grey fallback when Liquid Glass is disabled.
  */
 @OptIn(ExperimentalMaterial3Api::class)

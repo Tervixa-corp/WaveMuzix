@@ -171,7 +171,7 @@ fun Song.sanitized(): Song {
 }
 
 /**
- * SimpMusic-style multi-singer/artist extractor:
+ * Multi-singer/artist extractor:
  * Splits a song's artist field and featured-artist / pipe-separated credits into individual
  * selectable [SongArtist] entries (e.g., "Arijit Singh, Shilpa Rao, Anirudh Ravichander"),
  * automatically filtering out YouTube record-label uploader names like "T-Series" or "Sony Music".

@@ -69,7 +69,7 @@ import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 
 /**
- * SimpMusic Audio Visualizer Spectrum overlay displayed inside the song thumbnail box
+ * Audio Visualizer Spectrum overlay displayed inside the song thumbnail box
  * for the currently playing song in `QueueScreen`.
  */
 @Composable

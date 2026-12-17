@@ -22,6 +22,8 @@ import com.tervixa.wavemuzix.R
 class PlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private lateinit var notificationProvider: MediaPlayerNotification
+    private var observedPlayer: androidx.media3.common.Player? = null
+    private var activeSessionListener: androidx.media3.common.Player.Listener? = null
 
     private fun wrapPlayer(player: androidx.media3.common.Player): androidx.media3.common.Player {
         return object : ForwardingPlayer(player) {
@@ -101,6 +103,8 @@ class PlaybackService : MediaSessionService() {
                 mediaSession?.let { onUpdateNotification(it, false) }
             }
         }
+        activeSessionListener = sessionListener
+        observedPlayer = player
         player.addListener(sessionListener)
 
         val wrappedPlayer = wrapPlayer(player)
@@ -142,9 +146,13 @@ class PlaybackService : MediaSessionService() {
         // Sync with MusicPlayer crossfade/player swaps
         MusicPlayer.onPlayerChanged = { newPlayer: ExoPlayer ->
             Log.d("PlaybackService", "onPlayerChanged: Updating session player to $newPlayer")
+            if (observedPlayer !== newPlayer) {
+                observedPlayer?.removeListener(sessionListener)
+                observedPlayer = newPlayer
+                newPlayer.addListener(sessionListener)
+            }
             mediaSession?.setPlayer(wrapPlayer(newPlayer))
-            newPlayer.addListener(sessionListener)
-            mediaSession?.let { onUpdateNotification(it, false) }
+            mediaSession?.let { onUpdateNotification(it, newPlayer.playWhenReady) }
         }
 
         // Explicitly set the notification provider to use our channel
@@ -182,29 +190,53 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onUpdateNotification(session: MediaSession, startInForeground: Boolean) {
-        val player = session.player
-        val metadata = player.mediaMetadata
-        
-        var title = metadata.title?.toString()
-        var artist = metadata.artist?.toString()
-        var artUri = metadata.artworkUri?.toString()
-        
-        // Fallback to MusicPlayer state if player metadata is temporarily empty (common during transitions)
-        if (title.isNullOrEmpty()) {
-            val currentSong = MusicPlayer.currentSong
-            if (currentSong != null) {
-                title = currentSong.title
-                artist = currentSong.artist
-                artUri = currentSong.thumbnailUrl
+        try {
+            val player = session.player
+            val metadata = player.mediaMetadata
+
+            var title = metadata.title?.toString()
+            var artist = metadata.artist?.toString()
+            var artUri = metadata.artworkUri?.toString()
+
+            // Fallback to MusicPlayer state if player metadata is temporarily empty (common during transitions)
+            if (title.isNullOrEmpty()) {
+                val currentSong = MusicPlayer.currentSong
+                if (currentSong != null) {
+                    title = currentSong.title
+                    artist = currentSong.artist
+                    artUri = currentSong.thumbnailUrl
+                }
             }
+
+            val resolvedTitle = title ?: "WaveMuzix"
+            val resolvedArtist = artist ?: "Ready to play"
+
+            if (startInForeground) {
+                try {
+                    val fgNotification = notificationProvider.buildNotification(session, resolvedTitle, resolvedArtist)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        startForeground(
+                            MediaPlayerNotification.NOTIFICATION_ID,
+                            fgNotification,
+                            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                        )
+                    } else {
+                        startForeground(MediaPlayerNotification.NOTIFICATION_ID, fgNotification)
+                    }
+                } catch (t: Throwable) {
+                    Log.e("PlaybackService", "onUpdateNotification startForeground failed", t)
+                }
+            }
+
+            notificationProvider.updateNotification(
+                session,
+                resolvedTitle,
+                resolvedArtist,
+                artUri
+            )
+        } catch (t: Throwable) {
+            Log.e("PlaybackService", "onUpdateNotification failed", t)
         }
-        
-        notificationProvider.updateNotification(
-            session,
-            title ?: "WaveMuzix",
-            artist ?: "Ready to play",
-            artUri
-        )
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
@@ -212,6 +244,14 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        activeSessionListener?.let { listener ->
+            observedPlayer?.removeListener(listener)
+        }
+        observedPlayer = null
+        activeSessionListener = null
+        if (::notificationProvider.isInitialized) {
+            notificationProvider.release()
+        }
         MusicPlayer.release()
         MusicPlayer.onPlayerChanged = null
         mediaSession?.release()

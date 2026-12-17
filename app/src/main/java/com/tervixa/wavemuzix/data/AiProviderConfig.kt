@@ -2,7 +2,7 @@ package com.tervixa.wavemuzix.data
 
 /**
  * Multi-provider AI catalog for lyrics translation and smart music assistance
- * (aligned with SimpMusic v2.7.0 multi-provider AI support).
+ * (multi-provider AI support for WaveMuzix).
  */
 data class AiProviderSpec(
     val id: String,

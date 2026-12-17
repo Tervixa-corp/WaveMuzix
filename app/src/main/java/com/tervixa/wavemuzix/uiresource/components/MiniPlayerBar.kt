@@ -48,7 +48,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /**
- * SimpMusic 3D Glass MiniPlayerBar:
+ * 3D Glass MiniPlayerBar:
  * - Slightly taller vertical height (`58.dp`, upgraded from `53.dp`) per user request.
  * - Sculpted 3D glass border outline (`1.2.dp` multi-stop specular rim) in both Liquid Glass ON and OFF modes.
  * - Circular progress ring (`40.dp`) wrapping a `28.dp` round `WaveArtworkImage`, smooth marquee

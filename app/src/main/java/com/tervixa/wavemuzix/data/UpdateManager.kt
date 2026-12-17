@@ -42,7 +42,7 @@ object UpdateManager {
                         is String -> v.toIntOrNull() ?: 0
                         else -> 0
                     }
-                    val updateUrl = snapshot.getString("update_url") ?: "https://github.com/yourusername/WaveMuzix/releases/latest"
+                    val updateUrl = snapshot.getString("update_url") ?: "https://wavemuzix.tervixa.in/"
                     
                     android.util.Log.d("UpdateManager", "Firestore version: $latestVersion, Current: $currentVersion")
                     if (latestVersion > currentVersion) {

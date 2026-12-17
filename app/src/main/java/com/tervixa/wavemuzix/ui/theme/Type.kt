@@ -46,7 +46,7 @@ fun rememberPoppinsFontFamily(@Suppress("UNUSED_PARAMETER") context: Context = L
  * filter chips, and lyrics never clip or crowd.
  */
 @Composable
-fun buildSimpTypography(
+fun buildWaveTypography(
     fontFamily: FontFamily = LocalPoppinsFontFamily.current,
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
     forceDark: Boolean = LocalForceDarkText.current,
@@ -231,8 +231,8 @@ fun buildSimpTypography(
 }
 
 @Composable
-fun simpTypo(
+fun waveTypo(
     forceDark: Boolean = LocalForceDarkText.current,
-): Typography = buildSimpTypography(forceDark = forceDark)
+): Typography = buildWaveTypography(forceDark = forceDark)
 
 val Typography = Typography()

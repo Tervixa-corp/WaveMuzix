@@ -45,12 +45,12 @@ private val SPOTIFY_STATUS_URL_REGEX =
     Regex("https://accounts\\.spotify\\.com/([a-z]{2}(-[a-zA-Z]{2,4})?/)?status(\\?.*)?")
 
 /**
- * Ported directly from SimpMusic's `Cookies.android.kt`, `SpotifyLoginScreen.kt`, `DiscordLoginScreen.kt`,
+ * Native WebView login & cookie bridge for Spotify, Discord, and YouTube Music,
  * and `LastfmLoginScreen.kt`:
  * - **YouTube Music**: Captures `SAPISID` / `SID` cookies from `music.youtube.com` and scrapes account handle.
- * - **Spotify**: Matches SimpMusic's `SPOTIFY_STATUS_URL_REGEX` across all regional locales (e.g. `/en/status`,
+ * - **Spotify**: Matches `SPOTIFY_STATUS_URL_REGEX` across all regional locales (e.g. `/en/status`,
  *   `/en-IN/status`, `/status`), captures `sp_dc` from `.spotify.com` / `accounts.spotify.com` / `open.spotify.com`,
- *   scrapes `<script id="session">`, and provides SimpMusic's Cookie Bottom Sheet for direct `sp_dc` entry.
+ *   scrapes `<script id="session">`, and provides a Cookie Bottom Sheet for direct `sp_dc` entry.
  * - **Discord**: Intercepts `/app` and `/channels/@me` in `shouldOverrideUrlLoading`, `doUpdateVisitedHistory`,
  *   and `onPageFinished`, executes `DISCORD_TOKEN_JS_SNIPPET` + webpack/localStorage token hook, and captures
  *   the token via `onJsAlert` or JS bridge.
@@ -505,7 +505,7 @@ fun ConnectServiceLoginDialog(
                                     databaseEnabled = true
                                     useWideViewPort = true
                                     loadWithOverviewMode = true
-                                    // Clean standard WebView User-Agent (matches SimpMusic Cookies.android.kt)
+                                    // Clean standard WebView User-Agent
                                     // so Discord & Spotify never redirect to Play Store / native app deep links!
                                     userAgentString = settings.userAgentString
                                         .replace("; wv", "")
@@ -535,7 +535,7 @@ fun ConnectServiceLoginDialog(
                                             }
                                         }
                                     },
-                                    "SimpSpotifyBridge"
+                                    "WaveSpotifyBridge"
                                 )
 
                                 webChromeClient = object : android.webkit.WebChromeClient() {
@@ -563,7 +563,7 @@ fun ConnectServiceLoginDialog(
                                             tryCompleteCookieCapture(view?.url, showNotReadyToast = false)
                                             return true
                                         }
-                                        // SimpMusic Cookies.android.kt exact Discord interception:
+                                        // Discord token interception:
                                         if (service == "Discord" && (nextUrl.endsWith("/app") || nextUrl.contains("/channels/"))) {
                                             view?.stopLoading()
                                             view?.loadUrl(DISCORD_TOKEN_JS_SNIPPET)
@@ -627,7 +627,7 @@ fun ConnectServiceLoginDialog(
                                             }
                                             "Spotify" -> {
                                                 view?.evaluateJavascript(
-                                                    "(function() { var s = document.getElementById('session'); if (s && window.SimpSpotifyBridge) { window.SimpSpotifyBridge.onSpotifySessionScraped(s.innerHTML); } })();",
+                                                    "(function() { var s = document.getElementById('session'); if (s && window.WaveSpotifyBridge) { window.WaveSpotifyBridge.onSpotifySessionScraped(s.innerHTML); } })();",
                                                     null
                                                 )
                                                 if (SPOTIFY_STATUS_URL_REGEX.matches(currentUrl) ||

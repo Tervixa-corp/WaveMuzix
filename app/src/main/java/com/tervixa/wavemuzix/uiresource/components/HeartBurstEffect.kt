@@ -47,7 +47,7 @@ import kotlin.random.Random
 
 /**
  * Custom WaveMuzix Like Celebration Burst Effect:
- * Inspired by SimpMusic's `HeartBurstState` and refined with popular music app micro-interactions:
+ * Expressive `HeartBurstState` with smooth music app micro-interactions:
  * 1) Dual sonic wave rings expanding outward from the heart center.
  * 2) 18 multi-shape particles (Mini Floating Hearts, 4-Point Diamond Stars, and Acoustic Wave Shards)
  *    launching in a buoyant 360° crown with upward lift + gentle gravity arc.

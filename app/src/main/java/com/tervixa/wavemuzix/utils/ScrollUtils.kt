@@ -51,7 +51,7 @@ val HorizontalCarouselNestedScrollConnection = object : NestedScrollConnection {
 }
 
 /**
- * SimpMusic horizontal row snapping fling behavior (`SnapPosition.Start`).
+ * Horizontal row snapping fling behavior (`SnapPosition.Start`).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -66,7 +66,7 @@ fun rememberSnapRowFlingBehavior(
 }
 
 /**
- * SimpMusic horizontal grid snapping fling behavior (`SnapPosition.Start`) for multi-row
+ * Horizontal grid snapping fling behavior (`SnapPosition.Start`) for multi-row
  * `LazyHorizontalGrid` shelves.
  */
 @OptIn(ExperimentalFoundationApi::class)

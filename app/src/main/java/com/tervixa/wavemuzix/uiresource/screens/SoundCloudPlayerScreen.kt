@@ -37,7 +37,7 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * SoundCloud-inspired Now Playing style (SimpMusic v2.6.0 #2847):
+ * SoundCloud-inspired Now Playing style:
  * Full-bleed artwork card, interactive scrolling waveform seekbar,
  * timestamped comment markers overlaid on the waveform, and quick-reaction chips.
  */

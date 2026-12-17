@@ -27,10 +27,10 @@ data class SpotifyTrackMetadata(
 )
 
 /**
- * SimpMusic-style Spotify & Hidden Web Scraper Metadata Repository:
- * - Implements SimpMusic's hidden Spotify Web Scraper:
+ * Spotify & Hidden Web Scraper Metadata Repository:
+ * - Implements a hidden Spotify Web Scraper:
  *   1) Scrapes `<script id="session" data-testid="session" type="application/json">` from `https://open.spotify.com/`
- *      (just like SimpMusic's `SpotifyLoginScreen.kt` / `Spotify.kt`) to obtain anonymous or authenticated
+ *      to obtain anonymous or authenticated
  *      `accessToken` and `clientId` without requiring a Spotify Developer API key!
  *   2) Scrapes `https://open.spotify.com/embed/track/<id>` (`__NEXT_DATA__` JSON payload) for zero-auth track
  *      and multi-singer credits, 640x640 HD cover art, and exact duration.
@@ -88,7 +88,7 @@ object SpotifyRepository {
     }
 
     /**
-     * SimpMusic's hidden Spotify scraper:
+     * Hidden Spotify session scraper:
      * Fetches `https://open.spotify.com/` (or `/get_access_token`) with the optional `sp_dc` cookie,
      * extracts `<script id="session" data-testid="session" type="application/json">{accessToken, clientId}</script>`,
      * and caches the live web player bearer token!
@@ -104,7 +104,7 @@ object SpotifyRepository {
             if (it.contains("sp_dc=")) it else "sp_dc=$it"
         }
 
-        // 1. SimpMusic Hidden HTML <script id="session"> Scraper on open.spotify.com
+        // 1. Hidden HTML <script id="session"> Scraper on open.spotify.com
         try {
             val pageReq = Request.Builder()
                 .url("https://open.spotify.com/")
@@ -223,7 +223,7 @@ object SpotifyRepository {
 
     /**
      * Resolves accurate track metadata (all singers/artists, high-res cover art, exact duration)
-     * using SimpMusic's hidden Spotify scraper + Web API + public catalog fallback.
+     * using the hidden Spotify scraper + Web API + public catalog fallback.
      */
     suspend fun searchTrackMetadata(
         title: String,

@@ -10,7 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * Offline LRC / eLRC Lyrics Editor & Delete dialog (SimpMusic v2.5.0 #2338 & v2.7.0 #2959).
+ * Offline LRC / eLRC Lyrics Editor & Delete dialog.
  * Validates `[mm:ss.xx]` line timestamps and `<mm:ss.xx>` word timestamps as the user types.
  */
 @Composable

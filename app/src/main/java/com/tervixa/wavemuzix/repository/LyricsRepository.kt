@@ -22,11 +22,9 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 /**
- * SimpMusic-aligned Multi-Provider Word-by-Word Lyrics Engine with Strict Song Verification:
- * - Resolves exact `videoId` match on SimpMusic Lyrics API (`https://api-lyrics.simpmusic.org/v1/{videoId}`) first so
- *   YouTube tracks with exact IDs never mismatch.
+ * Multi-Provider Word-by-Word Lyrics Engine with Strict Song Verification:
  * - Enforces strict title + artist similarity and duration tolerance (`<= 14s` when duration is known)
- *   across BetterLyrics, SimpMusic Search, LRCLIB, Netease, and KuGou so lyrics never play for a wrong song.
+ *   across BetterLyrics, LRCLIB, Netease, KuGou, and Alsong so lyrics never play for a wrong song.
  */
 class LyricsRepository {
     private val client = OkHttpClient.Builder()
@@ -51,7 +49,7 @@ class LyricsRepository {
 
     fun getCachedProvider(videoId: String): String? = lyricsCache[videoId]?.provider
 
-    /** Deletes lyrics locally for a song and suppresses re-fetching the same bad copy (SimpMusic v2.7.0 #2959). */
+    /** Deletes lyrics locally for a song and suppresses re-fetching the same bad copy. */
     suspend fun deleteLyrics(
         videoId: String,
         dao: com.tervixa.wavemuzix.data.database.SongDao? = null,
@@ -63,7 +61,7 @@ class LyricsRepository {
         }
     }
 
-    /** Saves user-supplied LRC / eLRC lyrics offline and clears suppression (SimpMusic v2.5.0 #2338). */
+    /** Saves user-supplied LRC / eLRC lyrics offline and clears suppression. */
     suspend fun saveCustomLyrics(
         videoId: String,
         rawLrc: String,
@@ -116,7 +114,7 @@ class LyricsRepository {
             .trim()
 
     /**
-     * Strict candidate verification ported from SimpMusic's `LyricsRepositoryImpl`:
+     * Strict candidate verification for multi-provider lyrics matching:
      * Rejects candidates whose title does not match the target song title, whose artist
      * conflicts with the target artist, or whose duration differs by more than `maxDurationDiffSec`.
      */
@@ -227,18 +225,7 @@ class LyricsRepository {
 
                 val durationSec = targetDurationSeconds ?: parseDurationSeconds(song.durationText)
 
-                // 0. Exact videoId lookup on SimpMusic Lyrics API first (zero false-positive risk!)
-                if (videoId.isNotBlank() && (preferredProvider == "Auto" || preferredProvider.isBlank() || (preferredProvider.equals("WaveLyrics", ignoreCase = true) || preferredProvider.equals("SimpMusic", ignoreCase = true)) || preferredProvider.equals("BetterLyrics", ignoreCase = true))) {
-                    val exactByVideoId = fetchSimpMusicExactVideoId(videoId, durationSec)
-                    if (!exactByVideoId.isNullOrBlank()) {
-                        val normalized = normalizeAndEnhanceLrc(exactByVideoId)
-                        val lyricsResult = LyricsResult(normalized, "WaveLyrics")
-                        saveToDb(dao, videoId, normalized, "WaveLyrics")
-                        return@async lyricsResult
-                    }
-                }
-
-                val defaultChain = listOf("BetterLyrics", "WaveLyrics", "LRCLIB", "Netease", "KuGou", "Alsong")
+                val defaultChain = listOf("BetterLyrics", "LRCLIB", "Netease", "KuGou", "Alsong")
                 val providers = mutableListOf<String>()
                 if (preferredProvider == "Auto" || preferredProvider.isBlank() || preferredProvider.equals("BetterLyrics", ignoreCase = true)) {
                     providers.addAll(defaultChain)
@@ -268,21 +255,6 @@ class LyricsRepository {
                 }
 
                 for (provider in providers) {
-                    if ((provider.equals("WaveLyrics", ignoreCase = true) || provider.equals("SimpMusic", ignoreCase = true)) && videoId.isNotBlank()) {
-                        val bySimp = try {
-                            fetchSimpMusicLyricsByVideoId(videoId, cleanedTitle, primaryArtist, durationSec)
-                        } catch (_: Exception) {
-                            null
-                        }
-                        if (!bySimp.isNullOrBlank()) {
-                            val normalized = normalizeAndEnhanceLrc(bySimp)
-                            val lyricsResult = LyricsResult(normalized, "WaveLyrics")
-                            saveToDb(dao, videoId, normalized, "WaveLyrics")
-                            return@async lyricsResult
-                        }
-                        continue
-                    }
-
                     for ((artistQuery, titleQuery) in searchVariations.distinct()) {
                         if (artistQuery.isBlank() && titleQuery.isBlank()) continue
 
@@ -345,38 +317,6 @@ class LyricsRepository {
     }
 
     /**
-     * Exact `videoId` lookup on SimpMusic Lyrics API (`https://api-lyrics.simpmusic.org/v1/{videoId}`).
-     */
-    private suspend fun fetchSimpMusicExactVideoId(
-        videoId: String,
-        durationSec: Int?,
-    ): String? = withContext(Dispatchers.IO) {
-        try {
-            val directUrl = "https://api-lyrics.simpmusic.org/v1/$videoId"
-            val req = Request.Builder()
-                .url(directUrl)
-                .header("User-Agent", "SimpMusic/1.0")
-                .header("Accept", "application/json")
-                .build()
-
-            client.newCall(req).execute().use { resp ->
-                if (resp.isSuccessful) {
-                    val body = resp.body?.string().orEmpty()
-                    extractSimpMusicJsonLyrics(
-                        rawBody = body,
-                        expectedTitle = "",
-                        expectedArtist = "",
-                        targetDurationSec = durationSec,
-                        requireMetadataMatch = false,
-                    )?.let { return@withContext it }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        null
-    }
-
-    /**
      * Primary Provider: **BetterLyrics** (`https://lyrics-api.boidu.dev/getLyrics`)
      * Supports TTML word/syllable syncing and rich LRC. Requires non-blank artist to avoid wrong-song matches.
      */
@@ -427,119 +367,6 @@ class LyricsRepository {
             Log.w("LyricsRepo", "BetterLyrics error: ${e.message}")
         }
         null
-    }
-
-    /**
-     * Fallback 1: **SimpMusic Lyrics API** (`https://api-lyrics.simpmusic.org/v1`)
-     */
-    private suspend fun fetchSimpMusicLyricsByVideoId(
-        videoId: String,
-        title: String,
-        artist: String,
-        durationSec: Int?,
-    ): String? = withContext(Dispatchers.IO) {
-        try {
-            fetchSimpMusicExactVideoId(videoId, durationSec)?.let { return@withContext it }
-
-            if (title.isNotBlank()) {
-                val searchUrl = buildString {
-                    append("https://api-lyrics.simpmusic.org/v1/search?title=")
-                    append(URLEncoder.encode(title, "UTF-8"))
-                    if (artist.isNotBlank()) {
-                        append("&artist=").append(URLEncoder.encode(artist, "UTF-8"))
-                    }
-                }
-                val sReq = Request.Builder()
-                    .url(searchUrl)
-                    .header("User-Agent", "SimpMusic/1.0")
-                    .header("Accept", "application/json")
-                    .build()
-                client.newCall(sReq).execute().use { resp ->
-                    if (resp.isSuccessful) {
-                        val body = resp.body?.string().orEmpty()
-                        extractSimpMusicJsonLyrics(
-                            rawBody = body,
-                            expectedTitle = title,
-                            expectedArtist = artist,
-                            targetDurationSec = durationSec,
-                            requireMetadataMatch = true,
-                        )?.let { return@withContext it }
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.w("LyricsRepo", "SimpMusic lyrics fallback: ${e.message}")
-        }
-        null
-    }
-
-    private fun extractSimpMusicJsonLyrics(
-        rawBody: String,
-        expectedTitle: String,
-        expectedArtist: String,
-        targetDurationSec: Int?,
-        requireMetadataMatch: Boolean,
-    ): String? {
-        if (rawBody.isBlank()) return null
-        return try {
-            val root = JSONObject(rawBody)
-            val dataArray = root.optJSONArray("data")
-            val candidates = mutableListOf<JSONObject>()
-            if (dataArray != null) {
-                for (i in 0 until dataArray.length()) {
-                    dataArray.optJSONObject(i)?.let { candidates.add(it) }
-                }
-            } else {
-                root.optJSONObject("data")?.let { candidates.add(it) } ?: candidates.add(root)
-            }
-
-            val filtered = if (requireMetadataMatch) {
-                candidates.filter { item ->
-                    val candTitle = item.optString("songTitle").ifBlank { item.optString("title") }
-                    val candArtist = item.optString("artistName").ifBlank { item.optString("artist") }
-                    val candDur = item.optInt("duration", 0).takeIf { it > 0 }
-                    isCandidateMatch(
-                        expectedTitle = expectedTitle,
-                        expectedArtist = expectedArtist,
-                        candidateTitle = candTitle,
-                        candidateArtist = candArtist,
-                        expectedDurationSec = targetDurationSec,
-                        candidateDurationSec = candDur,
-                    )
-                }
-            } else {
-                candidates.filter { item ->
-                    val candDur = item.optInt("duration", 0).takeIf { it > 0 }
-                    if (targetDurationSec != null && targetDurationSec > 20 && candDur != null) {
-                        abs(targetDurationSec - candDur) <= 18
-                    } else true
-                }
-            }
-
-            val sorted = if (targetDurationSec != null && targetDurationSec > 0) {
-                filtered.sortedBy { obj ->
-                    val d = obj.optInt("duration", targetDurationSec)
-                    abs(d - targetDurationSec)
-                }
-            } else filtered
-
-            for (item in sorted) {
-                val rich = item.optString("richSyncLyrics").takeIf { it.isNotBlank() && it != "null" }
-                val synced = item.optString("syncedLyrics").takeIf { it.isNotBlank() && it != "null" }
-                val plain = item.optString("plainLyrics").takeIf { it.isNotBlank() && it != "null" }
-                if (rich != null) return mergeRichAndSyncedLrc(rich, synced)
-                if (synced != null) return synced
-                if (plain != null) return plain
-            }
-            null
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun mergeRichAndSyncedLrc(richSync: String, syncedLrc: String?): String {
-        if (richSync.contains("[") && richSync.contains("<")) return richSync
-        return richSync.ifBlank { syncedLrc.orEmpty() }
     }
 
     /**

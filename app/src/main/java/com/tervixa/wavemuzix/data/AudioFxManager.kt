@@ -18,9 +18,9 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * SimpMusic Built-In AudioFX Equalizer & DSP Engine:
+ * WaveMuzix Built-In AudioFX Equalizer & DSP Engine:
  * - Provides 10-band graphic EQ mapped dynamically to hardware `android.media.audiofx.Equalizer` bands
- * - Includes all 22 SimpMusic EQ presets (`Flat`, `Bass booster`, `Acoustic`, `Pop`, `Rock`, `Vocal booster`, etc.)
+ * - Includes all 22 built-in EQ presets (`Flat`, `Bass booster`, `Acoustic`, `Pop`, `Rock`, `Vocal booster`, etc.)
  * - Includes hardware `BassBoost`, `Virtualizer` (3D Spatializer), and `LoudnessEnhancer` (Preamp)
  * - Never fails with "Open System Equalizer failed" because the built-in equalizer sheet opens directly in-app!
  */

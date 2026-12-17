@@ -30,7 +30,7 @@ import com.tervixa.wavemuzix.repository.YouTubeRepository
 import kotlinx.coroutines.launch
 
 /**
- * Interactive Radio Builder ("Create -> Radio", SimpMusic v2.7.0 #2664).
+ * Interactive Radio Builder ("Create -> Radio").
  * Lets users combine seed artists, songs, and genres, tune Artist Variety,
  * Music Discovery, and Mood Filters, start a unified radio, and save presets.
  */

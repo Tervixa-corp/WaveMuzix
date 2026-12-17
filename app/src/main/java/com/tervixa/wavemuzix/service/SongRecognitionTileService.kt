@@ -9,7 +9,7 @@ import com.tervixa.wavemuzix.MainActivity
 
 /**
  * Android Quick Settings tile ("Recognize song") that launches WaveMuzix directly
- * into Song Recognition mode from anywhere (SimpMusic v2.5.0 #2665).
+ * into Song Recognition mode from anywhere.
  */
 @RequiresApi(Build.VERSION_CODES.N)
 class SongRecognitionTileService : TileService() {

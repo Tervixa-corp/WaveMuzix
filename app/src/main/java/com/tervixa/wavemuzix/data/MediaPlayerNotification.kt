@@ -94,6 +94,16 @@ class MediaPlayerNotification(private val context: Context) {
 
     private var lastThumbnailUrl: String? = null
     private var currentGlideTarget: CustomTarget<Bitmap>? = null
+    @Volatile private var isReleased: Boolean = false
+
+    fun release() {
+        isReleased = true
+        lastThumbnailUrl = null
+        currentGlideTarget?.let { target ->
+            runCatching { Glide.with(context.applicationContext).clear(target) }
+        }
+        currentGlideTarget = null
+    }
 
     fun updateNotification(
         mediaSession: MediaSession,
@@ -101,13 +111,18 @@ class MediaPlayerNotification(private val context: Context) {
         artist: String,
         thumbnailUrl: String? = null
     ) {
+        if (isReleased) return
         // 1. Update text immediately to avoid UI lag/freeze
-        val initialNotification = buildNotification(mediaSession, title, artist, null)
-        notificationManager.notify(NOTIFICATION_ID, initialNotification)
+        runCatching {
+            val initialNotification = buildNotification(mediaSession, title, artist, null)
+            notificationManager.notify(NOTIFICATION_ID, initialNotification)
+        }
 
         if (thumbnailUrl.isNullOrEmpty()) {
             lastThumbnailUrl = null
-            currentGlideTarget?.let { Glide.with(context).clear(it) }
+            currentGlideTarget?.let { target ->
+                runCatching { Glide.with(context.applicationContext).clear(target) }
+            }
             return
         }
 
@@ -115,18 +130,21 @@ class MediaPlayerNotification(private val context: Context) {
         if (thumbnailUrl == lastThumbnailUrl) return
         
         // Cancel previous load if any
-        currentGlideTarget?.let { Glide.with(context).clear(it) }
+        currentGlideTarget?.let { target ->
+            runCatching { Glide.with(context.applicationContext).clear(target) }
+        }
         lastThumbnailUrl = thumbnailUrl
 
         // 2. Load the artwork in background and update again when ready
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
-                if (lastThumbnailUrl == thumbnailUrl) {
+                if (isReleased || lastThumbnailUrl != thumbnailUrl) return
+                runCatching {
                     // Re-fetch current title/artist in case they changed during image load
                     val currentMetadata = mediaSession.player.mediaMetadata
                     val currentTitle = currentMetadata.title?.toString() ?: title
                     val currentArtist = currentMetadata.artist?.toString() ?: artist
-                    
+
                     val updatedNotification = buildNotification(mediaSession, currentTitle, currentArtist, resource)
                     notificationManager.notify(NOTIFICATION_ID, updatedNotification)
                 }
@@ -142,9 +160,11 @@ class MediaPlayerNotification(private val context: Context) {
         }
         currentGlideTarget = target
 
-        Glide.with(context)
-            .asBitmap()
-            .load(thumbnailUrl)
-            .into(target)
+        runCatching {
+            Glide.with(context.applicationContext)
+                .asBitmap()
+                .load(thumbnailUrl)
+                .into(target)
+        }
     }
 }

@@ -63,7 +63,7 @@ import com.tervixa.wavemuzix.data.AudioFxManager
 import kotlin.math.roundToInt
 
 /**
- * Clean SimpMusic-style Filter Chip without Material3's `ElevatedFilterChip` hardware shadow caster,
+ * Clean Filter Chip without Material3's `ElevatedFilterChip` hardware shadow caster,
  * completely eliminating the transparent rectangular box artifact behind the text on translucent surfaces.
  */
 @Composable
@@ -119,8 +119,8 @@ fun WaveFilterChip(
 }
 
 /**
- * SimpMusic Built-In AudioFX Equalizer Modal Bottom Sheet:
- * Interactive 10-band graphic EQ with frequency response curve, 22 SimpMusic presets,
+ * WaveMuzix Built-In AudioFX Equalizer Modal Bottom Sheet:
+ * Interactive 10-band graphic EQ with frequency response curve, 22 built-in presets,
  * Bass Boost, 3D Virtualizer, and Preamp gain control.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -219,7 +219,7 @@ fun BuiltInEqualizerBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 22 SimpMusic Presets Row
+            // 22 Built-In Presets Row
             Text(
                 text = "Presets",
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),

@@ -129,7 +129,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class SimpSearchScreenState {
+private enum class WaveSearchScreenState {
     EMPTY_TRENDING,
     SEARCH_HISTORY,
     TYPING_SUGGESTIONS,
@@ -138,12 +138,12 @@ private enum class SimpSearchScreenState {
 }
 
 /**
- * SimpMusic-Exact SearchScreen:
+ * WaveMuzix SearchScreen:
  * 1) When first opened (`EMPTY_TRENDING`), displays Most Searches / Trending Videos & Songs.
  * 2) When the user **taps the search box** (`SEARCH_HISTORY`), displays their persisted
- *    **Search History** (just like SimpMusic) with per-item fill/delete and `"Clear search history"`.
+ *    **Search History** with per-item fill/delete and `"Clear search history"`.
  * 3) While typing (`TYPING_SUGGESTIONS`), fetches live entity suggestions + autocomplete queries.
- * 4) When the user presses **Enter / Search** on the keyboard (`SEARCH_RESULTS`), displays SimpMusic's
+ * 4) When the user presses **Enter / Search** on the keyboard (`SEARCH_RESULTS`), displays
  *    categorized full-width results layout (`All`, `Songs`, `Videos`, `Albums`, `Artists`, `Playlists`,
  *    `Featured Playlists`) with 1:1 thumbnail fill/fit rules.
  */
@@ -301,15 +301,15 @@ fun SearchScreen(
         derivedStateOf {
             when {
                 searchQuery.isBlank() && isSearchFieldFocused && searchHistoryList.isNotEmpty() ->
-                    SimpSearchScreenState.SEARCH_HISTORY
+                    WaveSearchScreenState.SEARCH_HISTORY
                 searchQuery.isBlank() ->
-                    SimpSearchScreenState.EMPTY_TRENDING
+                    WaveSearchScreenState.EMPTY_TRENDING
                 !isSubmittedSearch ->
-                    SimpSearchScreenState.TYPING_SUGGESTIONS
+                    WaveSearchScreenState.TYPING_SUGGESTIONS
                 isLoading ->
-                    SimpSearchScreenState.LOADING_RESULTS
+                    WaveSearchScreenState.LOADING_RESULTS
                 else ->
-                    SimpSearchScreenState.SEARCH_RESULTS
+                    WaveSearchScreenState.SEARCH_RESULTS
             }
         }
     }
@@ -458,10 +458,10 @@ fun SearchScreen(
             Crossfade(
                 targetState = currentScreenState,
                 animationSpec = tween(durationMillis = 220),
-                label = "SimpSearchStateCrossfade",
+                label = "WaveSearchStateCrossfade",
             ) { state ->
                 when (state) {
-                    SimpSearchScreenState.LOADING_RESULTS -> {
+                    WaveSearchScreenState.LOADING_RESULTS -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -475,7 +475,7 @@ fun SearchScreen(
                         }
                     }
 
-                    SimpSearchScreenState.SEARCH_HISTORY -> {
+                    WaveSearchScreenState.SEARCH_HISTORY -> {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
@@ -587,7 +587,7 @@ fun SearchScreen(
                         }
                     }
 
-                    SimpSearchScreenState.EMPTY_TRENDING -> {
+                    WaveSearchScreenState.EMPTY_TRENDING -> {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
@@ -663,7 +663,7 @@ fun SearchScreen(
                         }
                     }
 
-                    SimpSearchScreenState.TYPING_SUGGESTIONS -> {
+                    WaveSearchScreenState.TYPING_SUGGESTIONS -> {
                         val resultsFadeAlpha = remember { androidx.compose.animation.core.Animatable(1f) }
                         LaunchedEffect(lastSearchLetterHash) {
                             if (lastSearchLetterHash.isNotEmpty()) {
@@ -707,7 +707,7 @@ fun SearchScreen(
                                     items = suggestItems,
                                     key = { idx, item -> "sugg_item_${item.type}_${item.id}_$idx" },
                                 ) { _, item ->
-                                    SimpSuggestItemRow(
+                                    WaveSuggestItemRow(
                                         item = item,
                                         onClick = {
                                             settingsManager.addSearchHistory(searchQuery.trim())
@@ -777,14 +777,14 @@ fun SearchScreen(
                         }
                     }
 
-                    SimpSearchScreenState.SEARCH_RESULTS -> {
-                        // SimpMusic Enter-Key Submitted Search Results Layout:
+                    WaveSearchScreenState.SEARCH_RESULTS -> {
+                        // Enter-Key Submitted Search Results Layout:
                         // Filter chips (`All`, `Songs`, `Videos`, `Albums`, `Artists`, `Playlists`, `Featured Playlists`)
-                        // + vertical full-width categorized sections just like SimpMusic!
+                        // + vertical full-width categorized sections
                         Crossfade(
                             targetState = selectedCategory,
                             animationSpec = tween(durationMillis = 200),
-                            label = "SimpSearchCategoryCrossfade",
+                            label = "WaveSearchCategoryCrossfade",
                         ) { activeCategory ->
                             LazyColumn(
                                 state = listState,
@@ -866,7 +866,7 @@ fun SearchScreen(
                                     }
 
                                     else -> {
-                                        // SimpMusic "All" Tab after pressing Enter:
+                                        // "All" Tab after pressing Enter:
                                         // 1. Top Result (Prominent Artist or Top Song Card)
                                         val qLower = searchQuery.trim().lowercase()
                                         val matchingTopArtists = artistResults.filter {
@@ -876,7 +876,7 @@ fun SearchScreen(
 
                                         if (matchingTopArtists.isNotEmpty()) {
                                             item(key = "all_top_result_header") {
-                                                SimpSearchSectionHeader(
+                                                WaveSearchSectionHeader(
                                                     title = "Top result",
                                                     onMoreClick = { selectedCategory = "Artists" },
                                                 )
@@ -895,7 +895,7 @@ fun SearchScreen(
                                         // 2. Songs Section (Full-width rows with "More" chip)
                                         if (songResults.isNotEmpty()) {
                                             item(key = "all_songs_header") {
-                                                SimpSearchSectionHeader(
+                                                WaveSearchSectionHeader(
                                                     title = "Songs",
                                                     onMoreClick = { selectedCategory = "Songs" },
                                                 )
@@ -915,7 +915,7 @@ fun SearchScreen(
                                         // 3. Videos Section
                                         if (videoResults.isNotEmpty()) {
                                             item(key = "all_videos_header") {
-                                                SimpSearchSectionHeader(
+                                                WaveSearchSectionHeader(
                                                     title = "Videos",
                                                     onMoreClick = { selectedCategory = "Videos" },
                                                 )
@@ -942,13 +942,13 @@ fun SearchScreen(
                                             }
                                         }
 
-                                        // 4. Albums & Playlists (Full-width SimpMusic rows)
+                                        // 4. Albums & Playlists (Full-width rows)
                                         val albumsList = playlistResults.filter { it.type == "album" }
                                         val playlistsList = playlistResults.filter { it.type != "album" }
 
                                         if (albumsList.isNotEmpty()) {
                                             item(key = "all_albums_header") {
-                                                SimpSearchSectionHeader(
+                                                WaveSearchSectionHeader(
                                                     title = "Albums",
                                                     onMoreClick = { selectedCategory = "Albums" },
                                                 )
@@ -966,7 +966,7 @@ fun SearchScreen(
 
                                         if (playlistsList.isNotEmpty()) {
                                             item(key = "all_playlists_header") {
-                                                SimpSearchSectionHeader(
+                                                WaveSearchSectionHeader(
                                                     title = "Community Playlists",
                                                     onMoreClick = { selectedCategory = "Playlists" },
                                                 )
@@ -985,7 +985,7 @@ fun SearchScreen(
                                         // 5. Artists Section
                                         if (artistResults.isNotEmpty()) {
                                             item(key = "all_artists_header") {
-                                                SimpSearchSectionHeader(
+                                                WaveSearchSectionHeader(
                                                     title = "Artists",
                                                     onMoreClick = { selectedCategory = "Artists" },
                                                 )
@@ -1061,7 +1061,7 @@ fun SearchScreen(
                 }
             }
 
-            // Pinned SimpMusic Search Bar
+            // Pinned Search Bar
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1188,7 +1188,7 @@ fun SearchScreen(
 }
 
 @Composable
-private fun SimpSearchSectionHeader(
+private fun WaveSearchSectionHeader(
     title: String,
     onMoreClick: (() -> Unit)? = null,
 ) {
@@ -1226,7 +1226,7 @@ private fun SimpSearchSectionHeader(
 }
 
 @Composable
-private fun SimpSuggestItemRow(
+private fun WaveSuggestItemRow(
     item: SearchSuggestionItem,
     onClick: () -> Unit,
     onMoreClick: (() -> Unit)? = null,
@@ -1504,7 +1504,7 @@ fun SearchArtistRowItem(
 }
 
 /**
- * SimpMusic `SongFullWidthItems` card for SearchScreen:
+ * `SongFullWidthItems` card for SearchScreen:
  * Uses a 52.dp 1:1 square box (`isVideo = false`) so square thumbnails fill the 1:1 box
  * and rectangular thumbnails fit cleanly inside the 1:1 box.
  */

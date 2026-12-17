@@ -314,7 +314,7 @@ fun NeonStatPill(
 
 
 /**
- * Respects `Settings -> Interface -> Scroll Long Text` (SimpMusic v2.7.0 #196 / #2789).
+ * Respects `Settings -> Interface -> Scroll Long Text`.
  * Applies `basicMarquee()` only when enabled; otherwise lets text ellipsize cleanly.
  */
 @androidx.compose.runtime.Composable

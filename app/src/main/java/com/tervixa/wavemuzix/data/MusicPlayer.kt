@@ -399,6 +399,7 @@ object MusicPlayer {
         inactivePlayer = null
         videoPlayer?.release()
         videoPlayer = null
+        eightDAudioProcessors.clear()
 
         releaseVisualizer()
         loudnessEnhancer?.release()
@@ -521,8 +522,11 @@ object MusicPlayer {
     private var isSkipping = false
     private var wifiLock: android.net.wifi.WifiManager.WifiLock? = null
 
-    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val coroutineExceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        Log.e("MusicPlayer", "Uncaught coroutine exception", throwable)
+    }
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + coroutineExceptionHandler)
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + coroutineExceptionHandler)
 
     private var database: com.tervixa.wavemuzix.data.database.AppDatabase? = null
     private var refreshQueueJob: Job? = null
@@ -584,13 +588,32 @@ object MusicPlayer {
     }
 
     @OptIn(UnstableApi::class)
-    private val eightDAudioProcessor = EightDAudioProcessor()
+    private val eightDAudioProcessors = java.util.concurrent.CopyOnWriteArrayList<EightDAudioProcessor>()
+    @Volatile private var eightDEnabledState: Boolean = false
+    @Volatile private var eightDRotationSecondsState: Float = 10f
+    @Volatile private var eightDClockwiseState: Boolean = true
+
+    @OptIn(UnstableApi::class)
+    private fun createEightDAudioProcessor(): EightDAudioProcessor {
+        return EightDAudioProcessor().apply {
+            is8dEnabled = eightDEnabledState
+            rotationPeriodSeconds = eightDRotationSecondsState
+            clockwise = eightDClockwiseState
+            eightDAudioProcessors.add(this)
+        }
+    }
 
     @OptIn(UnstableApi::class)
     fun update8dAudioSettings(enabled: Boolean, rotationSeconds: Float, clockwise: Boolean) {
-        eightDAudioProcessor.is8dEnabled = enabled
-        eightDAudioProcessor.rotationPeriodSeconds = rotationSeconds.coerceIn(3f, 30f)
-        eightDAudioProcessor.clockwise = clockwise
+        val clampedPeriod = rotationSeconds.coerceIn(3f, 30f)
+        eightDEnabledState = enabled
+        eightDRotationSecondsState = clampedPeriod
+        eightDClockwiseState = clockwise
+        eightDAudioProcessors.forEach { proc ->
+            proc.is8dEnabled = enabled
+            proc.rotationPeriodSeconds = clampedPeriod
+            proc.clockwise = clockwise
+        }
     }
 
     private var lastTrackLoudnessDb: Double? = null
@@ -1096,9 +1119,9 @@ object MusicPlayer {
     private fun ensureServiceStarted(context: Context) {
         try {
             val intent = Intent(context.applicationContext, PlaybackService::class.java)
-            context.applicationContext.startService(intent)
-        } catch (e: Exception) {
-            Log.e("MusicPlayer", "CRITICAL: Failed to start PlaybackService: ${e.message}")
+            androidx.core.content.ContextCompat.startForegroundService(context.applicationContext, intent)
+        } catch (t: Throwable) {
+            Log.e("MusicPlayer", "CRITICAL: Failed to start PlaybackService: ${t.message}")
         }
     }
 
@@ -1148,7 +1171,7 @@ object MusicPlayer {
                 return androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(arrayOf(eightDAudioProcessor))
+                    .setAudioProcessors(arrayOf(createEightDAudioProcessor()))
                     .build()
             }
         }
@@ -1365,7 +1388,7 @@ object MusicPlayer {
                                 videoPlayer?.pause()
                             }
 
-                            scheduleBackgroundTriggers(context, this@apply)
+                            try { scheduleBackgroundTriggers(context, this@apply) } catch (t: Throwable) { Log.e("MusicPlayer", "scheduleBackgroundTriggers failed", t) }
 
                             // Proactively prefetch metadata for the next song in queue
                             val nextIdx = getNextIndex()
@@ -1411,7 +1434,7 @@ object MusicPlayer {
                             consecutiveErrors = 0
                             this@MusicPlayer.isLoading = false
                             setupVisualizer() // Ensure visualizer starts as soon as player is ready
-                            scheduleBackgroundTriggers(context, this@apply)
+                            try { scheduleBackgroundTriggers(context, this@apply) } catch (t: Throwable) { Log.e("MusicPlayer", "scheduleBackgroundTriggers failed", t) }
                             savePlaybackState()
 
                             // Proactively prefetch metadata for the next song
@@ -1455,9 +1478,13 @@ object MusicPlayer {
                                 lastSkipTime = 0L
                                 skipJob?.cancel()
                                 skipJob = mainScope.launch {
-                                    playNextInQueue(context, isAuto = true)
+                                    try {
+                                        playNextInQueue(context, isAuto = true)
+                                    } catch (t: Throwable) {
+                                        Log.e("MusicPlayer", "Auto-advance after track end failed", t)
+                                    }
                                 }
-                                refreshQueueIfLow()
+                                try { refreshQueueIfLow() } catch (t: Throwable) { Log.e("MusicPlayer", "refreshQueueIfLow failed", t) }
                             }
                         }
                     }
@@ -1841,29 +1868,33 @@ object MusicPlayer {
                             android.util.Log.d("MusicPlayer", "Reporting playback telemetry for ${song.videoId} (sendBackToGoogle=true)")
                         }
                         ioScope.launch {
-                            database?.songDao()?.incrementPlayCount(
-                                videoId = song.videoId,
-                                title = song.title,
-                                artist = song.artist,
-                                thumbnailUrl = song.thumbnailUrl,
-                                artistId = song.artistId,
-                                durationPlayedMs = rawDuration.coerceAtLeast(30_000L),
-                                isVideo = song.isVideo
-                            )
-                            if (settingsManager?.smartDownloadsEnabled == true) {
-                                triggerSmartDownloads(context)
+                            try {
+                                database?.songDao()?.incrementPlayCount(
+                                    videoId = song.videoId,
+                                    title = song.title,
+                                    artist = song.artist,
+                                    thumbnailUrl = song.thumbnailUrl,
+                                    artistId = song.artistId,
+                                    durationPlayedMs = rawDuration.coerceAtLeast(30_000L),
+                                    isVideo = song.isVideo
+                                )
+                                if (settingsManager?.smartDownloadsEnabled == true) {
+                                    triggerSmartDownloads(context)
+                                }
+                                // Call specialized increment for instant Firebase Console feedback
+                                // Pass the actual duration to track total minutes played
+                                FirebaseSyncManager.incrementPlayCount(
+                                    context,
+                                    song.videoId,
+                                    song.title,
+                                    song.artist,
+                                    song.thumbnailUrl,
+                                    song.artistId,
+                                    rawDuration // passing the Uploads duration in ms
+                                )
+                            } catch (t: Throwable) {
+                                Log.e("MusicPlayer", "Failed to record 50% play count/sync", t)
                             }
-                            // Call specialized increment for instant Firebase Console feedback
-                            // Pass the actual duration to track total minutes played
-                            FirebaseSyncManager.incrementPlayCount(
-                                context,
-                                song.videoId,
-                                song.title,
-                                song.artist,
-                                song.thumbnailUrl,
-                                song.artistId,
-                                rawDuration // passing the Uploads duration in ms
-                            )
                         }
                     }
                 }
@@ -1891,7 +1922,7 @@ object MusicPlayer {
                     }
                 }
 
-                // 4. SimpMusic AutoMix / Crossfade Pre-Buffer & DJ Transition Trigger
+                // 4. WaveMuzix AutoMix / Crossfade Pre-Buffer & DJ Transition Trigger
                 val baseCrossfadeSec = (settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12)
                 val autoMixPlan = if (settingsManager?.isAutoMixEnabled == true && rawDuration > 30_000L) {
                     AutoMixEngine.computePlan(
@@ -1924,7 +1955,7 @@ object MusicPlayer {
                     val nextQueueSong = queue.getOrNull(currentIndex + 1)
                     val sameAlbumSkip = settingsManager?.crossfadeSkipAlbum == true && currentSong?.artist == nextQueueSong?.artist && !currentSong?.artist.isNullOrBlank()
                     if (sameAlbumSkip) { isCrossfadeTriggered = true; continue }
-                    Log.d("MusicPlayer", "SimpMusic Crossfade triggered at ${rawPosition}ms / ${rawDuration}ms (duration=${crossfadeDurationMs}ms, djMode=${settingsManager?.crossfadeDjMode})")
+                    Log.d("MusicPlayer", "AutoMix Crossfade triggered at ${rawPosition}ms / ${rawDuration}ms (duration=${crossfadeDurationMs}ms, djMode=${settingsManager?.crossfadeDjMode})")
                     isCrossfadeTriggered = true
                     startCrossfade(context)
                 }
@@ -2009,7 +2040,7 @@ object MusicPlayer {
                     }
                     nextP.prepare()
                     prebufferedCrossfadeVideoId = nextSong.videoId
-                    Log.d("MusicPlayer", "SimpMusic Crossfade pre-buffered and ready: ${nextSong.title} (trim=${initialTrimMs}ms)")
+                    Log.d("MusicPlayer", "AutoMix Crossfade pre-buffered and ready: ${nextSong.title} (trim=${initialTrimMs}ms)")
                 }
             } catch (e: Exception) {
                 Log.e("MusicPlayer", "Failed to prebuffer crossfade song", e)
@@ -2028,7 +2059,11 @@ object MusicPlayer {
         if (isCrossfadeInFlight) return
         isCrossfadeInFlight = true
 
-        val nextSong = queue[nextIndex]
+        val nextSong = queue.getOrNull(nextIndex) ?: run {
+            isCrossfadeTriggered = false
+            isCrossfadeInFlight = false
+            return
+        }
         val currentP = activePlayer
         val nextP = getInactivePlayer(context)
 
@@ -2039,7 +2074,7 @@ object MusicPlayer {
         crossfadeJob = ioScope.launch {
             try {
                 wakeLock?.acquire(30000L)
-                Log.d("MusicPlayer", "SimpMusic Crossfade Starting: ${nextSong.title}")
+                Log.d("MusicPlayer", "AutoMix Crossfade Starting: ${nextSong.title}")
 
                 val prebufferedItem = withContext(Dispatchers.Main) {
                     nextP.currentMediaItem?.takeIf {
@@ -2133,7 +2168,7 @@ object MusicPlayer {
                             videoPlayer?.pause()
                         }
 
-                        Log.d("MusicPlayer", "SimpMusic Crossfade Transition: $oldIndex -> $currentIndex (${nextSong.title})")
+                        Log.d("MusicPlayer", "AutoMix Crossfade Transition: $oldIndex -> $currentIndex (${nextSong.title})")
                         onPlayerChanged?.invoke(nextP)
 
                         nextP.playWhenReady = true
@@ -2200,7 +2235,7 @@ object MusicPlayer {
                         AudioFxManager.applyCurrentStateToHardware(djBassCutFactor = bassFactor)
                         1.0f to 1.0f
                     } else {
-                        // SimpMusic Equal-Power Cosine/Sine Crossfade
+                        // Equal-Power Cosine/Sine Crossfade
                         val eqOut = kotlin.math.cos(p * Math.PI / 2.0).toFloat()
                         val eqIn = kotlin.math.sin(p * Math.PI / 2.0).toFloat()
                         eqOut to eqIn
@@ -2381,7 +2416,7 @@ object MusicPlayer {
         
         // Collect neighbor data for offline readiness (Previous + Next 4)
         val neighbors = mutableListOf<Song>()
-        if (index > 0) neighbors.add(queueList[index - 1])
+        if (index > 0) queueList.getOrNull(index - 1)?.let { neighbors.add(it) }
         
         // Add next 4 songs to neighbors for persistence
         for (i in 1..4) {
@@ -2395,7 +2430,7 @@ object MusicPlayer {
             }
             
             if (nextIdx != -1) {
-                neighbors.add(queueList[nextIdx])
+                queueList.getOrNull(nextIdx)?.let { neighbors.add(it) }
             }
         }
 
@@ -2973,7 +3008,7 @@ object MusicPlayer {
             val wakeLock = powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WaveMuzix:AI_Queue")
             try {
                 wakeLock?.acquire(30000L)
-                // SimpMusic endless queue strategy: use the tail song of the queue when expanding an existing
+                // Endless queue strategy: use the tail song of the queue when expanding an existing
                 // queue so every subsequent fetch brings fresh, non-duplicate tracks indefinitely!
                 val seedSong = if (queue.size > 2 && force) (queue.lastOrNull() ?: song) else song
                 Log.d("MusicPlayer", "AI Curation: Refreshing personalized queue for seed: ${seedSong.title}")
@@ -4232,14 +4267,14 @@ object MusicPlayer {
                 .send()
             }
 
-            // SimpMusic Crossfade Trigger based on crossfadeDurationSeconds
+            // Crossfade Trigger based on crossfadeDurationSeconds
             val crossfadeDuration = ((settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12) * 1000L)
 
             if (settingsManager?.isCrossfadeEnabled == true && duration > (crossfadeDuration + 3000L) && repeatMode != Player.REPEAT_MODE_ONE) {
                 player.createMessage(object : PlayerMessage.Target {
                     override fun handleMessage(messageType: Int, payload: Any?) {
                         if (!isCrossfadeTriggered) {
-                            Log.d("MusicPlayer", "Trigger: Start SimpMusic Crossfade (${crossfadeDuration}ms)")
+                            Log.d("MusicPlayer", "Trigger: Start AutoMix Crossfade (${crossfadeDuration}ms)")
                             isCrossfadeTriggered = true
                             startCrossfade(context)
                         }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.first
 /**
  * Generates a daily-refreshing Replay Mix from Room `PlayEventEntity` history:
  * prioritizes top-played tracks from the last 7 days, then fills with top tracks
- * from the last 30 days, and falls back to overall most-played songs (SimpMusic v2.7.0 #2664).
+ * from the last 30 days, and falls back to overall most-played songs.
  */
 object ReplayMixGenerator {
 
