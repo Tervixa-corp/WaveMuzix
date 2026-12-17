@@ -2,7 +2,7 @@
   <img src="assets/readme/wave-muzix-banner.svg" alt="WaveMuzix Banner" width="100%" />
 </p>
 
-# WaveMuzix `v1.4.1`
+# WaveMuzix `v1.4.3`
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android CI](https://github.com/Tervixa-corp/WaveMuzix/actions/workflows/android.yml/badge.svg)](https://github.com/Tervixa-corp/WaveMuzix/actions/workflows/android.yml)

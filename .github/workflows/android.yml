@@ -38,6 +38,8 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > app/google-services.json
             echo "google-services.json restored from secret"
+            test -s app/google-services.json
+            grep -o '"project_id"[[:space:]]*:[[:space:]]*"[^"]*"' app/google-services.json
           else
             echo "GOOGLE_SERVICES_JSON_BASE64 not set; building in FOSS/Firebase-optional mode"
           fi
@@ -59,6 +61,12 @@ jobs:
           WAVE_KEY_ALIAS: ${{ secrets.WAVE_KEY_ALIAS }}
           WAVE_KEY_PASSWORD: ${{ secrets.WAVE_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
+
+      - name: Confirm Google Services plugin ran
+        run: |
+          grep -o '"project_id"[[:space:]]*:[[:space:]]*"[^"]*"' app/google-services.json
+          grep -o '"mobilesdk_app_id"[[:space:]]*:[[:space:]]*"[^"]*"' app/google-services.json
+          find app/build/generated -path "*google-services*" -name "values.xml" -print -exec grep -H "google_app_id" {} \;
 
       - name: Give the APK a readable file name
         id: meta

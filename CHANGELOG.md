@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.4.3] - 2026-12-17
+
+- **Firebase back in the release APK (versionCode 18)**: CI restores `app/google-services.json` from the `GOOGLE_SERVICES_JSON_BASE64` secret before the build, so the Google Services plugin runs and Firebase Auth, Firestore, Storage and Realtime Database are active. The project is `wavemuzix-8225f`.
+- **Includes 1.4.2**: Fixed the crash after a song finishes playing, and in-app updates open https://wavemuzix.tervixa.in/ .
+
+## [1.4.2] - 2026-12-17
+
+- **Playback crash fixed (versionCode 17)**: Fixed the crash after a song plays (`PlaybackService`, `MusicPlayer`, `MediaPlayerNotification`).
+- **Update link**: In-app updates now open https://wavemuzix.tervixa.in/ .
+
 ## [1.4.1] - 2026-12-11
 
 - **Release-only crash fixed (versionCode 16)**: Fixed crashes occurring only in GitHub Actions release builds (`isMinifyEnabled = true` / R8 Full Mode) while Android Studio debug installs worked normally.
