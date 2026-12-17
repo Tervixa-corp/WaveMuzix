@@ -11,6 +11,10 @@ plugins {
 }
 
 val hasGoogleServicesJson = file("google-services.json").exists()
+// The Google Services plugin generates default_web_client_id only when google-services.json
+// contains a web (client_type 3) OAuth client. Check that before relying on it.
+val hasFirebaseWebClient = hasGoogleServicesJson && Regex("\"client_type\"\\s*:\\s*3")
+    .containsMatchIn(file("google-services.json").readText())
 
 // Release keystore lookup, in order:
 // 1. WAVE_KEYSTORE_BASE64 env var (CI: the .jks file encoded as base64)
@@ -78,9 +82,9 @@ android {
         buildConfigField("String", "FIREBASE_RTDB_URL", "\"${secretProp("FIREBASE_RTDB_URL")}\"")
         buildConfigField("String", "REMOTE_CONTROL_ENDPOINT", "\"${secretProp("REMOTE_CONTROL_ENDPOINT")}\"")
 
-        // When open-source contributors build without app/google-services.json, provide a safe
+        // When there is no google-services.json or no web OAuth client, provide a safe
         // compile-time placeholder for default_web_client_id so Gradle builds with zero errors.
-        if (!hasGoogleServicesJson) {
+        if (!hasFirebaseWebClient) {
             resValue("string", "default_web_client_id", "")
         }
 
