@@ -127,7 +127,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.shadow
-import com.tervixa.wavemuzix.ui.theme.LocalIsDarkTheme
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
 private enum class WaveSearchScreenState {
     EMPTY_TRENDING,

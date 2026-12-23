@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.upstream.DefaultAllocator
+import android.media.AudioManager
 import android.media.audiofx.Visualizer
 import android.os.Handler
 import android.os.Looper

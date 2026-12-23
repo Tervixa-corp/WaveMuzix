@@ -551,7 +551,8 @@ fun HomeScreen(
                                                     songs = songItems,
                                                     onSongClick = onSongClick,
                                                     onMoreClick = { selectedSongForOptions = it },
-                                                    performance = performance
+                                                    performance = performance,
+                                                    isLiquidGlass = isLiquidGlass
                                                 )
                                             }
                                         } else if (shelf.type == "songs" || shelf.type == "quick_picks" || shelf.type == "trending") {
@@ -571,7 +572,8 @@ fun HomeScreen(
                                                     onArtistClick = onArtistClick,
                                                     onSongClick = onSongClick,
                                                     onMoreClick = { selectedSongForOptions = it },
-                                                    performance = performance
+                                                    performance = performance,
+                                                    isLiquidGlass = isLiquidGlass
                                                 )
                                             }
                                         } else {
@@ -798,7 +800,6 @@ fun FilterChipsRow(
                 selectedTextColor = MaterialTheme.colorScheme.surface,
                 unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
-                borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0f else 0.10f)
             )
         }
     }
@@ -906,7 +907,8 @@ fun PlaylistShelfRow(
     onArtistClick: (String) -> Unit,
     onSongClick: (Song) -> Unit,
     onMoreClick: ((Song) -> Unit)? = null,
-    performance: com.tervixa.wavemuzix.data.PerformanceConfig = com.tervixa.wavemuzix.data.LocalPerformanceConfig.current
+    performance: com.tervixa.wavemuzix.data.PerformanceConfig = com.tervixa.wavemuzix.data.LocalPerformanceConfig.current,
+    isLiquidGlass: Boolean = false
 ) {
     val shelfRowState = rememberLazyListState()
     LazyRow(
@@ -1251,7 +1253,8 @@ fun VideoHorizontalRow(
     songs: List<Song>,
     onSongClick: (Song) -> Unit,
     onMoreClick: ((Song) -> Unit)? = null,
-    performance: com.tervixa.wavemuzix.data.PerformanceConfig = com.tervixa.wavemuzix.data.LocalPerformanceConfig.current
+    performance: com.tervixa.wavemuzix.data.PerformanceConfig = com.tervixa.wavemuzix.data.LocalPerformanceConfig.current,
+    isLiquidGlass: Boolean = false
 ) {
     val videoRowState = rememberLazyListState()
     LazyRow(
