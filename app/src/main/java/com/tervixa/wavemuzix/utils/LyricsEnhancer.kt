@@ -69,6 +69,7 @@ object LyricsEnhancer {
                     }
                     val translated = sb.toString().trim()
                     if (translated.isNotBlank() && !translated.equals(clean, ignoreCase = true)) {
+                        if (translationCache.size >= 400) translationCache.clear()
                         translationCache[cacheKey] = translated
                         return@withContext translated
                     }
