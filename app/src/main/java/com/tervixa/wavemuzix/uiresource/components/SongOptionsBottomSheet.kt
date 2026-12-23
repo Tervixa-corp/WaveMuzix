@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -75,7 +74,7 @@ fun SongOptionsBottomSheet(
         )
     }
 
-    val floatingCardShape = RoundedCornerShape(30.dp)
+    val floatingCardShape = RoundedCornerShape(28.dp)
 
     WaveGlassBottomSheet(
         onDismissRequest = onDismiss,
@@ -95,7 +94,7 @@ fun SongOptionsBottomSheet(
                         baseAlpha = 0.90f,
                         blurScale = 2.65f,
                         deepFrostedSheet = true,
-                        borderWidth = 1.25.dp,
+                        borderWidth = 0.75.dp,
                     )
                     .clip(floatingCardShape)
                     .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -105,10 +104,10 @@ fun SongOptionsBottomSheet(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .padding(bottom = 14.dp)
-                        .width(40.dp)
+                        .width(36.dp)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.34f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f))
                 )
 
                 // Song Info Header
@@ -140,11 +139,11 @@ fun SongOptionsBottomSheet(
                             overflow = TextOverflow.Clip,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(
+                                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                     iterations = Int.MAX_VALUE,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                     initialDelayMillis = 1200,
-                                )
+                                ) else Modifier)
                                 .focusable(),
                         )
                         Spacer(modifier = Modifier.height(3.dp))
@@ -156,11 +155,11 @@ fun SongOptionsBottomSheet(
                             overflow = TextOverflow.Clip,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(
+                                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                     iterations = Int.MAX_VALUE,
                                     animationMode = MarqueeAnimationMode.Immediately,
                                     initialDelayMillis = 1200,
-                                )
+                                ) else Modifier)
                                 .focusable(),
                         )
                     }
@@ -271,7 +270,7 @@ fun ArtistModalBottomSheet(
     onSelectArtist: (SongArtist) -> Unit,
     isLiquidGlass: Boolean = true,
 ) {
-    val floatingCardShape = RoundedCornerShape(30.dp)
+    val floatingCardShape = RoundedCornerShape(28.dp)
     WaveGlassBottomSheet(
         onDismissRequest = onDismiss,
     ) {
@@ -290,7 +289,7 @@ fun ArtistModalBottomSheet(
                         baseAlpha = 0.90f,
                         blurScale = 2.65f,
                         deepFrostedSheet = true,
-                        borderWidth = 1.25.dp,
+                        borderWidth = 0.75.dp,
                     )
                     .clip(floatingCardShape)
                     .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -299,10 +298,10 @@ fun ArtistModalBottomSheet(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
                         .padding(bottom = 14.dp)
-                        .width(40.dp)
+                        .width(36.dp)
                         .height(4.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.34f))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f))
                 )
 
                 Text(

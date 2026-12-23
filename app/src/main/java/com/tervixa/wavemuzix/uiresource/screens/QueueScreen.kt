@@ -9,7 +9,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.focusable
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -31,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -49,19 +46,15 @@ import com.tervixa.wavemuzix.data.DownloadManager
 import com.tervixa.wavemuzix.data.MusicPlayer
 import com.tervixa.wavemuzix.model.Song
 import com.tervixa.wavemuzix.model.parseArtists
-import com.tervixa.wavemuzix.ui.theme.SoftBlack
-import com.tervixa.wavemuzix.ui.theme.TextSecondary
 import com.tervixa.wavemuzix.uiresource.components.AmbientThemeGlow
 import com.tervixa.wavemuzix.uiresource.components.ArtistModalBottomSheet
 import com.tervixa.wavemuzix.uiresource.components.SongOptionsBottomSheet
 import com.tervixa.wavemuzix.data.database.AppDatabase
-import kotlinx.coroutines.launch
 import com.tervixa.wavemuzix.uiresource.components.ExpressiveLoader
 import com.tervixa.wavemuzix.uiresource.components.LocalBackdrop
 import com.tervixa.wavemuzix.uiresource.components.TopBarType
 import com.tervixa.wavemuzix.uiresource.components.UniversalTopBar
 import com.tervixa.wavemuzix.uiresource.components.WaveArtworkImage
-import com.tervixa.wavemuzix.uiresource.components.WaveIcons
 import com.tervixa.wavemuzix.uiresource.components.isScrollingUp
 import com.tervixa.wavemuzix.utils.rememberSmoothFlingBehavior
 import dev.chrisbanes.haze.HazeState
@@ -328,10 +321,6 @@ fun QueueScreen(
                     .hazeSource(state = hazeState)
                     .background(queueBgColor),
             ) {
-                AmbientThemeGlow(
-                    tint = MusicPlayer.accentColors.firstOrNull() ?: MaterialTheme.colorScheme.primary,
-                    scrollState = listState
-                )
 
                 if (queue.isEmpty()) {
                     Box(
@@ -513,11 +502,11 @@ fun QueueScreen(
                                         overflow = TextOverflow.Clip,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .basicMarquee(
+                                            .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                                 iterations = Int.MAX_VALUE,
                                                 animationMode = MarqueeAnimationMode.Immediately,
                                                 initialDelayMillis = 1200,
-                                            )
+                                            ) else Modifier)
                                             .focusable(),
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
@@ -529,11 +518,11 @@ fun QueueScreen(
                                         overflow = TextOverflow.Clip,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .basicMarquee(
+                                            .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                                 iterations = Int.MAX_VALUE,
                                                 animationMode = MarqueeAnimationMode.Immediately,
                                                 initialDelayMillis = 1200,
-                                            )
+                                            ) else Modifier)
                                             .focusable(),
                                     )
                                 }
@@ -572,11 +561,17 @@ fun QueueScreen(
                                     }
                                 } else {
                                     TextButton(
-                                        onClick = { MusicPlayer.requestMoreQueueSongs(context) }
+                                        onClick = { MusicPlayer.requestMoreQueueSongs(context) },
+                                        shape = CircleShape,
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.08f))
+                                            .border(0.75.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                            .padding(horizontal = 8.dp),
                                     ) {
                                         Text(
                                             text = "Load more songs",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }

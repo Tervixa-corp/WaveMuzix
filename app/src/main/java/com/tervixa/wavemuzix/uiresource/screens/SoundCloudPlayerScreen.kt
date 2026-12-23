@@ -19,7 +19,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import com.tervixa.wavemuzix.data.SettingsManager
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -35,6 +37,8 @@ import com.tervixa.wavemuzix.data.MusicPlayer
 import com.tervixa.wavemuzix.uiresource.components.WaveArtworkImage
 import kotlin.math.abs
 import kotlin.math.sin
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 
 /**
  * SoundCloud-inspired Now Playing style:
@@ -84,7 +88,9 @@ fun SoundCloudPlayerScreen(
         WaveArtworkImage(
             url = currentSong?.thumbnailUrl.orEmpty(),
             contentDescription = currentSong?.title,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if ((SettingsManager.reactiveBlurPlayerBackground && !com.tervixa.wavemuzix.uiresource.components.LocalPerformanceConfig.current.isLowSpec)) Modifier.blur(42.dp) else Modifier),
             contentScale = ContentScale.Crop,
         )
 
@@ -134,9 +140,10 @@ fun SoundCloudPlayerScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.72f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black.copy(alpha = 0.68f))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -146,9 +153,10 @@ fun SoundCloudPlayerScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color.Black.copy(alpha = 0.62f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.Black.copy(alpha = 0.56f))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
                 IconButton(
@@ -196,8 +204,9 @@ fun SoundCloudPlayerScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (activeComment != null) {
                     Surface(
-                        color = Color.Black.copy(alpha = 0.72f),
-                        shape = RoundedCornerShape(14.dp),
+                        color = Color.Black.copy(alpha = 0.70f),
+                        shape = CircleShape,
+                        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
                     ) {
                         Text(
                             text = activeComment,
@@ -266,8 +275,9 @@ fun SoundCloudPlayerScreen(
                 ) {
                     listOf("🔥", "❤️", "🎵", "👏", "🤯").forEach { emoji ->
                         Surface(
-                            color = Color.White.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(18.dp),
+                            color = Color.White.copy(alpha = 0.12f),
+                            shape = CircleShape,
+                            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
                             modifier = Modifier.clickable {
                                 reactionFeed = reactionFeed + (progress to "$emoji Reacted at ${formatTimeMs(currentPos)}")
                                 Toast.makeText(context, "Dropped $emoji on waveform", Toast.LENGTH_SHORT).show()

@@ -93,7 +93,7 @@ fun WaveFilterChip(
         label = "chipText",
     )
 
-    val chipShape = RoundedCornerShape(10.dp)
+    val chipShape = CircleShape
     Box(
         modifier = modifier
             .height(34.dp)
@@ -130,13 +130,12 @@ fun BuiltInEqualizerBottomSheet(
 ) {
     val context = LocalContext.current
     AudioFxManager.ensureLoaded(context)
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val accent = MaterialTheme.colorScheme.primary
     val isEnabled = AudioFxManager.isEnabled
     val currentPreset = AudioFxManager.currentPreset
     val bandGains = AudioFxManager.bandGainsDb
 
-    val floatingShape = RoundedCornerShape(30.dp)
+    val floatingShape = RoundedCornerShape(28.dp)
     WaveGlassBottomSheet(
         onDismissRequest = onDismiss,
     ) {
@@ -151,12 +150,23 @@ fun BuiltInEqualizerBottomSheet(
                     baseAlpha = 0.88f,
                     blurScale = 1.28f,
                     deepFrostedSheet = true,
-                    borderWidth = 1.2.dp,
+                    borderWidth = 0.75.dp,
                 )
                 .clip(floatingShape)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
+            // Drag Handle Pill
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(bottom = 14.dp)
+                    .width(36.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)),
+            )
+
             // Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -249,9 +259,9 @@ fun BuiltInEqualizerBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(96.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF1A1A22))
-                    .border(1.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f), RoundedCornerShape(20.dp))
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 val points = bandGains.toList()
@@ -395,8 +405,9 @@ fun BuiltInEqualizerBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF1A1A22))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .border(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f), RoundedCornerShape(20.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

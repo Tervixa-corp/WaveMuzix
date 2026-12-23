@@ -2,9 +2,7 @@ package com.tervixa.wavemuzix.uiresource.screens
 
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -128,6 +126,8 @@ import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.shadow
+import com.tervixa.wavemuzix.ui.theme.LocalIsDarkTheme
 
 private enum class WaveSearchScreenState {
     EMPTY_TRENDING,
@@ -386,7 +386,7 @@ fun SearchScreen(
             song = song,
             isFavorite = isFavorite,
             isDownloaded = isDownloaded,
-            isLiquidGlass = settingsManager.isLiquidGlass,
+            isLiquidGlass = com.tervixa.wavemuzix.data.SettingsManager.reactiveIsLiquidGlass,
             onDismiss = { selectedSongForOptions = null },
             onFavoriteClick = {
                 scope.launch { favoriteRepository.toggleFavorite(song) }
@@ -1061,17 +1061,29 @@ fun SearchScreen(
                 }
             }
 
-            // Pinned Search Bar
+            // Pinned Pill Search Bar (Light-only ambient shadow, calm tonal border)
+            val isDarkSearch = LocalIsDarkTheme.current
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.76f), NeonShapes.DockOuter)
+                    .height(50.dp)
+                    .then(
+                        if (!isDarkSearch) {
+                            Modifier.shadow(
+                                elevation = 8.dp,
+                                shape = CircleShape,
+                                ambientColor = Color.Black.copy(alpha = 0.06f),
+                                spotColor = Color.Black.copy(alpha = 0.09f),
+                            )
+                        } else Modifier
+                    )
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
                     .border(
-                        width = 0.8.dp,
-                        color = if (isSearchFieldFocused) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                        shape = NeonShapes.DockOuter,
+                        width = if (isSearchFieldFocused) 1.dp else 0.75.dp,
+                        color = if (isSearchFieldFocused) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDarkSearch) 0.11f else 0.08f),
+                        shape = CircleShape,
                     )
                     .clickable {
                         isSearchFieldFocused = true
@@ -1333,7 +1345,7 @@ fun SearchArtistCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                 .focusable(),
         )
         Text(
@@ -1391,7 +1403,7 @@ fun SearchPlaylistCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                 .focusable(),
         )
         Text(
@@ -1402,7 +1414,7 @@ fun SearchPlaylistCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                 .focusable(),
         )
     }
@@ -1438,7 +1450,7 @@ fun SearchPlaylistRowItem(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                     .focusable(),
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1450,7 +1462,7 @@ fun SearchPlaylistRowItem(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                     .focusable(),
             )
         }
@@ -1490,7 +1502,7 @@ fun SearchArtistRowItem(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                     .focusable(),
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1559,7 +1571,7 @@ fun SearchSongCard(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                     .focusable(),
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1575,7 +1587,7 @@ fun SearchSongCard(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                     .focusable(),
             )
         }

@@ -13,21 +13,13 @@ import com.tervixa.wavemuzix.data.SettingsManager
 import com.tervixa.wavemuzix.repository.HomeResponse
 import com.tervixa.wavemuzix.repository.HomeShelf
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.tervixa.wavemuzix.repository.UnifiedMusicRepository
 import com.tervixa.wavemuzix.model.Song
 import com.tervixa.wavemuzix.model.sanitized
-import com.google.firebase.auth.ktx.auth
 import com.google.firebase.ktx.Firebase
 import com.google.firebase.database.ktx.database
 import com.google.firebase.firestore.ktx.firestore
-import com.tervixa.wavemuzix.data.AppNotification
-import com.tervixa.wavemuzix.data.AppNotificationManager
-import com.tervixa.wavemuzix.data.NotificationType
-import com.tervixa.wavemuzix.data.UpdateManager
-import com.tervixa.wavemuzix.utils.IconManager
 import com.bumptech.glide.Glide
-import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,11 +53,11 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    var currentAccentColor by mutableStateOf(Color(0xFFFF0000))
-    var isLiquidGlass by mutableStateOf(true)
-    var isAmbientBackgroundEnabled by mutableStateOf(true)
-    var themeMode by mutableStateOf("System")
-    var themeColorSource by mutableStateOf("Default")
+    var currentAccentColor by mutableStateOf(Color(0xFFFF2D55))
+    var isLiquidGlass by mutableStateOf(false)
+    var isAmbientBackgroundEnabled by mutableStateOf(false)
+    var themeMode by mutableStateOf("Dark")
+    var themeColorSource by mutableStateOf("Custom")
     var isOnboardingComplete by mutableStateOf(false)
     var isUpdatingSettings by mutableStateOf(false)
     
@@ -157,7 +149,7 @@ class MainViewModel : ViewModel() {
             userAvatarUrl = currentUser?.photoUrl?.toString()
 
             if (currentUser != null) {
-                FirebaseSyncManager.syncFromFirebase(context)
+                FirebaseSyncManager.syncFromFirebase(context.applicationContext)
                 // Refresh local state after sync
                 currentAccentColor = Color(settingsManager.accentColor)
                 isLiquidGlass = settingsManager.isLiquidGlass
@@ -186,8 +178,7 @@ class MainViewModel : ViewModel() {
         if (com.tervixa.wavemuzix.data.FirebaseGuard.isReady() && rtdbUrl.isNotBlank()) {
             try {
                 val database = Firebase.database(rtdbUrl)
-                database.getReference("app_update").get()
-            } catch (_: Exception) {}
+                            } catch (_: Exception) {}
         }
         com.tervixa.wavemuzix.data.RemoteControlRepository.attachLiveNotificationsListener()
     }

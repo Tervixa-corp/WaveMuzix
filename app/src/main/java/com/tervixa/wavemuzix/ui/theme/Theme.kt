@@ -7,7 +7,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -17,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.node.DelegatableNode
@@ -24,6 +27,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -76,22 +80,30 @@ private object LongPressOnlyIndication : IndicationNodeFactory {
     }
 }
 
+val WaveShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(20.dp),
+    medium = RoundedCornerShape(24.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
+
 private val DarkColorScheme = darkColorScheme(
     primary = AccentPrimary,
     secondary = AccentSecondary,
     tertiary = Pink80,
-    background = DeepBlack,
-    surface = SoftBlack,
-    surfaceContainer = Color(0xFF1A1A20),
-    surfaceContainerHigh = Color(0xFF24242C),
-    surfaceContainerHighest = Color(0xFF2F2F39),
+    background = Color(0xFF0E0E10),
+    surface = Color(0xFF141417),
+    surfaceContainer = Color(0xFF1A1A1E),
+    surfaceContainerHigh = Color(0xFF222228),
+    surfaceContainerHighest = Color(0xFF2B2B33),
     onPrimary = TextPrimary,
     onSecondary = TextPrimary,
     onBackground = TextPrimary,
     onSurface = TextPrimary,
     onSurfaceVariant = Color(0xFFA8A8B3),
     surfaceVariant = SurfaceVariant,
-    outlineVariant = Color(0xFF2E2E38),
+    outlineVariant = Color(0xFF282830),
 )
 
 private val AmoledColorScheme = darkColorScheme(
@@ -154,9 +166,36 @@ fun WaveMuzixTheme(
         useDynamicWallpaper && !darkTheme -> dynamicLightColorScheme(context).copy(
             background = Color(0xFFFAFAFA),
         )
-        amoledTheme -> AmoledColorScheme.copy(primary = accentColor)
-        darkTheme -> DarkColorScheme.copy(primary = accentColor)
-        else -> LightColorScheme.copy(primary = accentColor)
+        amoledTheme -> {
+            val isAlbumArt = themeColorSource == "Album Art"
+            val p = when {
+                themeColorSource == "Custom" -> accentColor
+                isAlbumArt -> com.tervixa.wavemuzix.data.MusicPlayer.accentColors.firstOrNull() ?: accentColor
+                else -> AccentPrimary
+            }
+            val onP = if (isAlbumArt && p.luminance() > 0.55f) Color.Black else AmoledColorScheme.onPrimary
+            AmoledColorScheme.copy(primary = p, onPrimary = onP)
+        }
+        darkTheme -> {
+            val isAlbumArt = themeColorSource == "Album Art"
+            val p = when {
+                themeColorSource == "Custom" -> accentColor
+                isAlbumArt -> com.tervixa.wavemuzix.data.MusicPlayer.accentColors.firstOrNull() ?: accentColor
+                else -> AccentPrimary
+            }
+            val onP = if (isAlbumArt && p.luminance() > 0.55f) Color.Black else DarkColorScheme.onPrimary
+            DarkColorScheme.copy(primary = p, onPrimary = onP)
+        }
+        else -> {
+            val isAlbumArt = themeColorSource == "Album Art"
+            val p = when {
+                themeColorSource == "Custom" -> accentColor
+                isAlbumArt -> com.tervixa.wavemuzix.data.MusicPlayer.accentColors.firstOrNull() ?: accentColor
+                else -> AccentPrimary
+            }
+            val onP = if (isAlbumArt && p.luminance() > 0.55f) Color.Black else LightColorScheme.onPrimary
+            LightColorScheme.copy(primary = p, onPrimary = onP)
+        }
     }
 
     val view = LocalView.current
@@ -170,10 +209,15 @@ fun WaveMuzixTheme(
         }
     }
 
-    val poppinsFontFamily = rememberPoppinsFontFamily()
+    val poppinsFontFamily = if (com.tervixa.wavemuzix.data.SettingsManager.reactiveUseSystemFont) {
+        androidx.compose.ui.text.font.FontFamily.Default
+    } else {
+        rememberPoppinsFontFamily()
+    }
     val appTypography = buildWaveTypography(
         fontFamily = poppinsFontFamily,
         colorScheme = colorScheme,
+        textScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveTextSizeScale,
     )
 
     CompositionLocalProvider(
@@ -182,6 +226,7 @@ fun WaveMuzixTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = WaveShapes,
             typography = appTypography,
         ) {
             CompositionLocalProvider(
@@ -202,12 +247,14 @@ fun ForceDarkContent(
     content: @Composable () -> Unit,
 ) {
     val darkScheme = DarkColorScheme.copy(primary = accentColor)
+    val darkTypography = buildWaveTypography(colorScheme = darkScheme, forceDark = true)
     CompositionLocalProvider(
         com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme provides true,
     ) {
         MaterialTheme(
             colorScheme = darkScheme,
-            typography = MaterialTheme.typography,
+            shapes = WaveShapes,
+            typography = darkTypography,
             content = content,
         )
     }

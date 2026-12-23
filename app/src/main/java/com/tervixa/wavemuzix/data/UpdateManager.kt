@@ -104,8 +104,10 @@ fun UpdateDialog(updateInfo: UpdateManager.UpdateInfo, isLiquidGlass: Boolean, o
         containerColor = if (isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else com.tervixa.wavemuzix.ui.theme.SoftBlack,
         confirmButton = {
             TextButton(onClick = {
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(updateInfo.url))
-                context.startActivity(intent)
+                val parsed = Uri.parse(updateInfo.url.trim())
+                if (parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()) {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, parsed)) }
+                }
                 onDismiss()
             }) {
                 Text("Update")

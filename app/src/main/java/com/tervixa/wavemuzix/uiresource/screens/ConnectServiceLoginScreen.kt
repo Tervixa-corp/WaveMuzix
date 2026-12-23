@@ -502,7 +502,14 @@ fun ConnectServiceLoginDialog(
                                 settings.apply {
                                     javaScriptEnabled = true
                                     domStorageEnabled = true
-                                    databaseEnabled = true
+                                    databaseEnabled = false
+                                    allowFileAccess = false
+                                    allowContentAccess = false
+                                    @Suppress("DEPRECATION")
+                                    allowFileAccessFromFileURLs = false
+                                    @Suppress("DEPRECATION")
+                                    allowUniversalAccessFromFileURLs = false
+                                    mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                     useWideViewPort = true
                                     loadWithOverviewMode = true
                                     // Clean standard WebView User-Agent
@@ -511,32 +518,46 @@ fun ConnectServiceLoginDialog(
                                         .replace("; wv", "")
                                 }
 
-                                addJavascriptInterface(
-                                    object {
-                                        @JavascriptInterface
-                                        fun onSpotifySessionScraped(sessionJson: String?) {
-                                            if (sessionJson.isNullOrBlank()) return
-                                            try {
-                                                val json = JSONObject(sessionJson)
-                                                val accessToken = json.optString("accessToken")
-                                                val clientId = json.optString("clientId")
-                                                val expMs = json.optLong("accessTokenExpirationTimestampMs", System.currentTimeMillis() + 3000_000L)
-                                                SpotifyRepository.updateScrapedSession(accessToken, clientId, expMs)
-                                                if (clientId.isNotBlank()) {
-                                                    settingsManager.spotifyClientToken = clientId
-                                                }
-                                            } catch (_: Exception) {}
-                                        }
+                                fun isAllowedHttpsHost(targetUrl: String?, domain: String): Boolean {
+                                    val parsed = runCatching { android.net.Uri.parse(targetUrl.orEmpty()) }.getOrNull() ?: return false
+                                    if (!parsed.scheme.equals("https", ignoreCase = true)) return false
+                                    val h = parsed.host?.lowercase().orEmpty()
+                                    return h == domain || h.endsWith(".$domain")
+                                }
 
-                                        @JavascriptInterface
-                                        fun onDiscordTokenCaptured(token: String?) {
-                                            if (!token.isNullOrBlank()) {
-                                                post { completeDiscordToken(token) }
+                                if (service == "Spotify" || service == "Discord") {
+                                    addJavascriptInterface(
+                                        object {
+                                            @JavascriptInterface
+                                            fun onSpotifySessionScraped(sessionJson: String?) {
+                                                if (service != "Spotify" || sessionJson.isNullOrBlank()) return
+                                                post {
+                                                    if (!isAllowedHttpsHost(url, "spotify.com")) return@post
+                                                    try {
+                                                        val json = JSONObject(sessionJson)
+                                                        val accessToken = json.optString("accessToken")
+                                                        val clientId = json.optString("clientId")
+                                                        val expMs = json.optLong("accessTokenExpirationTimestampMs", System.currentTimeMillis() + 3000_000L)
+                                                        SpotifyRepository.updateScrapedSession(accessToken, clientId, expMs)
+                                                        if (clientId.isNotBlank()) {
+                                                            settingsManager.spotifyClientToken = clientId
+                                                        }
+                                                    } catch (_: Exception) {}
+                                                }
                                             }
-                                        }
-                                    },
-                                    "WaveSpotifyBridge"
-                                )
+
+                                            @JavascriptInterface
+                                            fun onDiscordTokenCaptured(token: String?) {
+                                                if (service != "Discord" || token.isNullOrBlank()) return
+                                                post {
+                                                    if (!isAllowedHttpsHost(url, "discord.com")) return@post
+                                                    completeDiscordToken(token)
+                                                }
+                                            }
+                                        },
+                                        "WaveSpotifyBridge"
+                                    )
+                                }
 
                                 webChromeClient = object : android.webkit.WebChromeClient() {
                                     override fun onJsAlert(
@@ -545,7 +566,7 @@ fun ConnectServiceLoginDialog(
                                         message: String?,
                                         result: android.webkit.JsResult?,
                                     ): Boolean {
-                                        if (service == "Discord" && !message.isNullOrBlank() && message != "undefined") {
+                                        if (service == "Discord" && isAllowedHttpsHost(url, "discord.com") && !message.isNullOrBlank() && message != "undefined") {
                                             completeDiscordToken(message)
                                         }
                                         result?.confirm()
@@ -563,8 +584,11 @@ fun ConnectServiceLoginDialog(
                                             tryCompleteCookieCapture(view?.url, showNotReadyToast = false)
                                             return true
                                         }
-                                        // Discord token interception:
-                                        if (service == "Discord" && (nextUrl.endsWith("/app") || nextUrl.contains("/channels/"))) {
+                                        if (!nextUrl.startsWith("https://", ignoreCase = true)) {
+                                            return true
+                                        }
+                                        // Discord token interception (strictly discord.com over HTTPS):
+                                        if (service == "Discord" && isAllowedHttpsHost(nextUrl, "discord.com") && (nextUrl.endsWith("/app") || nextUrl.contains("/channels/"))) {
                                             view?.stopLoading()
                                             view?.loadUrl(DISCORD_TOKEN_JS_SNIPPET)
                                             return false
@@ -579,7 +603,10 @@ fun ConnectServiceLoginDialog(
                                             tryCompleteCookieCapture(view?.url, showNotReadyToast = false)
                                             return true
                                         }
-                                        if (service == "Discord" && (nextUrl.endsWith("/app") || nextUrl.contains("/channels/"))) {
+                                        if (!nextUrl.startsWith("https://", ignoreCase = true)) {
+                                            return true
+                                        }
+                                        if (service == "Discord" && isAllowedHttpsHost(nextUrl, "discord.com") && (nextUrl.endsWith("/app") || nextUrl.contains("/channels/"))) {
                                             view?.stopLoading()
                                             view?.loadUrl(DISCORD_TOKEN_JS_SNIPPET)
                                             return false
@@ -592,7 +619,7 @@ fun ConnectServiceLoginDialog(
                                         val currentUrl = url.orEmpty()
                                         when (service) {
                                             "Discord" -> {
-                                                if (currentUrl.endsWith("/app") || currentUrl.contains("/channels/")) {
+                                                if (isAllowedHttpsHost(currentUrl, "discord.com") && (currentUrl.endsWith("/app") || currentUrl.contains("/channels/"))) {
                                                     view?.stopLoading()
                                                     view?.loadUrl(DISCORD_TOKEN_JS_SNIPPET)
                                                     tryCompleteCookieCapture(currentUrl, showNotReadyToast = false)
@@ -642,13 +669,14 @@ fun ConnectServiceLoginDialog(
                                                 }
                                             }
                                             "Discord" -> {
-                                                if (currentUrl.endsWith("/app") || currentUrl.contains("/channels/")) {
+                                                if (isAllowedHttpsHost(currentUrl, "discord.com") && (currentUrl.endsWith("/app") || currentUrl.contains("/channels/"))) {
                                                     view?.loadUrl(DISCORD_TOKEN_JS_SNIPPET)
                                                     tryCompleteCookieCapture(currentUrl, showNotReadyToast = false)
                                                 }
                                             }
                                             "Last.fm" -> {
-                                                if (currentUrl.contains("/api/auth") && !lastFmAuthorizedInBrowser) {
+                                                if (isAllowedHttpsHost(currentUrl, "last.fm") && currentUrl.contains("/api/auth") && !lastFmAuthorizedInBrowser) {
+                                                    lastFmAuthorizedInBrowser = true
                                                     tryCompleteCookieCapture(currentUrl, showNotReadyToast = false)
                                                 }
                                             }

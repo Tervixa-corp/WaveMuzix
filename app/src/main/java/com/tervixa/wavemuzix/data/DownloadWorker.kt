@@ -18,7 +18,8 @@ import java.util.concurrent.atomic.AtomicLong
 class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         var url = inputData.getString("url") ?: return Result.failure()
-        val videoId = inputData.getString("videoId") ?: return Result.failure()
+        val videoId = inputData.getString("videoId")?.trim() ?: return Result.failure()
+        if (!Regex("^[A-Za-z0-9_-]{1,64}$").matches(videoId)) return Result.failure()
         val title = inputData.getString("title") ?: "Unknown Title"
         val artist = inputData.getString("artist") ?: "Unknown Artist"
         val thumbnailUrl = inputData.getString("thumbnailUrl") ?: ""
@@ -31,7 +32,10 @@ class DownloadWorker(context: Context, params: WorkerParameters) : CoroutineWork
             downloadsDir.mkdirs()
         }
         
-        val destinationFile = File(downloadsDir, "$videoId.mp3")
+        val destinationFile = File(downloadsDir, "$videoId.mp3").canonicalFile
+        if (!destinationFile.path.startsWith(downloadsDir.canonicalFile.path + File.separator)) {
+            return Result.failure()
+        }
         var totalBytes = -1L
         var retryCount = 0
         val maxRetries = 5

@@ -35,8 +35,9 @@ object SecurePrefsHelper {
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
                 )
             } catch (e: Throwable) {
-                Log.w(TAG, "Keystore unavailable; falling back to private SharedPreferences", e)
-                appCtx.getSharedPreferences(SECURE_PREFS_NAME, Context.MODE_PRIVATE)
+                Log.w(TAG, "Keystore unavailable; using uncached temporary fallback", e)
+                // Do not permanently cache plaintext fallback under cachedSecurePrefs so subsequent calls retry Keystore
+                return@synchronized appCtx.getSharedPreferences("${SECURE_PREFS_NAME}_fallback", Context.MODE_PRIVATE)
             }
             cachedSecurePrefs = created
             created
@@ -58,8 +59,10 @@ object SecurePrefsHelper {
         val legacy = context.applicationContext.getSharedPreferences(legacyPrefsName, Context.MODE_PRIVATE)
         val legacyValue = legacy.getString(key, null)
         if (!legacyValue.isNullOrEmpty()) {
-            secure.edit().putString(key, legacyValue).apply()
-            legacy.edit().remove(key).apply()
+            val saved = secure.edit().putString(key, legacyValue).commit()
+            if (saved) {
+                legacy.edit().remove(key).apply()
+            }
             return legacyValue
         }
         return null

@@ -428,7 +428,7 @@ fun HomeScreen(
                 AmbientThemeGlow(
                     tint = MusicPlayer.accentColors.firstOrNull() ?: MaterialTheme.colorScheme.primary,
                     scrollState = listState,
-                    showTopRightGlow = true
+                    showTopRightGlow = false
                 )
 
                 WaveStateContainer(
@@ -507,7 +507,7 @@ fun HomeScreen(
                                         ) { album ->
                                             PlaylistCard(
                                                 playlist = album,
-                                                isLiquidGlass = performance.isLiquidGlassEnabled,
+                                                isLiquidGlass = isLiquidGlass,
                                                 onClick = { album["browseId"]?.let { onPlaylistClick(it) } }
                                             )
                                         }
@@ -794,8 +794,11 @@ fun FilterChipsRow(
                 text = filter,
                 selected = isSelected,
                 onClick = { onSelectChip(filter) },
-                selectedContainerColor = Color.White.copy(alpha = 0.22f),
-                selectedTextColor = MaterialTheme.colorScheme.onSurface
+                selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                selectedTextColor = MaterialTheme.colorScheme.surface,
+                unselectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.78f),
+                borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0f else 0.10f)
             )
         }
     }
@@ -940,13 +943,13 @@ fun PlaylistShelfRow(
                     if (type == "artist") {
                         ArtistCard(
                             artist = data,
-                            isLiquidGlass = performance.isLiquidGlassEnabled,
+                            isLiquidGlass = isLiquidGlass,
                             onClick = { if (browseId.isNotEmpty()) onArtistClick(browseId) }
                         )
                     } else {
                         PlaylistCard(
                             playlist = data,
-                            isLiquidGlass = performance.isLiquidGlassEnabled,
+                            isLiquidGlass = isLiquidGlass,
                             onClick = { if (browseId.isNotEmpty()) onPlaylistClick(browseId) }
                         )
                     }
@@ -1018,11 +1021,11 @@ fun HomeSongCard(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200,
-                    )
+                    ) else Modifier)
                     .focusable()
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1034,11 +1037,11 @@ fun HomeSongCard(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200,
-                    )
+                    ) else Modifier)
                     .focusable()
             )
         }
@@ -1091,11 +1094,11 @@ fun HomeItemSongCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -1107,11 +1110,11 @@ fun HomeItemSongCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
     }
@@ -1166,11 +1169,11 @@ fun PlaylistCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -1183,11 +1186,11 @@ fun PlaylistCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
     }
@@ -1226,11 +1229,11 @@ fun ArtistCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -1266,7 +1269,7 @@ fun VideoHorizontalRow(
         ) { _, song ->
             VideoCard(
                 song = song,
-                isLiquidGlass = performance.isLiquidGlassEnabled,
+                isLiquidGlass = isLiquidGlass,
                 onClick = { onSongClick(song) },
                 onLongClick = onMoreClick?.let { { it(song) } }
             )
@@ -1342,11 +1345,11 @@ fun VideoCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -1358,11 +1361,11 @@ fun VideoCard(
             overflow = TextOverflow.Clip,
             modifier = Modifier
                 .fillMaxWidth()
-                .basicMarquee(
+                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                     iterations = Int.MAX_VALUE,
                     animationMode = MarqueeAnimationMode.Immediately,
                     initialDelayMillis = 1200,
-                )
+                ) else Modifier)
                 .focusable()
         )
     }

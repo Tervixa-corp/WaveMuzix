@@ -50,7 +50,15 @@ fun buildWaveTypography(
     fontFamily: FontFamily = LocalPoppinsFontFamily.current,
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
     forceDark: Boolean = LocalForceDarkText.current,
+    textScale: Float = com.tervixa.wavemuzix.data.SettingsManager.reactiveTextSizeScale,
 ): Typography {
+    fun scaleStyle(style: TextStyle): TextStyle {
+        if (textScale == 1.0f) return style
+        return style.copy(
+            fontSize = style.fontSize * textScale,
+            lineHeight = style.lineHeight * textScale,
+        )
+    }
     val titleColor = if (forceDark) Color.White else colorScheme.onBackground
     val bodyColor = if (forceDark) Color(0xFFA8A8A8) else colorScheme.onSurfaceVariant
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -61,7 +69,7 @@ fun buildWaveTypography(
         trim = LineHeightStyle.Trim.None,
     )
 
-    return Typography(
+    val base = Typography(
         displayLarge = TextStyle(
             fontSize = 19.sp,
             lineHeight = 25.sp,
@@ -227,6 +235,23 @@ fun buildWaveTypography(
             textAlign = textAlign,
             lineHeightStyle = defaultLineHeightStyle,
         ),
+    )
+    return if (textScale == 1.0f) base else Typography(
+        displayLarge = scaleStyle(base.displayLarge),
+        displayMedium = scaleStyle(base.displayMedium),
+        displaySmall = scaleStyle(base.displaySmall),
+        headlineLarge = scaleStyle(base.headlineLarge),
+        headlineMedium = scaleStyle(base.headlineMedium),
+        headlineSmall = scaleStyle(base.headlineSmall),
+        titleLarge = scaleStyle(base.titleLarge),
+        titleMedium = scaleStyle(base.titleMedium),
+        titleSmall = scaleStyle(base.titleSmall),
+        bodyLarge = scaleStyle(base.bodyLarge),
+        bodyMedium = scaleStyle(base.bodyMedium),
+        bodySmall = scaleStyle(base.bodySmall),
+        labelLarge = scaleStyle(base.labelLarge),
+        labelMedium = scaleStyle(base.labelMedium),
+        labelSmall = scaleStyle(base.labelSmall),
     )
 }
 

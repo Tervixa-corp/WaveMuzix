@@ -15,10 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -88,8 +86,9 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
-import com.google.firebase.auth.ktx.auth
 import kotlinx.coroutines.launch
+import androidx.compose.animation.scaleIn
+import com.tervixa.wavemuzix.uiresource.components.WaveMotion
 
 class MainActivity : ComponentActivity() {
 
@@ -173,7 +172,7 @@ class MainActivity : ComponentActivity() {
             var showSplash by remember { mutableStateOf(true) }
             val scope = rememberCoroutineScope()
 
-            val keepScreenOn = settingsManager.isKeepScreenOn
+            val keepScreenOn = SettingsManager.reactiveKeepScreenOn
             LaunchedEffect(keepScreenOn) {
                 if (keepScreenOn) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -252,7 +251,7 @@ class MainActivity : ComponentActivity() {
                                                 mainViewModel.isOnboardingComplete = true
                                                 scope.launch {
                                                     if (com.tervixa.wavemuzix.data.FirebaseGuard.safeCurrentUser() != null) {
-                                                        FirebaseSyncManager.syncToFirebase(context)
+                                                        FirebaseSyncManager.syncToFirebase(context.applicationContext)
                                                     }
                                                 }
                                             }
@@ -270,8 +269,8 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                val updateInfoState = produceState<UpdateManager.UpdateInfo?>(initialValue = null, settingsManager.autoCheckUpdate) {
-                                    if (!settingsManager.autoCheckUpdate) {
+                                val updateInfoState = produceState<UpdateManager.UpdateInfo?>(initialValue = null, SettingsManager.reactiveAutoCheckUpdate) {
+                                    if (!SettingsManager.reactiveAutoCheckUpdate) {
                                         value = null
                                         return@produceState
                                     }
@@ -305,8 +304,12 @@ class MainActivity : ComponentActivity() {
                                         updateNotes = "New features and bug fixes",
                                         onDismiss = { showUpdateDialog = false },
                                         onUpdateClick = {
-                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(latestUpdateInfo.url))
-                                            context.startActivity(intent)
+                                            val parsed = android.net.Uri.parse(latestUpdateInfo.url.trim())
+                                            if (parsed.scheme.equals("https", ignoreCase = true) && !parsed.host.isNullOrBlank()) {
+                                                runCatching {
+                                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, parsed))
+                                                }
+                                            }
                                             showUpdateDialog = false
                                         },
                                         onIgnoreClick = {
@@ -331,54 +334,82 @@ class MainActivity : ComponentActivity() {
                                         ) {
                                             val tabs = listOf("home", "library", "analytics", "search", "settings")
 
-                                            // Snappy, low-latency screen transitions (200ms FastOutSlowIn + short 18% horizontal offset + fade)
+                                            // Modern M3 Expressive transitions: subtle peer-tab fade+scale vs directional depth slide
                                             NavHost(
                                                 navController = navController,
                                                 startDestination = "home",
                                                 modifier = Modifier.fillMaxSize().graphicsLayer(clip = true),
                                                 enterTransition = {
-                                                    val initial = initialState.destination.route
-                                                    val target = targetState.destination.route
-                                                    val initialIndex = tabs.indexOf(initial)
-                                                    val targetIndex = tabs.indexOf(target)
-                                                    val slidingRight = if (initialIndex != -1 && targetIndex != -1) targetIndex < initialIndex else false
-                                                    if (SettingsManager.reactiveDisableHeavyAnimations) EnterTransition.None else slideInHorizontally(
-                                                        initialOffsetX = { fullWidth -> if (slidingRight) -(fullWidth / 5) else (fullWidth / 5) },
-                                                        animationSpec = tween(200, easing = FastOutSlowInEasing)
-                                                    ) + fadeIn(animationSpec = tween(170, easing = LinearOutSlowInEasing))
+                                                    if (SettingsManager.reactiveDisableHeavyAnimations) {
+                                                        EnterTransition.None
+                                                    } else {
+                                                        val initialIndex = tabs.indexOf(initialState.destination.route)
+                                                        val targetIndex = tabs.indexOf(targetState.destination.route)
+                                                        val isPeerSwitch = initialIndex != -1 && targetIndex != -1
+                                                        val slidingRight = if (isPeerSwitch) targetIndex < initialIndex else false
+                                                        if (isPeerSwitch) {
+                                                            slideInHorizontally(
+                                                                initialOffsetX = { fullWidth -> if (slidingRight) -(fullWidth / 12) else (fullWidth / 12) },
+                                                                animationSpec = tween(240, easing = WaveMotion.EmphasizedDecel)
+                                                            ) + fadeIn(animationSpec = tween(210, easing = WaveMotion.StandardSmooth)) +
+                                                                scaleIn(initialScale = 0.985f, animationSpec = tween(240, easing = WaveMotion.EmphasizedDecel))
+                                                        } else {
+                                                            slideInHorizontally(
+                                                                initialOffsetX = { fullWidth -> fullWidth / 5 },
+                                                                animationSpec = tween(260, easing = WaveMotion.EmphasizedDecel)
+                                                            ) + fadeIn(animationSpec = tween(200, easing = WaveMotion.StandardSmooth))
+                                                        }
+                                                    }
                                                 },
                                                 exitTransition = {
-                                                    val initial = initialState.destination.route
-                                                    val target = targetState.destination.route
-                                                    val initialIndex = tabs.indexOf(initial)
-                                                    val targetIndex = tabs.indexOf(target)
-                                                    val slidingRight = if (initialIndex != -1 && targetIndex != -1) targetIndex < initialIndex else false
-                                                    if (SettingsManager.reactiveDisableHeavyAnimations) ExitTransition.None else slideOutHorizontally(
-                                                        targetOffsetX = { fullWidth -> if (slidingRight) (fullWidth / 6) else -(fullWidth / 6) },
-                                                        animationSpec = tween(180, easing = FastOutSlowInEasing)
-                                                    ) + fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+                                                    if (SettingsManager.reactiveDisableHeavyAnimations) {
+                                                        ExitTransition.None
+                                                    } else {
+                                                        val initialIndex = tabs.indexOf(initialState.destination.route)
+                                                        val targetIndex = tabs.indexOf(targetState.destination.route)
+                                                        val isPeerSwitch = initialIndex != -1 && targetIndex != -1
+                                                        val slidingRight = if (isPeerSwitch) targetIndex < initialIndex else false
+                                                        if (isPeerSwitch) {
+                                                            slideOutHorizontally(
+                                                                targetOffsetX = { fullWidth -> if (slidingRight) (fullWidth / 14) else -(fullWidth / 14) },
+                                                                animationSpec = tween(190, easing = WaveMotion.EmphasizedAccel)
+                                                            ) + fadeOut(animationSpec = tween(150, easing = WaveMotion.EmphasizedAccel))
+                                                        } else {
+                                                            slideOutHorizontally(
+                                                                targetOffsetX = { fullWidth -> -(fullWidth / 10) },
+                                                                animationSpec = tween(220, easing = WaveMotion.EmphasizedAccel)
+                                                            ) + fadeOut(animationSpec = tween(160, easing = WaveMotion.EmphasizedAccel))
+                                                        }
+                                                    }
                                                 },
                                                 popEnterTransition = {
-                                                    val initial = initialState.destination.route
-                                                    val target = targetState.destination.route
-                                                    val initialIndex = tabs.indexOf(initial)
-                                                    val targetIndex = tabs.indexOf(target)
-                                                    val slidingRight = if (initialIndex != -1 && targetIndex != -1) targetIndex < initialIndex else true
-                                                    if (SettingsManager.reactiveDisableHeavyAnimations) EnterTransition.None else slideInHorizontally(
-                                                        initialOffsetX = { fullWidth -> if (slidingRight) -(fullWidth / 5) else (fullWidth / 5) },
-                                                        animationSpec = tween(200, easing = FastOutSlowInEasing)
-                                                    ) + fadeIn(animationSpec = tween(170, easing = LinearOutSlowInEasing))
+                                                    if (SettingsManager.reactiveDisableHeavyAnimations) {
+                                                        EnterTransition.None
+                                                    } else {
+                                                        val initialIndex = tabs.indexOf(initialState.destination.route)
+                                                        val targetIndex = tabs.indexOf(targetState.destination.route)
+                                                        val isPeerSwitch = initialIndex != -1 && targetIndex != -1
+                                                        val slidingRight = if (isPeerSwitch) targetIndex < initialIndex else true
+                                                        slideInHorizontally(
+                                                            initialOffsetX = { fullWidth -> if (slidingRight) -(fullWidth / 10) else (fullWidth / 10) },
+                                                            animationSpec = tween(240, easing = WaveMotion.EmphasizedDecel)
+                                                        ) + fadeIn(animationSpec = tween(200, easing = WaveMotion.StandardSmooth)) +
+                                                            scaleIn(initialScale = 0.985f, animationSpec = tween(240, easing = WaveMotion.EmphasizedDecel))
+                                                    }
                                                 },
                                                 popExitTransition = {
-                                                    val initial = initialState.destination.route
-                                                    val target = targetState.destination.route
-                                                    val initialIndex = tabs.indexOf(initial)
-                                                    val targetIndex = tabs.indexOf(target)
-                                                    val slidingRight = if (initialIndex != -1 && targetIndex != -1) targetIndex < initialIndex else true
-                                                    if (SettingsManager.reactiveDisableHeavyAnimations) ExitTransition.None else slideOutHorizontally(
-                                                        targetOffsetX = { fullWidth -> if (slidingRight) (fullWidth / 6) else -(fullWidth / 6) },
-                                                        animationSpec = tween(180, easing = FastOutSlowInEasing)
-                                                    ) + fadeOut(animationSpec = tween(140, easing = FastOutLinearInEasing))
+                                                    if (SettingsManager.reactiveDisableHeavyAnimations) {
+                                                        ExitTransition.None
+                                                    } else {
+                                                        val initialIndex = tabs.indexOf(initialState.destination.route)
+                                                        val targetIndex = tabs.indexOf(targetState.destination.route)
+                                                        val isPeerSwitch = initialIndex != -1 && targetIndex != -1
+                                                        val slidingRight = if (isPeerSwitch) targetIndex < initialIndex else true
+                                                        slideOutHorizontally(
+                                                            targetOffsetX = { fullWidth -> if (slidingRight) (fullWidth / 6) else -(fullWidth / 6) },
+                                                            animationSpec = tween(200, easing = WaveMotion.EmphasizedAccel)
+                                                        ) + fadeOut(animationSpec = tween(150, easing = WaveMotion.EmphasizedAccel))
+                                                    }
                                                 }
                                             ) {
                                                 composable("home") {
@@ -581,7 +612,7 @@ class MainActivity : ComponentActivity() {
                                                                 navController.navigate("home") { popUpTo("legal_consent") { inclusive = true } }
                                                                 scope.launch {
                                                                     if (com.tervixa.wavemuzix.data.FirebaseGuard.safeCurrentUser() != null) {
-                                                                        FirebaseSyncManager.syncToFirebase(context)
+                                                                        FirebaseSyncManager.syncToFirebase(context.applicationContext)
                                                                     }
                                                                 }
                                                             }
@@ -615,7 +646,7 @@ class MainActivity : ComponentActivity() {
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             FloatingMiniLyricsPillOverlay(
-                                                visible = settingsManager.floatingMiniLyricsEnabled && currentRoute != "player",
+                                                visible = SettingsManager.reactiveFloatingMiniLyrics && currentRoute != "player",
                                                 onOpenPlayer = { navController.navigate("player") { launchSingleTop = true } },
                                                 modifier = Modifier.padding(bottom = 6.dp)
                                             )
@@ -692,15 +723,20 @@ fun AnimatePlayerAndQueueOverlays(
     navController: androidx.navigation.NavHostController
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
+        val reduceMotion = SettingsManager.reactiveDisableHeavyAnimations
         AnimatedVisibility(
             visible = currentRoute == "player",
-            enter = slideInVertically(
+            enter = if (reduceMotion) EnterTransition.None else slideInVertically(
                 initialOffsetY = { it },
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f)
-            ),
-            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(260, easing = FastOutSlowInEasing))
+                animationSpec = WaveMotion.OverlayEnterSpring
+            ) + fadeIn(animationSpec = tween(220, easing = WaveMotion.EmphasizedDecel)) +
+                scaleIn(initialScale = 0.97f, animationSpec = tween(260, easing = WaveMotion.EmphasizedDecel)),
+            exit = if (reduceMotion) ExitTransition.None else slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = tween(240, easing = WaveMotion.EmphasizedAccel)
+            ) + fadeOut(animationSpec = tween(180, easing = WaveMotion.EmphasizedAccel))
         ) {
-            ForceDarkContent(accentColor = mainViewModel.currentAccentColor) {
+            ForceDarkContent(accentColor = MaterialTheme.colorScheme.primary) {
                 PlayerScreen(
                 onBack = { if (!navController.popBackStack()) navController.navigate("home") },
                 onQueueClick = { navController.navigate("queue") },
@@ -723,13 +759,17 @@ fun AnimatePlayerAndQueueOverlays(
 
         AnimatedVisibility(
             visible = currentRoute == "queue",
-            enter = slideInVertically(
+            enter = if (reduceMotion) EnterTransition.None else slideInVertically(
                 initialOffsetY = { it },
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f)
-            ),
-            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(260, easing = FastOutSlowInEasing))
+                animationSpec = WaveMotion.OverlayEnterSpring
+            ) + fadeIn(animationSpec = tween(220, easing = WaveMotion.EmphasizedDecel)) +
+                scaleIn(initialScale = 0.97f, animationSpec = tween(260, easing = WaveMotion.EmphasizedDecel)),
+            exit = if (reduceMotion) ExitTransition.None else slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = tween(240, easing = WaveMotion.EmphasizedAccel)
+            ) + fadeOut(animationSpec = tween(180, easing = WaveMotion.EmphasizedAccel))
         ) {
-            ForceDarkContent(accentColor = mainViewModel.currentAccentColor) {
+            ForceDarkContent(accentColor = MaterialTheme.colorScheme.primary) {
                 QueueScreen(
                 isLiquidGlass = mainViewModel.isLiquidGlass,
                 onBack = { if (!navController.popBackStack()) navController.navigate("home") },

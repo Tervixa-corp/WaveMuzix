@@ -18,7 +18,7 @@ fun Modifier.shimmerEffect(): Modifier = composed {
     val performance = LocalPerformanceConfig.current
     var size by remember { mutableStateOf(IntSize.Zero) }
     
-    if (performance.isLowSpec) {
+    if (performance.isLowSpec || com.tervixa.wavemuzix.data.SettingsManager.reactiveDisableHeavyAnimations) {
         return@composed this.background(Color.DarkGray.copy(alpha = 0.4f))
     }
 

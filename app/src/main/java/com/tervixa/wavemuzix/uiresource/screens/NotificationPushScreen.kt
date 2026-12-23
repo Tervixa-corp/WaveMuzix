@@ -19,14 +19,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Link
-import com.tervixa.wavemuzix.ui.theme.SoftBlack
 import com.tervixa.wavemuzix.uiresource.components.StandardLoader
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -34,9 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bumptech.glide.integration.compose.ExperimentalGlideComposeApi
-import com.tervixa.wavemuzix.data.AppNotification
-import com.tervixa.wavemuzix.data.AppNotificationManager
-import com.tervixa.wavemuzix.data.NotificationType
 import com.tervixa.wavemuzix.ui.theme.DeepBlack
 import com.tervixa.wavemuzix.uiresource.components.GlassIconButton
 import com.tervixa.wavemuzix.utils.ImageUtils
@@ -183,10 +178,19 @@ fun NotificationPushScreen(
                         return@Button
                     }
                     scope.launch {
+                        if (!FirebaseGuard.isReady()) {
+                            Toast.makeText(context, "Firebase is not configured in this build", Toast.LENGTH_LONG).show()
+                            return@launch
+                        }
+                        val trimmedExternalUrl = externalImageUrl.trim()
+                        if (trimmedExternalUrl.isNotEmpty() && !trimmedExternalUrl.startsWith("https://", ignoreCase = true)) {
+                            Toast.makeText(context, "External image URL must use https://", Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
                         isUploading = true
                         try {
-                            var finalImageUrl = externalImageUrl
-                            
+                            var finalImageUrl = trimmedExternalUrl
+
                             // EXTREME COMPRESSION & BASE64 (Option 1)
                             if (selectedImageUri != null) {
                                 val base64String = selectedImageUri?.let { ImageUtils.compressAndEncodeToBase64(context, it) }
@@ -206,11 +210,6 @@ fun NotificationPushScreen(
                                 "type" to "INFO",
                                 "timestamp" to System.currentTimeMillis()
                             )
-
-                            if (!FirebaseGuard.isReady()) {
-                                Toast.makeText(context, "Firebase is not configured in this build", Toast.LENGTH_LONG).show()
-                                return@launch
-                            }
                             Firebase.firestore.collection("notifications")
                                 .document(notificationId)
                                 .set(notificationData)

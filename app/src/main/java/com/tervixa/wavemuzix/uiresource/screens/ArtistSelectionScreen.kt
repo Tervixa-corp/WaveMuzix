@@ -49,7 +49,7 @@ fun ArtistSelectionScreen(
     val context = LocalContext.current
     val cookies = remember { CookieManager(context).getCookies() }
     val selectedLanguages = settingsManager.selectedLanguages
-    val isLiquidGlass = settingsManager.isLiquidGlass
+    val isLiquidGlass = SettingsManager.reactiveIsLiquidGlass
 
     val allArtists = remember { mutableStateListOf<ArtistSelection>() }
     val searchResults = remember { mutableStateListOf<ArtistSelection>() }

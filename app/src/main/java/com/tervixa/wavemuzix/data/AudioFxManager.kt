@@ -53,7 +53,7 @@ object AudioFxManager {
     )
 
     var showEqualizerSheet by mutableStateOf(false)
-    var isEnabled by mutableStateOf(true)
+    var isEnabled by mutableStateOf(false)
     var currentPreset by mutableStateOf("Flat")
     val bandGainsDb = mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
     var bassBoostStrength by mutableIntStateOf(0) // 0..1000
@@ -97,7 +97,7 @@ object AudioFxManager {
         if (audioSessionId <= 0) return
 
         try {
-            if (attachedSessionId != audioSessionId || hardwareEq == null) {
+            if (attachedSessionId != audioSessionId) {
                 releaseHardwareEffects()
                 attachedSessionId = audioSessionId
                 hardwareEq = runCatching { Equalizer(0, audioSessionId) }.getOrNull()
@@ -111,20 +111,19 @@ object AudioFxManager {
         }
     }
 
+    @Synchronized
     fun applyCurrentStateToHardware(djBassCutFactor: Float = 1.0f) {
-        try {
+        runCatching {
             hardwareEq?.let { eq ->
                 eq.enabled = isEnabled
                 val numBands = eq.numberOfBands.toInt()
                 val range = eq.bandLevelRange
-                val minLevel = range.getOrNull(0)?.toInt() ?: -1500
-                val maxLevel = range.getOrNull(1)?.toInt() ?: 1500
+                val minLevel = range?.getOrNull(0)?.toInt() ?: -1500
+                val maxLevel = range?.getOrNull(1)?.toInt() ?: 1500
 
                 for (b in 0 until numBands) {
-                    // Map hardware band index (0..numBands-1) to our 10-band curve (0..9)
                     val mappedIdx = ((b.toFloat() / (numBands - 1).coerceAtLeast(1)) * 9f).roundToInt().coerceIn(0, 9)
                     var gainDb = if (isEnabled) bandGainsDb[mappedIdx] else 0f
-                    // Support DJ Transition Bass Swap on bands 0..2 (31Hz..125Hz)
                     if (mappedIdx <= 2 && djBassCutFactor < 0.99f) {
                         gainDb -= (1f - djBassCutFactor) * 9f
                     }
@@ -132,7 +131,9 @@ object AudioFxManager {
                     eq.setBandLevel(b.toShort(), millibels)
                 }
             }
+        }.onFailure { Log.w("AudioFxManager", "EQ apply failed: ${it.message}") }
 
+        runCatching {
             hardwareBassBoost?.let { bb ->
                 bb.enabled = isEnabled && bassBoostStrength > 0
                 if (bb.strengthSupported) {
@@ -140,30 +141,31 @@ object AudioFxManager {
                     bb.setStrength(effectiveBass)
                 }
             }
+        }.onFailure { Log.w("AudioFxManager", "BassBoost apply failed: ${it.message}") }
 
+        runCatching {
             hardwareVirtualizer?.let { virt ->
                 virt.enabled = isEnabled && virtualizerStrength > 0
                 if (virt.strengthSupported) {
                     virt.setStrength(virtualizerStrength.coerceIn(0, 1000).toShort())
                 }
             }
+        }.onFailure { Log.w("AudioFxManager", "Virtualizer apply failed: ${it.message}") }
 
+        runCatching {
             hardwarePreamp?.let { enhancer ->
-                // Positive preamp boosts via LoudnessEnhancer; negative preamp (-30..0 dB) attenuates via ExoPlayer volume factor
-                enhancer.enabled = isEnabled && preampDb > 0.1f
-                if (enhancer.enabled) {
-                    enhancer.setTargetGain((preampDb * 100f).roundToInt())
-                }
+                val boostActive = isEnabled && preampDb > 0.1f
+                enhancer.setTargetGain(if (boostActive) (preampDb * 100f).roundToInt() else 0)
+                enhancer.enabled = boostActive
             }
-        } catch (e: Exception) {
-            Log.w("AudioFxManager", "Error applying AudioFX parameters: ${e.message}")
-        }
+        }.onFailure { Log.w("AudioFxManager", "LoudnessEnhancer apply failed: ${it.message}") }
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
         isEnabled = enabled
         SettingsManager(context.applicationContext).isBuiltInEqEnabled = enabled
         applyCurrentStateToHardware()
+        MusicPlayer.refreshVolumeForPreamp()
     }
 
     fun selectPreset(context: Context, presetName: String) {
@@ -221,7 +223,7 @@ object AudioFxManager {
     private fun persistBandsAndPreset(context: Context) {
         val settings = SettingsManager(context.applicationContext)
         settings.builtInEqPreset = currentPreset
-        settings.builtInEqBandsCsv = bandGainsDb.joinToString(",") { "%.1f".format(it) }
+        settings.builtInEqBandsCsv = bandGainsDb.joinToString(",") { "%.1f".format(java.util.Locale.US, it) }
     }
 
     /**

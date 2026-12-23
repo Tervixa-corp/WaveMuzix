@@ -1,5 +1,72 @@
 # Changelog
 
+## [1.7.0] - 2026-12-24
+### Modern Minimal UI & Expressive Motion Overhaul
+- **Core Design System & Motion Engine (`WaveMotion.kt`, `Theme.kt`, `NeonDesignTokens.kt`, `LiquidGlass.kt`, `GlassComponents.kt`)**:
+  - Introduced `WaveMotion` with Material 3 Expressive spring physics (`OverlayEnterSpring`, `PressSpring`), emphasized cubic-bezier easings (`EmphasizedDecel`, `EmphasizedAccel`, `StandardSmooth`), `Modifier.modernPressScale()`, and theme-aware `Modifier.modernCardSurface()`.
+  - Added `WaveShapes` (`12/20/24/28.dp`) across `WaveMuzixTheme` and `ForceDarkContent`, and softened non-AMOLED dark surfaces into stepped tonal graphite containers (`#0E0E10` -> `#141417` -> `#1A1A1E` -> `#222228` -> `#2B2B33`).
+  - Eliminated neon/cyberpunk glows (`BlendMode.Plus`, harsh radial blooms, neon gradients) in favor of calm editorial tonal surfaces and crisp `0.6–0.75.dp` hairline borders.
+  - Enforced strict **Light-only ambient drop shadows** and **`0.dp` Dark-theme drop shadows** across cards, bars, artwork, and floating capsules.
+- **Navigation, Player, MiniPlayer, Sheets & Dialogs (`MainActivity.kt`, `BottomNavBar.kt`, `MiniPlayerBar.kt`, `PlayerScreen.kt`, `SoundCloudPlayerScreen.kt`, `UniversalTopBar.kt`, `SongOptionsBottomSheet.kt`, `AudioFxBottomSheet.kt`, `UpdateDialog.kt`, `QueueScreen.kt`)**:
+  - Differentiated peer-tab transitions (subtle fade + scale + short slide) from drill-in depth navigation and upgraded Player/Queue overlays to damped `WaveMotion.OverlayEnterSpring`, gated on `SettingsManager.reactiveDisableHeavyAnimations`.
+  - Transformed `MiniPlayerBar`, `WaveFilterChip`, `UpdateDialog` actions, `QueueScreen` load-more, and SoundCloud comment/reaction chips into sleek pill (`CircleShape` / 50%) capsules.
+  - Unified floating bottom sheets and dialogs to `28.dp` corners with centered `36×4.dp` drag handles and `0.75.dp` hairlines; fixed light-mode `QueueSolidGrey` fallback in `UniversalTopBar`.
+  - Removed dark-mode drop shadows from `PlayerScreen` artwork & metadata badges, unified artwork to `24.dp`, and toned down lyrics glow to a calm editorial highlight.
+- **Core Screens & Settings (`HomeScreen.kt`, `SearchScreen.kt`, `LibraryScreen.kt`, `ArtistScreen.kt`, `SettingsScreen.kt`, `ManageAccountScreen.kt`)**:
+  - Disabled top-right ambient glow on `HomeScreen` and removed `AmbientThemeGlow` from `SettingsScreen` and `QueueScreen`.
+  - Upgraded `SearchScreen` pinned bar, `LibraryScreen` Play All / Shuffle / Filter controls, and `SettingsScreen` search bar to sleek pill (`CircleShape`) controls.
+  - Fixed dark-mode `SleeveFan` drop shadow on `LibraryScreen`, modernized `ArtistScreen` About card (`20.dp`, light-only shadow), refined `SettingsScreen` section headers and `28.dp` dialogs, and made `ManageAccountScreen` fully theme-aware while keeping `AdminPortalScreen.kt` and `NotificationPushScreen.kt` untouched.
+
+## [1.6.4] - 2026-12-24
+### Security Hardening (20-Specialist Enterprise Audit)
+- **WebView & JS Bridge Hardening (`ConnectServiceLoginScreen`)**: Replaced suffix `endsWith` host checks with strict `https://` exact/subdomain allowlisting (`spotify.com`, `discord.com`, `last.fm`), gated `WaveSpotifyBridge` strictly to Spotify/Discord, blocked non-HTTPS redirects, disabled `databaseEnabled`, and latched Last.fm auth polling.
+- **Keystore & Backup Protection (`SecurePrefsHelper`, `DataBackupManager`, `file_paths.xml`, `data_extraction_rules.xml`)**: Stopped caching plaintext Keystore fallback globally, verified encrypted writes before removing legacy keys, scoped `FileProvider` strictly to `downloads/` and `share/`, excluded `app_metadata/` from cloud backup/transfer, expanded secret blocklist (`sp_dc`, `secret`, `password`, `auth`, `credential`, `bearer`, `private_key`, `home_feed_cache`) on both backup and restore, preserved `Long` keys on restore, and switched `settings.json` writes to atomic rename.
+- **Path Traversal & External URL Validation (`DownloadWorker`, `DownloadManager`, `UpdateManager`, `MainActivity`, `HomeScreen`, `PlaylistImportRepository`, `RemoteControlRepository`, `NotificationPushScreen`)**: Added strict `videoId` allowlist regex + canonical-path containment checks before writing/deleting download files, sanitized export temp filenames, enforced `https://` + host validation on update intents, playlist imports, remote announcements, and push notification image URLs.
+- **Zero Proxy/DoH Bypasses & PII Redaction**: Routed `RetrofitClient`, `MyDownloader`, `LastFmManager`, `SpotifyRepository`, `LyricsRepository`, `YouTubeRepository`, `RemoteControlRepository`, `PlaylistImportRepository`, and `DownloadManager` thumbnail fetches through `NetworkClientProvider` (now sharing a single base `ConnectionPool`/`Dispatcher` across timeout variants); redacted user emails from `LoginViewModel` and `FirebaseSyncManager` logs and stopped falling back to `phoneNumber` as `displayName`.
+
+### Stability, Audio Engine & UI/Animation Fixes
+- **Audio Engine & PlaybackService (`AudioFxManager`, `EightDAudioProcessor`, `AutoMixEngine`, `MusicPlayer`, `PlaybackService`)**: Fixed Android 12–15 `ForegroundServiceDidNotStartInTimeException` in `PlaybackService.onStartCommand`, released `mediaSession` before `MusicPlayer.release()`, fixed `crossfadeSkipAlbum` playback deadlock and `fadeBetween` cancellation guard, enabled 1–12s crossfade range in `AutoMixEngine`, isolated per-effect hardware FX errors with `Locale.US` CSV formatting and `LoudnessEnhancer` reset on disable, added `@Volatile phaseRadians`, guarded SponsorBlock segment bounds, concurrent queue shrink, `replaceMediaItem` index bounds, recycled bitmaps before `Palette.from`, and upgraded `WifiLock` for API 29+.
+- **Player, Theme, Liquid Glass & Gestures (`PlayerScreen`, `Theme`, `LiquidGlass`, `WavySlider`, `MiniPlayerBar`, `StandardLoader`, `SoundCloudPlayerScreen`, `SettingsManager`)**: Fixed `PlayerScreen` delete-before-lookup downloaded audio file leak, wired `reactiveUseWaveformSeekbar` into `Material3PlayerScreen`, keyed `translatedLinesMap` on `(lyrics, targetTranslationLang)`, rebuilt dark typography inside `ForceDarkContent` to fix Light Mode dark-on-dark text, skipped `lens()` and zero-radius blur at 0% glass intensity, gated `WavySlider` infinite animation & `StandardLoader` on `reactiveDisableHeavyAnimations`, fixed `MiniPlayerBar` track-skip on `onDragCancel` and multi-fire vertical expand, guarded `SettingsManager` one-time Keystore migrations, and pruned 35+ unused imports and dead variables across core screens and ViewModels.
+- **Build & Hygiene (`app/build.gradle.kts`, `AdminPortalScreen`, `NotificationPushScreen`)**: Escaped backslashes in `secretProp`, removed missing `benchmark-rules.pro` reference, and kept `AdminPortalScreen` and `NotificationPushScreen` intact.
+
+## [1.6.3] - 2026-12-24
+### Deep Multi-Domain Settings, DSP, Gesture & Reactivity Refinement
+- **Audio & DSP**: Implemented real YouTube track loudness extraction (`fetchLoudnessDb`) so **Normalize Loudness** and **AutoMix** operate audibly; enforced **Downloaded Music Only** in `MusicPlayer.fetchAndPlay()`; fixed `AudioFxManager.setEnabled()` preamp volume refresh, `Locale.US` EQ band CSV persistence, and hardware effect teardown leaks in `MusicPlayer.release()`; prevented 8D Spatial Audio clipping (`1.02` gain); fixed `crossfadeSkipAlbum` `STATE_ENDED` deadlock and added `@Volatile` on `isCrossfadeTriggered`.
+- **UI, Theme & Animations**: Added **Album Art** dynamic theme color source in `Theme.kt` and `SettingsScreen.kt`; fixed `ForceDarkContent` to follow active `themeColorSource`; gated `Material3PlayerScreen` on `useWaveformSeekbar`; skipped `LiquidGlass` `lens()` at 0% intensity and fixed remaining non-reactive `isLiquidGlass` reads in `SearchScreen` & `ArtistSelectionScreen`; gated heavy infinite animations (`ShimmerEffect`, `WavySlider`, lyrics pulse) on `disableHeavyAnimations`; added reusable zero-lag `SwipeableSongRow` supporting all 9 swipe actions.
+- **Architecture & Sync**: Hydrated reactive settings & invalidated network clients after `FirebaseSyncManager.syncFromFirebase()`; aligned `MainViewModel` initial defaults with `SettingsManager`; removed orphaned `localTrackingEnabled`; added manual **Check for Updates Now** button; moved crossfade slider persistence to `onValueChangeFinished`.
+
+## [1.6.2] - 2026-12-24
+### Enterprise Settings Wiring & Parity Overhaul
+- **UI, Theme & Layout**: Added `reactiveIsLiquidGlass` and wired `isLiquidGlass` cleanly across `GlassComponents`, `HomeScreen`, and `MainViewModel`; wired `translucentBottomBar` to `BottomNavBar` and `UniversalTopBar`; fixed `LiquidGlass` intensity scaling (`0%–100%`); separated `Default` vs `Custom` in `Theme.kt`; wired `blurPlayerBackground` to `SoundCloudPlayerScreen`; gated all remaining 33 `basicMarquee` sites across 8 screens behind `scrollLongText`; auto-synced app icon on theme change.
+- **Audio, Playback & Quality**: Fixed `streamingQuality` option matching in `MusicPlayer.resolveStreamPriority()` and honored quality/bitrate in `YouTubeRepository.getStreamingUrl()`; added 4K (2160p) and 2K (1440p) video quality mapping; fixed inverted `isGaplessRenderingEnabled` prefetch logic; fixed `createPlayer()` DVC audio focus default; wired `crossfadeDurationSeconds` slider UI and live fade duration; added `crossfadeSkipAlbum` guard to `PlayerMessage` trigger; wired `isResumeLongTracks` playback seek restoration; fixed `smartDownloadsCount` caps; added `Play Music Video` toggle and Data Saver video sync.
+- **Downloads, Network & Backup**: Wired `downloadQuality` into `DownloadManager`; switched `RetrofitClient` to dynamic `Call.Factory` and routed `MyDownloader` through live proxy/DoH; added `Custom` Secure DNS URL and encrypted `AI API Key` dialogs; added `Clear Search History` and immediate player cache trimming; added non-secret `settings.json` backup/restore + reactive hydration in `DataBackupManager`.
+
+## [1.6] - 2026-12-24
+### Settings Reactivity & Full Wiring Overhaul
+- Hydrated all reactive `SettingsManager` Compose states on app startup (`SettingsManager.init` + `WaveMuzixApp.onCreate`) so saved theme, font, text size, Liquid Glass intensity, swipe actions, and animation settings persist immediately on launch.
+- Converted 15 additional player, mini-player, lyrics, and UI settings to instant live Compose states (`translucentBottomBar`, `blurPlayerBackground`, `playerType`, `useWaveformSeekbar`, `floatingMiniLyricsEnabled`, `isKeepScreenOn`, `autoCheckUpdate`, `lyricsStyle`, `lyricsRomanization`, `lyricsOffsetMs`, `translationLanguage`, `animatedLyricsBackground`, `bassReactiveLyricsBackground`, `isDataSaverEnabled`, `preferredVideoQuality`).
+- Wired `scrollLongText` (`basicMarquee`) across both `MiniPlayerBar` and `PlayerScreen` so disabling scrolling immediately switches long titles/artists to clean ellipsis.
+- Wired `animatedLyricsBackground` and `bassReactiveLyricsBackground` into the live lyrics overlay background.
+- Updated `MainActivity`, `MiniPlayerBar`, and `PlayerScreen` to read reactive settings directly with zero restart required.
+
+## [1.4.4] - 2026-12-24
+
+### Security
+- **Encrypted Token & Cookie Storage (`SettingsManager.kt`)**: Migrated `spotifySpDcCookie`, `spotifyClientToken`, `lastFmSessionKey`, and `discordToken` from plaintext `SharedPreferences` into Android Keystore-backed `EncryptedSharedPreferences` (`SecurePrefsHelper`) with automatic migration for existing sessions.
+- **Hardened Login WebView (`ConnectServiceLoginScreen.kt`)**: Disabled `allowFileAccess`, `allowContentAccess`, file-URL cross-origin access, and mixed HTTP content; added strict `spotify.com` / `discord.com` host validation on JS bridge and `onJsAlert` callbacks.
+- **Removed Unused Permission (`AndroidManifest.xml`)**: Removed unused `RECORD_AUDIO` microphone permission.
+
+### Performance & Reliability
+- **Eliminated Main-Thread Disk Lag (`SettingsManager.kt`)**: Replaced all 91 synchronous `.commit()` disk writes (including 2-second playback position saves) with non-blocking `.apply()`.
+- **Removed Dead Visualizer Code & Per-100ms Overhead (`MusicPlayer.kt`)**: Stripped 100+ lines of unreachable `Visualizer` code and removed per-100ms visualizer polling in `startProgressUpdate()`.
+- **Bounded In-Memory Caches**: Added size caps and teardown cleanup across `MusicPlayer`, `NetworkClientProvider`, and `LyricsEnhancer` to prevent long-session RAM bloat.
+- **Fixed SOCKS/HTTP Proxy Hostname Crash & Live Switching (`NetworkClientProvider.kt`, `MusicPlayer.kt`)**: Switched to `InetSocketAddress.createUnresolved` to prevent `NetworkOnMainThreadException` on startup, and made ExoPlayer's `OkHttpDataSource` dynamically pull the active client so Proxy & Secure DNS changes apply immediately without restarting.
+- **Pause-Aware Sleep Timer (`MusicPlayer.kt`)**: Sleep timer now pauses its countdown while playback is paused and supports stopping after N songs.
+
+### Added
+- **Secure DNS (DNS-over-HTTPS)**: Cloudflare, Google, Quad9, AdGuard, and Custom DoH resolver built into `NetworkClientProvider` and Settings.
+- **Playback & Interface Controls**: Added **Pause When Muted**, **Resume Long Tracks (10+ min)**, **Downloaded Music Only**, **Blocked Songs & Artists** filtering, **Use System Font**, and **Text Size** (`Small` / `Default` / `Large`).
+
 ## [1.4.3] - 2026-12-17
 
 - **Firebase back in the release APK (versionCode 18)**: CI restores `app/google-services.json` from the `GOOGLE_SERVICES_JSON_BASE64` secret before the build, so the Google Services plugin runs and Firebase Auth, Firestore, Storage and Realtime Database are active. The project is `wavemuzix-8225f`.

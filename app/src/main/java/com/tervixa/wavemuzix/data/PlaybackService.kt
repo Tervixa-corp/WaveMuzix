@@ -1,9 +1,6 @@
 package com.tervixa.wavemuzix.data
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
@@ -16,7 +13,6 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.datasource.DataSourceBitmapLoader
-import com.tervixa.wavemuzix.R
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -155,35 +151,36 @@ class PlaybackService : MediaSessionService() {
             mediaSession?.let { onUpdateNotification(it, newPlayer.playWhenReady) }
         }
 
-        // Explicitly set the notification provider to use our channel
-        setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId(NOTIFICATION_CHANNEL_ID)
-                .build()
-        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val player = MusicPlayer.getInstance(this)
-        
-        val session = mediaSession
-        if (session != null) {
-            val metadata = player.mediaMetadata
-            val notification = notificationProvider.buildNotification(
-                session,
-                metadata.title?.toString() ?: "WaveMuzix",
-                metadata.artist?.toString() ?: "Ready to play"
-            )
 
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(1001, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-                } else {
-                    startForeground(1001, notification)
-                }
-            } catch (e: Exception) {
-                Log.e("PlaybackService", "startForeground failed", e)
+        val session = mediaSession ?: run {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val metadata = player.mediaMetadata
+        val notification = notificationProvider.buildNotification(
+            session,
+            metadata.title?.toString() ?: "WaveMuzix",
+            metadata.artist?.toString() ?: "Ready to play"
+        )
+
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    MediaPlayerNotification.NOTIFICATION_ID,
+                    notification,
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                )
+            } else {
+                startForeground(MediaPlayerNotification.NOTIFICATION_ID, notification)
             }
+        } catch (e: Exception) {
+            Log.e("PlaybackService", "startForeground failed", e)
+            stopSelf()
+            return START_NOT_STICKY
         }
 
         return super.onStartCommand(intent, flags, startId)
@@ -252,10 +249,10 @@ class PlaybackService : MediaSessionService() {
         if (::notificationProvider.isInitialized) {
             notificationProvider.release()
         }
-        MusicPlayer.release()
         MusicPlayer.onPlayerChanged = null
         mediaSession?.release()
         mediaSession = null
+        MusicPlayer.release()
         super.onDestroy()
     }
 

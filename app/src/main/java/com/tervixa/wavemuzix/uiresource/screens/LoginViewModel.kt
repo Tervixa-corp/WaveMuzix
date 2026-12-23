@@ -279,7 +279,7 @@ class LoginViewModel : ViewModel() {
             }
             try {
                 firebaseAuth.sendPasswordResetEmail(email).await()
-                AppLogger.info("Password reset email sent via Firebase: $email")
+                AppLogger.info("Password reset email sent via Firebase: [redacted]")
                 _isForgotPasswordMode.value = false
                 _showOtpScreen.value = false
                 _canResetPassword.value = false

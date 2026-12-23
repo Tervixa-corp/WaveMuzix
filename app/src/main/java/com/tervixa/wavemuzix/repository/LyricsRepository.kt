@@ -27,11 +27,8 @@ import kotlin.math.abs
  *   across BetterLyrics, LRCLIB, Netease, KuGou, and Alsong so lyrics never play for a wrong song.
  */
 class LyricsRepository {
-    private val client = OkHttpClient.Builder()
-        .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
-        .connectTimeout(7, TimeUnit.SECONDS)
-        .readTimeout(7, TimeUnit.SECONDS)
-        .build()
+    private val client: OkHttpClient
+        get() = com.tervixa.wavemuzix.data.NetworkClientProvider.getClient(connectTimeoutSec = 7L, readTimeoutSec = 7L)
 
     private val userAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
@@ -41,6 +38,7 @@ class LyricsRepository {
     private val lyricsCache = ConcurrentHashMap<String, LyricsResult>()
     private val ongoingRequests = ConcurrentHashMap<String, Deferred<LyricsResult?>>()
 
+    @Volatile
     private var lastFetchedSongId: String? = null
     fun getLastSongId(): String? = lastFetchedSongId
 
@@ -203,7 +201,10 @@ class LyricsRepository {
                 if (dbResult != null && dbResult.lyrics.isNotBlank()) {
                     val normalized = normalizeAndEnhanceLrc(dbResult.lyrics)
                     val result = LyricsResult(normalized, dbResult.provider)
-                    lyricsCache[videoId] = result
+                    if (!suppressedVideoIds.contains(videoId)) {
+                        if (lyricsCache.size >= 100) lyricsCache.clear()
+                        lyricsCache[videoId] = result
+                    }
                     return@coroutineScope result
                 }
             } catch (e: Exception) {
@@ -554,7 +555,9 @@ class LyricsRepository {
                     val accessKey = cand.optString("accesskey")
                     if (id.isBlank() || accessKey.isBlank()) continue
 
-                    val dlUrl = "https://lyrics.kugou.com/download?ver=1&client=pc&id=$id&accesskey=$accessKey&fmt=lrc&charset=utf8"
+                    val encId = URLEncoder.encode(id, "UTF-8")
+            val encKey = URLEncoder.encode(accessKey, "UTF-8")
+            val dlUrl = "https://lyrics.kugou.com/download?ver=1&client=pc&id=$encId&accesskey=$encKey&fmt=lrc&charset=utf8"
                     client.newCall(Request.Builder().url(dlUrl).header("User-Agent", userAgent).build()).execute().use { dlResp ->
                         if (!dlResp.isSuccessful) return@use
                         val dlJson = JSONObject(dlResp.body?.string().orEmpty())

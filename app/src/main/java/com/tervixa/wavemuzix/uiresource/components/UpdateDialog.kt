@@ -29,6 +29,7 @@ import com.tervixa.wavemuzix.ui.theme.SurfaceVariant
 import com.tervixa.wavemuzix.ui.theme.TextSecondary
 import com.tervixa.wavemuzix.uiresource.components.glassContainer
 import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 
 @Composable
 fun UpdateDialog(
@@ -45,41 +46,23 @@ fun UpdateDialog(
     ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth(0.85f)
+                .fillMaxWidth(0.88f)
                 .then(
                     if (isLiquidGlass) {
                         Modifier
                             .clip(RoundedCornerShape(28.dp))
                             .glassContainer(
                                 shape = RoundedCornerShape(28.dp),
-                                isLiquidGlass = isLiquidGlass
-                            )
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.01f)
-                                    )
-                                )
-                            )
-                            .border(
-                                width = 1.2.dp,
-                                brush = Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-                                    )
-                                ),
-                                shape = RoundedCornerShape(28.dp)
+                                isLiquidGlass = isLiquidGlass,
+                                borderWidth = 0.75.dp,
                             )
                     } else Modifier
                 ),
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
-                containerColor = if (isLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant
+                containerColor = if (isLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh
             ),
-            border = if (isLiquidGlass) BorderStroke(0.dp, Color.Transparent) else BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f))
+            border = if (isLiquidGlass) BorderStroke(0.dp, Color.Transparent) else BorderStroke(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -140,7 +123,7 @@ fun UpdateDialog(
                     TextButton(
                         onClick = onIgnoreClick,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = CircleShape
                     ) {
                         Text("Later", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontWeight = FontWeight.Bold)
                     }
@@ -148,7 +131,7 @@ fun UpdateDialog(
                     Button(
                         onClick = onUpdateClick,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))

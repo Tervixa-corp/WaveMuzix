@@ -18,7 +18,8 @@ object LyricsEnhancer {
     @Volatile
     private var anyToLatin: Any? = null
 
-    private val translationCache = ConcurrentHashMap<String, String>()
+    private val translationCache = android.util.LruCache<String, String>(400)
+    private val langAllowlistRegex = Regex("^[a-z]{2,3}(-[a-z0-9]{2,4})?$")
 
     fun containsNonLatinScript(text: String): Boolean {
         return text.any { ch ->
@@ -45,21 +46,30 @@ object LyricsEnhancer {
 
     suspend fun translateLine(line: String, targetLang: String): String? = withContext(Dispatchers.IO) {
         val clean = line.trim()
-        val lang = targetLang.trim().lowercase().ifBlank { "en" }
+        val rawLang = targetLang.trim().lowercase()
+        val lang = if (langAllowlistRegex.matches(rawLang)) rawLang else "en"
         if (clean.isEmpty()) return@withContext null
         val cacheKey = "$lang|$clean"
-        translationCache[cacheKey]?.let { return@withContext it }
+        translationCache.get(cacheKey)?.let { return@withContext it }
 
         try {
-            val encoded = URLEncoder.encode(clean, "UTF-8")
-            val url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=$lang&dt=t&q=$encoded"
+            val url = okhttp3.HttpUrl.Builder()
+                .scheme("https")
+                .host("translate.googleapis.com")
+                .addPathSegments("translate_a/single")
+                .addQueryParameter("client", "gtx")
+                .addQueryParameter("sl", "auto")
+                .addQueryParameter("tl", lang)
+                .addQueryParameter("dt", "t")
+                .addQueryParameter("q", clean)
+                .build()
             val req = Request.Builder().url(url).get().build()
             NetworkClientProvider.getClient(connectTimeoutSec = 5L, readTimeoutSec = 5L)
                 .newCall(req)
                 .execute()
                 .use { resp ->
                     if (!resp.isSuccessful) return@use null
-                    val body = resp.body?.string().orEmpty()
+                    val body = resp.body?.string()?.take(65536).orEmpty()
                     val root = JSONArray(body)
                     val segments = root.optJSONArray(0) ?: return@use null
                     val sb = StringBuilder()
@@ -69,12 +79,13 @@ object LyricsEnhancer {
                     }
                     val translated = sb.toString().trim()
                     if (translated.isNotBlank() && !translated.equals(clean, ignoreCase = true)) {
-                        if (translationCache.size >= 400) translationCache.clear()
-                        translationCache[cacheKey] = translated
+                        translationCache.put(cacheKey, translated)
                         return@withContext translated
                     }
                     null
                 }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (_: Exception) {
             null
         }

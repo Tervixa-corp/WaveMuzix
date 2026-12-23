@@ -61,7 +61,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -84,8 +83,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -107,13 +104,10 @@ import com.tervixa.wavemuzix.data.database.PlaylistEntity
 import com.tervixa.wavemuzix.model.Song
 import com.tervixa.wavemuzix.model.parseArtists
 import com.tervixa.wavemuzix.repository.*
-import com.tervixa.wavemuzix.ui.theme.DeepBlack
 import com.tervixa.wavemuzix.ui.theme.SoftBlack
 import com.tervixa.wavemuzix.ui.theme.TextSecondary
 import com.tervixa.wavemuzix.uiresource.components.*
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import com.tervixa.wavemuzix.utils.rememberSmoothFlingBehavior
 import kotlinx.coroutines.delay
@@ -454,7 +448,7 @@ fun PlayerScreen(
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
-    val playerType = settingsManager.playerType
+    val playerType = SettingsManager.reactivePlayerType
 
     if (playerType == "SoundCloud") {
         SoundCloudPlayerScreen(
@@ -528,7 +522,7 @@ fun ClassicPlayerScreen(
     var showArtistSelector by remember { mutableStateOf(false) }
 
     val isPlayVideoEnabled = MusicPlayer.isVideoModeEnabled
-    var lyricsStyle by remember { mutableStateOf(settingsManager.lyricsStyle) }
+    val lyricsStyle = SettingsManager.reactiveLyricsStyle
 
     val videoDetails by remember { derivedStateOf { MusicPlayer.videoDetails } }
     val isLoadingDetails by remember { derivedStateOf { MusicPlayer.isDetailsLoading } }
@@ -680,7 +674,7 @@ fun ClassicPlayerScreen(
                     .fillMaxSize()
                     .layerBackdrop(sliderBackdrop)
             ) {
-                val blurBg = settingsManager.blurPlayerBackground
+                val blurBg = SettingsManager.reactiveBlurPlayerBackground
                 val bgArt = MusicPlayer.highResThumbnailUrl ?: activeSong?.thumbnailUrl
                 if (blurBg && !bgArt.isNullOrBlank()) {
                     WaveArtworkImage(
@@ -829,7 +823,7 @@ fun ClassicPlayerScreen(
                                                 )
                                             }
                                         }
-                                    } else if (settingsManager.playerType in listOf("Vinyl Turntable", "Walkman Cassette", "TP-7 Field Recorder", "Clover Card")) {
+                                    } else if (SettingsManager.reactivePlayerType in listOf("Vinyl Turntable", "Walkman Cassette", "TP-7 Field Recorder", "Clover Card")) {
                                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                             BeatReactiveMeshHalo(
                                                 accentColor = color1,
@@ -838,7 +832,7 @@ fun ClassicPlayerScreen(
                                                 modifier = Modifier.fillMaxSize(),
                                             )
                                             RetroSkeuomorphicArtworkDeck(
-                                                playerType = settingsManager.playerType,
+                                                playerType = SettingsManager.reactivePlayerType,
                                                 song = activeSong,
                                                 artworkUrl = MusicPlayer.highResThumbnailUrl ?: activeSong?.thumbnailUrl,
                                                 isPlaying = isPlaying,
@@ -886,16 +880,17 @@ fun ClassicPlayerScreen(
                                                             scaleY = scale
                                                             compositingStrategy = CompositingStrategy.Auto
                                                         },
-                                                    shape = RoundedCornerShape(18.dp),
-                                                    shadowElevation = 8.dp,
-                                                    color = Color(0xFF101015)
+                                                    shape = RoundedCornerShape(24.dp),
+                                                    shadowElevation = 0.dp,
+                                                    border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.12f)),
+                                                    color = Color(0xFF121216)
                                                 ) {
                                                     WaveArtworkImage(
                                                         url = model,
                                                         videoId = song?.videoId,
                                                         contentDescription = song?.title,
                                                         isVideo = false,
-                                                        shape = RoundedCornerShape(18.dp),
+                                                        shape = RoundedCornerShape(24.dp),
                                                         modifier = Modifier.fillMaxSize()
                                                     )
                                                 }
@@ -940,11 +935,7 @@ fun ClassicPlayerScreen(
                                                     .onGloballyPositioned { coords ->
                                                         classicTitleBottomPx = coords.positionInRoot().y + coords.size.height
                                                     }
-                                                    .basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                        initialDelayMillis = 1200,
-                                                    )
+                                                    .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                                     .focusable()
                                             )
                                             Spacer(modifier = Modifier.height(3.dp))
@@ -957,11 +948,7 @@ fun ClassicPlayerScreen(
                                                 overflow = TextOverflow.Clip,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                        initialDelayMillis = 1200,
-                                                    )
+                                                    .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                                     .focusable()
                                                     .clickable { handleArtistTrigger() }
                                             )
@@ -1001,7 +988,7 @@ fun ClassicPlayerScreen(
 
                                 // Apple White Slider with Oval Liquid Pill Thumb at the end of progress
                                 val sliderPosition = if (duration > 0) (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-                                if (settingsManager.useWaveformSeekbar) {
+                                if (SettingsManager.reactiveUseWaveformSeekbar) {
                                     WaveAudioWaveformSeekbar(
                                         value = sliderPosition,
                                         onValueChange = { newValue ->
@@ -1266,9 +1253,7 @@ fun ClassicPlayerScreen(
                     isLiquidGlass = isLiquidGlass,
                     lyricsStyle = lyricsStyle,
                     onLyricsStyleChange = { newStyle ->
-                        lyricsStyle = newStyle
-                        settingsManager.lyricsStyle = newStyle
-                    },
+                        settingsManager.                    },
                     onSeekToMs = { targetMs ->
                         MusicPlayer.seekTo(targetMs)
                     },
@@ -1301,9 +1286,10 @@ fun ClassicPlayerScreen(
                     onDownloadClick = {
                         scope.launch {
                             if (isDownloaded) {
-                                AppDatabase.getDatabase(context).songDao().deleteDownload(activeSong.videoId)
-                                val downloaded = AppDatabase.getDatabase(context).songDao().getDownloadByVideoId(activeSong.videoId)
-                                downloaded?.filePath?.let { path -> java.io.File(path).delete() }
+                                val dao = AppDatabase.getDatabase(context).songDao()
+                                val downloaded = dao.getDownloadByVideoId(activeSong.videoId)
+                                dao.deleteDownload(activeSong.videoId)
+                                downloaded?.filePath?.let { path -> runCatching { java.io.File(path).delete() } }
                                 MusicPlayer.isDownloaded = false
                                 Toast.makeText(context, "Removed download", Toast.LENGTH_SHORT).show()
                                 return@launch
@@ -1314,8 +1300,8 @@ fun ClassicPlayerScreen(
                                 cookies = MusicPlayer.cookies,
                                 failedClients = emptyList(),
                                 targetBitrate = null,
-                                priority = if (settingsManager.isDataSaverEnabled) "Data Saver" else "Force OPUS 160kbps",
-                                preferredVideoQuality = settingsManager.preferredVideoQuality
+                                priority = if (SettingsManager.reactiveIsDataSaverEnabled) "Data Saver" else "Force OPUS 160kbps",
+                                preferredVideoQuality = SettingsManager.reactivePreferredVideoQuality
                             )
                             if (result != null) {
                                 val downloadRequest = OneTimeWorkRequestBuilder<DownloadWorker>()
@@ -1445,7 +1431,7 @@ fun Material3PlayerScreen(
     var showArtistSelector by remember { mutableStateOf(false) }
 
     val isPlayVideoEnabled = MusicPlayer.isVideoModeEnabled
-    var lyricsStyle by remember { mutableStateOf(settingsManager.lyricsStyle) }
+    val lyricsStyle = SettingsManager.reactiveLyricsStyle
 
     val videoDetails by remember { derivedStateOf { MusicPlayer.videoDetails } }
 
@@ -1596,7 +1582,7 @@ fun Material3PlayerScreen(
                 .layerBackdrop(playerBackdrop)
                 .background(color4)
         ) {
-            val blurBg = settingsManager.blurPlayerBackground
+            val blurBg = SettingsManager.reactiveBlurPlayerBackground
             val bgArt = MusicPlayer.highResThumbnailUrl ?: activeSong?.thumbnailUrl
             if (blurBg && !bgArt.isNullOrBlank()) {
                 WaveArtworkImage(
@@ -1776,8 +1762,9 @@ fun Material3PlayerScreen(
                                                                 alpha = 0.65f + (0.35f * (1f - abs(pageOffset).coerceIn(0f, 1f)))
                                                             },
                                                         shape = RoundedCornerShape(24.dp),
-                                                        shadowElevation = 8.dp,
-                                                        color = Color(0xFF101015)
+                                                        shadowElevation = 0.dp,
+                                                        border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.12f)),
+                                                        color = Color(0xFF121216)
                                                     ) {
                                                         WaveArtworkImage(
                                                             url = artUrl,
@@ -1826,11 +1813,7 @@ fun Material3PlayerScreen(
                                                     .onGloballyPositioned { coords ->
                                                         m3TitleBottomPx = coords.positionInRoot().y + coords.size.height
                                                     }
-                                                    .basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                        initialDelayMillis = 1200,
-                                                    )
+                                                    .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                                     .focusable()
                                             )
                                             Spacer(modifier = Modifier.height(2.dp))
@@ -1843,11 +1826,7 @@ fun Material3PlayerScreen(
                                                 overflow = TextOverflow.Clip,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .basicMarquee(
-                                                        iterations = Int.MAX_VALUE,
-                                                        animationMode = MarqueeAnimationMode.Immediately,
-                                                        initialDelayMillis = 1200,
-                                                    )
+                                                    .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                                     .focusable()
                                                     .clickable { handleArtistTrigger() }
                                             )
@@ -1882,20 +1861,32 @@ fun Material3PlayerScreen(
                                     Spacer(modifier = Modifier.height(14.dp))
 
                                     val sliderPosition = if (duration > 0) (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-                                    WavySlider(
-                                        value = sliderPosition,
-                                        onValueChange = { newValue: Float ->
-                                            if (duration > 0) MusicPlayer.seekTo((newValue * duration).toLong())
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        isPlaying = isPlaying,
-                                        colors = SliderDefaults.colors(
-                                            activeTrackColor = color1,
-                                            inactiveTrackColor = color2,
-                                            thumbColor = color1
-                                        ),
-                                        luminance = 0.2f
-                                    )
+                                    if (SettingsManager.reactiveUseWaveformSeekbar) {
+                                        WavySlider(
+                                            value = sliderPosition,
+                                            onValueChange = { newValue: Float ->
+                                                if (duration > 0) MusicPlayer.seekTo((newValue * duration).toLong())
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            isPlaying = isPlaying,
+                                            colors = SliderDefaults.colors(
+                                                activeTrackColor = color1,
+                                                inactiveTrackColor = color2,
+                                                thumbColor = color1
+                                            ),
+                                            luminance = 0.2f
+                                        )
+                                    } else {
+                                        AppleLiquidSlider(
+                                            value = sliderPosition,
+                                            onValueChange = { newValue: Float ->
+                                                if (duration > 0) MusicPlayer.seekTo((newValue * duration).toLong())
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            activeColor = color1,
+                                            inactiveColor = color2.copy(alpha = 0.35f)
+                                        )
+                                    }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -2109,9 +2100,7 @@ fun Material3PlayerScreen(
                     isLiquidGlass = isLiquidGlass,
                     lyricsStyle = lyricsStyle,
                     onLyricsStyleChange = { newStyle ->
-                        lyricsStyle = newStyle
-                        settingsManager.lyricsStyle = newStyle
-                    },
+                        settingsManager.                    },
                     onSeekToMs = { targetMs ->
                         MusicPlayer.seekTo(targetMs)
                     },
@@ -3202,7 +3191,7 @@ fun PlayerOptionsBottomSheet(
                             overflow = TextOverflow.Clip,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                                .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                 .focusable()
                         )
                         Spacer(modifier = Modifier.height(3.dp))
@@ -3214,7 +3203,7 @@ fun PlayerOptionsBottomSheet(
                             overflow = TextOverflow.Clip,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                                .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                 .focusable()
                         )
                     }
@@ -3453,10 +3442,10 @@ fun LyricsOverlay(
 ) {
     val context = LocalContext.current
     val settingsManager = remember { SettingsManager(context) }
-    val offsetMs = settingsManager.lyricsOffsetMs.toLong()
+    val offsetMs = SettingsManager.reactiveLyricsOffsetMs.toLong()
 
     val isAppleMusicBlur = !lyricsStyle.contains("Classic", ignoreCase = true)
-    var isRomanizeActive by remember { mutableStateOf(settingsManager.lyricsRomanization) }
+    val isRomanizeActive = SettingsManager.reactiveLyricsRomanization
 
     val lines = remember(lyrics, isRomanizeActive) {
         lyrics.split("\n").mapNotNull { line ->
@@ -3490,8 +3479,8 @@ fun LyricsOverlay(
     val activeLineIndex = if (isSynced) lines.indexOfLast { it.first <= adjustedPosition }.coerceAtLeast(0) else -1
     var isDuetSplitMode by remember { mutableStateOf(false) }
     var isTranslateActive by remember { mutableStateOf(false) }
-    val targetTranslationLang = remember { settingsManager.translationLanguage }
-    val translatedLinesMap = remember { mutableStateMapOf<Int, String>() }
+    val targetTranslationLang = SettingsManager.reactiveTranslationLanguage
+    val translatedLinesMap = remember(lyrics, targetTranslationLang) { mutableStateMapOf<Int, String>() }
     LaunchedEffect(isTranslateActive, lines, targetTranslationLang) {
         if (isTranslateActive) {
             lines.forEachIndexed { idx, (_, txt) ->
@@ -3522,9 +3511,33 @@ fun LyricsOverlay(
         }
     }
 
+    val animateLyricsBg = SettingsManager.reactiveAnimatedLyricsBackground
+    val bassReactiveBg = SettingsManager.reactiveBassReactiveLyricsBackground
+    val lyricsPulse = if ((animateLyricsBg || bassReactiveBg) && !SettingsManager.reactiveDisableHeavyAnimations) {
+        val pulseTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "lyrics_bg_pulse")
+        pulseTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = if (bassReactiveBg) 0.24f else 0.14f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = androidx.compose.animation.core.tween(if (bassReactiveBg) 1400 else 4200),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "lyrics_bg_alpha"
+        ).value
+    } else 0f
+    val dynamicLyricsBg = if (animateLyricsBg || bassReactiveBg) {
+        androidx.compose.ui.graphics.lerp(
+            backgroundColor.copy(alpha = 0.99f),
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.99f),
+            lyricsPulse
+        )
+    } else {
+        backgroundColor.copy(alpha = 0.99f)
+    }
+
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = backgroundColor.copy(alpha = 0.99f)
+        color = dynamicLyricsBg
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -3554,8 +3567,7 @@ fun LyricsOverlay(
                 ) {
                     Surface(
                         onClick = {
-                            isRomanizeActive = !isRomanizeActive
-                            settingsManager.lyricsRomanization = isRomanizeActive
+                            settingsManager.lyricsRomanization = !isRomanizeActive
                         },
                         shape = CircleShape,
                         color = if (isRomanizeActive) Color.White else Color.White.copy(alpha = 0.14f),
@@ -3791,7 +3803,8 @@ fun DetailsBottomSheet(
                                 modifier = Modifier
                                     .size(26.dp)
                                     .offset(x = 4.dp, y = 4.dp),
-                                shadowElevation = 4.dp
+                                shadowElevation = 0.dp,
+                                border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f))
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     if (source == "Spotify") {
@@ -3838,9 +3851,9 @@ fun DetailsBottomSheet(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.White.copy(alpha = 0.07f))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -4040,9 +4053,9 @@ fun WaveWordSyncedLyricLine(
                 letterSpacing = (-0.2).sp,
                 shadow = if (isActiveLine) {
                     Shadow(
-                        color = Color.White.copy(alpha = 0.55f),
+                        color = Color.White.copy(alpha = 0.26f),
                         offset = Offset.Zero,
-                        blurRadius = 20f,
+                        blurRadius = 10f,
                     )
                 } else null,
             ),
@@ -4065,15 +4078,15 @@ fun WaveWordSyncedLyricLine(
                     else -> 0.36f
                 }
 
-                // Immersive word-by-word glow on active & sung words
+                // Subtle editorial highlight on active & sung words (no harsh neon bloom)
                 val glowAlpha = when {
-                    isCurrentlySingingWord -> 0.45f + (0.45f * progress)
-                    isWordSung -> 0.52f
+                    isCurrentlySingingWord -> 0.18f + (0.20f * progress)
+                    isWordSung -> 0.22f
                     else -> 0f
                 }
                 val glowRadius = when {
-                    isCurrentlySingingWord -> 26f
-                    isWordSung -> 16f
+                    isCurrentlySingingWord -> 12f
+                    isWordSung -> 8f
                     else -> 0f
                 }
 
@@ -4163,7 +4176,7 @@ fun PlayerCollapsingTopBar(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                    .then(if (SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                     .focusable(),
                 textAlign = TextAlign.Center,
             )

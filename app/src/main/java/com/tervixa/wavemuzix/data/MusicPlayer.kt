@@ -83,9 +83,10 @@ object MusicPlayer {
     private var lastPositionSaveTimeMs: Long = 0L
     private var cachingStreamJob: Job? = null
 
-    private fun getInstantResumeCacheFile(context: Context, videoId: String): java.io.File {
-        val dir = java.io.File(context.applicationContext.cacheDir, "wave_instant_resume")
+    fun trimInstantResumeCache(context: Context) {
         try {
+            val dir = java.io.File(context.applicationContext.cacheDir, "wave_instant_resume")
+            if (!dir.exists()) return
             val maxBytes = (SettingsManager(context.applicationContext).limitPlayerCacheMb.coerceAtLeast(64)) * 1024L * 1024L
             val files = dir.listFiles()?.sortedBy { it.lastModified() } ?: emptyList()
             var total = files.sumOf { it.length() }
@@ -95,6 +96,11 @@ object MusicPlayer {
                 f.delete()
             }
         } catch (_: Exception) {}
+    }
+
+    private fun getInstantResumeCacheFile(context: Context, videoId: String): java.io.File {
+        trimInstantResumeCache(context)
+        val dir = java.io.File(context.applicationContext.cacheDir, "wave_instant_resume")
         if (!dir.exists()) dir.mkdirs()
         return java.io.File(dir, "$videoId.audio")
     }
@@ -402,11 +408,22 @@ object MusicPlayer {
         eightDAudioProcessors.clear()
 
         releaseVisualizer()
+        releaseAudioEffects()
+        AudioFxManager.releaseHardwareEffects()
         loudnessEnhancer?.release()
         loudnessEnhancer = null
 
         wifiLock?.let { if (it.isHeld) it.release() }
         wifiLock = null
+
+        // Free bounded in-memory caches on service teardown
+        if (videoDetailsCache.size > 100) videoDetailsCache.clear()
+        if (accentColorsCache.size > 100) accentColorsCache.clear()
+        if (artistAvatarCache.size > 150) artistAvatarCache.clear()
+        if (artistAvatarSourceCache.size > 150) artistAvatarSourceCache.clear()
+        if (sponsorSegmentsCache.size > 100) sponsorSegmentsCache.clear()
+        if (streamUserAgents.size > 80) streamUserAgents.clear()
+        if (resolvedMvCache.size > 100) resolvedMvCache.clear()
 
         clearState()
     }
@@ -503,7 +520,10 @@ object MusicPlayer {
 
     var sleepTimerMillis by mutableLongStateOf(0L)
     var stopAfterCurrentSong by mutableStateOf(false)
+    var sleepTimerRemainingSongs by mutableIntStateOf(0)
     private var sleepTimerJob: Job? = null
+    private var lastObservedMediaVolume: Int = -1
+    private var lastLongTrackSaveMs: Long = 0L
 
     private val sponsorSegments = mutableStateListOf<SponsorSegment>()
 
@@ -549,7 +569,7 @@ object MusicPlayer {
     private var lastSponsorSeekAttemptTime = 0L
     private var mergedSponsorSegments: List<Pair<Long, Long>> = emptyList()
     private var isFadingForSkip = false
-    private var isCrossfadeTriggered = false
+    @Volatile private var isCrossfadeTriggered = false
     @Volatile private var isCrossfadeInFlight = false
     private var crossfadeJob: Job? = null
     private var fadeJob: Job? = null
@@ -575,14 +595,15 @@ object MusicPlayer {
         activePlayer?.volume = vol
     }
 
-        private fun resolveStreamPriority(): String {
+    private fun resolveStreamPriority(): String {
         val sm = settingsManager ?: return "Auto (Recommended)"
         if (sm.isDataSaverEnabled) return "Data Saver"
         val sq = sm.streamingQuality.lowercase()
         return when {
-            sq.contains("low") -> "Data Saver"
-            sq.contains("medium") -> "Medium (AAC 128kbps)"
-            sm.isPreferHighQuality || sq.contains("high") -> "Force OPUS 160kbps"
+            sq.contains("data saver") || sq.contains("64") || sq.contains("low") -> "Data Saver"
+            sq.contains("balanced") || sq.contains("128") || sq.contains("medium") -> "Medium (AAC 128kbps)"
+            sq.contains("ultra") || sq.contains("256") -> "Ultra (AAC 256kbps)"
+            sm.isPreferHighQuality || sq.contains("high") || sq.contains("opus") -> "Force OPUS 160kbps"
             else -> "Force OPUS 160kbps"
         }
     }
@@ -641,7 +662,9 @@ object MusicPlayer {
     }
 
     @OptIn(UnstableApi::class)
-    private val httpDataSourceFactory = OkHttpDataSource.Factory(RetrofitClient.getOkHttpClient())
+    private val httpDataSourceFactory = OkHttpDataSource.Factory(
+        okhttp3.Call.Factory { request -> RetrofitClient.getOkHttpClient().newCall(request) }
+    )
         .setUserAgent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36")
         .setDefaultRequestProperties(mapOf(
             "Origin" to "https://music.youtube.com",
@@ -836,10 +859,13 @@ object MusicPlayer {
                                         .setArtworkUri(Uri.parse(highResUrl))
                                         .build()
 
-                                    player.replaceMediaItem(
-                                        player.currentMediaItemIndex,
-                                        currentItem.buildUpon().setMediaMetadata(updatedMetadata).build()
-                                    )
+                                    val curIdx = player.currentMediaItemIndex
+                                    if (curIdx in 0 until player.mediaItemCount) {
+                                        player.replaceMediaItem(
+                                            curIdx,
+                                            currentItem.buildUpon().setMediaMetadata(updatedMetadata).build()
+                                        )
+                                    }
                                 }
                             }
 
@@ -847,6 +873,7 @@ object MusicPlayer {
                             if (cachedColors != null) {
                                 accentColors = cachedColors
                             } else {
+                                if (resource.isRecycled) return
                                 Palette.from(resource).generate { palette ->
                                     if (currentSong?.videoId == targetVideoId) {
                                         palette?.let { p ->
@@ -952,8 +979,9 @@ object MusicPlayer {
                     Glide.with(context.applicationContext)
                         .asBitmap()
                         .load(highResUrl)
-                        .into(object : CustomTarget<Bitmap>() {
+                        .into(object : CustomTarget<Bitmap>(256, 256) {
                             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
+                                if (resource.isRecycled) return
                                 Palette.from(resource).generate { palette ->
                                     palette?.let { p ->
                                         val colors = mutableListOf<Color>()
@@ -1014,7 +1042,13 @@ object MusicPlayer {
             }
             if (wifiLock == null) {
                 val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
-                wifiLock = wifiManager?.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "WaveMuzix:WifiLock")?.apply {
+                val wifiMode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                } else {
+                    @Suppress("DEPRECATION")
+                    android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                }
+                wifiLock = wifiManager?.createWifiLock(wifiMode, "WaveMuzix:WifiLock")?.apply {
                     setReferenceCounted(false)
                 }
             }
@@ -1179,7 +1213,7 @@ object MusicPlayer {
             .setEnableAudioTrackPlaybackParams(true) // Enable hardware params for smoother tempo control
 
         return ExoPlayer.Builder(context.applicationContext, renderersFactory)
-            .setAudioAttributes(audioAttributes, false)
+            .setAudioAttributes(audioAttributes, !settings.isDirectVolumeControlEnabled)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(loadControl)
@@ -1311,8 +1345,8 @@ object MusicPlayer {
                                     }
                                 }
 
-                                if (index != -1) {
-                                    val song = queue[index]
+                                val song = queue.getOrNull(index)
+                                if (index != -1 && song != null) {
                                     val songChanged = index != currentIndex || currentSong?.videoId != mediaId
 
                                     if (songChanged) {
@@ -1751,14 +1785,7 @@ object MusicPlayer {
                     continue
                 }
 
-                // Robust Visualizer check: Ensure it's running if player is active and screen is visible
-                if (currentP.playWhenReady && currentP.playbackState == Player.STATE_READY) {
-                    if (settingsManager?.isVisualizerEnabled == true && isPlayerViewVisible) {
-                        setupVisualizer()
-                    } else if (visualizer != null) {
-                        releaseVisualizer()
-                    }
-                }
+                // Visualizer disabled — no-op (avoids unnecessary per-100ms overhead)
 
                 // Sync video player for instant YT Music style Song | Video playback
                 videoPlayer?.let { vPlayer ->
@@ -1952,12 +1979,25 @@ object MusicPlayer {
                     rawPosition >= crossfadeTriggerPosMs &&
                     repeatMode != Player.REPEAT_MODE_ONE
                 ) {
-                    val nextQueueSong = queue.getOrNull(currentIndex + 1)
+                    val nextIdx = getNextIndex()
+                    val nextQueueSong = if (nextIdx != -1) queue.getOrNull(nextIdx) else null
                     val sameAlbumSkip = settingsManager?.crossfadeSkipAlbum == true && currentSong?.artist == nextQueueSong?.artist && !currentSong?.artist.isNullOrBlank()
-                    if (sameAlbumSkip) { isCrossfadeTriggered = true; continue }
+                    if (sameAlbumSkip) { continue }
                     Log.d("MusicPlayer", "AutoMix Crossfade triggered at ${rawPosition}ms / ${rawDuration}ms (duration=${crossfadeDurationMs}ms, djMode=${settingsManager?.crossfadeDjMode})")
                     isCrossfadeTriggered = true
                     startCrossfade(context)
+                }
+
+                // Pause automatically when device media volume is muted (transition >0 -> 0)
+                if (settingsManager?.isPauseWhenMuted == true && currentP.isPlaying) {
+                    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    val curVol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
+                    if (lastObservedMediaVolume > 0 && curVol == 0) {
+                        currentP.pause()
+                    }
+                    if (curVol >= 0) lastObservedMediaVolume = curVol
+                } else {
+                    lastObservedMediaVolume = -1
                 }
 
                 // Continuously persist exact playback timestamp every 2s so app exit/reopen resumes at exact millisecond
@@ -1966,6 +2006,18 @@ object MusicPlayer {
                     lastPositionSaveTimeMs = nowSave
                     settingsManager?.lastPlayedPositionMs = rawPosition
                     savePlaybackState()
+                }
+
+                // Persist per-track resume position for podcasts & long tracks (>= 10 min)
+                if (settingsManager?.isResumeLongTracks == true && rawDuration >= 600_000L && rawPosition > 5_000L && (nowSave - lastLongTrackSaveMs >= 5000L)) {
+                    lastLongTrackSaveMs = nowSave
+                    currentSong?.videoId?.let { vid ->
+                        if (rawPosition >= (rawDuration * 0.95).toLong()) {
+                            settingsManager?.clearLongTrackPosition(vid)
+                        } else {
+                            settingsManager?.saveLongTrackPosition(vid, rawPosition)
+                        }
+                    }
                 }
 
                 // Use a small 500ms safety buffer to ensure duration updates don't cause
@@ -2218,7 +2270,7 @@ object MusicPlayer {
     }
 
     private fun fadeBetween(outPlayer: ExoPlayer?, inPlayer: ExoPlayer, outBaseVol: Float, inBaseVol: Float) {
-        val fadeDuration = 1500L // Fixed 1.5s blend window per user request
+        val fadeDuration = ((settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12) * 1000L)
         val isDjMode = settingsManager?.crossfadeDjMode == true
 
         fadeJob?.cancel()
@@ -2247,8 +2299,10 @@ object MusicPlayer {
                 }
             } finally {
                 AudioFxManager.applyCurrentStateToHardware(djBassCutFactor = 1.0f)
-                outPlayer?.stop()
-                outPlayer?.clearMediaItems()
+                if (outPlayer !== activePlayer) {
+                    outPlayer?.stop()
+                    outPlayer?.clearMediaItems()
+                }
                 outPlayer?.volume = outBaseVol * userVolume
                 inPlayer.volume = inBaseVol * userVolume
                 isCrossfadeInFlight = false
@@ -2263,113 +2317,8 @@ object MusicPlayer {
     }
 
     private fun setupVisualizer() {
-        // Audio visualizer removed as requested
+        // Audio visualizer disabled
         releaseVisualizer()
-        if (true) return
-        val context = appContext ?: return
-        if (settingsManager?.isVisualizerEnabled == false) {
-            releaseVisualizer()
-            return
-        }
-
-        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Log.w("MusicPlayer", "Visualizer skip: RECORD_AUDIO permission not granted")
-            return
-        }
-
-        val player = activePlayer ?: return
-        val audioSessionId = player.audioSessionId
-        if (audioSessionId <= 0) return 
-
-        if (visualizer != null && currentVisualizerSessionId == audioSessionId) {
-            try {
-                if (visualizer?.enabled == false) visualizer?.enabled = true
-                return 
-            } catch (e: Exception) {
-                Log.e("MusicPlayer", "Visualizer health check failed, recreating", e)
-            }
-        }
-
-        releaseVisualizer()
-        try {
-            currentVisualizerSessionId = audioSessionId
-            visualizer = Visualizer(audioSessionId).apply {
-                captureSize = Visualizer.getCaptureSizeRange()[1]
-                setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
-                    private val mainHandler = Handler(Looper.getMainLooper())
-                    private var lastUpdateTime = 0L
-                    private val THROTTLE_MS = 11L // ~90 FPS
-
-                    override fun onWaveFormDataCapture(v: Visualizer?, waveform: ByteArray?, samplingRate: Int) {
-                        if (isLoading || !this@MusicPlayer.isPlaying) {
-                            resetAmplitudes()
-                            return
-                        }
-                        if (lastSponsorSeekTarget != -1L) return
-
-                        val now = System.currentTimeMillis()
-                        if (now - lastUpdateTime < THROTTLE_MS) return
-                        lastUpdateTime = now
-
-                        waveform?.let {
-                            var sum = 0f
-                            for (b in it) {
-                                sum += abs(b.toInt() - 128).toFloat()
-                            }
-                            val amplitude = (sum / it.size) / 64f
-                            mainHandler.post { currentVolumeAmplitude = amplitude }
-                        }
-                    }
-
-                    override fun onFftDataCapture(v: Visualizer?, fft: ByteArray?, samplingRate: Int) {
-                        if (isLoading || fft == null || !this@MusicPlayer.isPlaying) {
-                            resetAmplitudes()
-                            return
-                        }
-
-                        val now = System.currentTimeMillis()
-                        if (now - lastUpdateTime < THROTTLE_MS) return
-                        // Note: we don't update lastUpdateTime here to allow both listeners to fire 
-                        // within the same "frame" if they arrive close together.
-                        
-                        var bassSum = 0f
-                        var trebleSum = 0f
-                        val bassRange = (fft.size * 0.1).toInt().coerceAtLeast(2)
-                        for (i in 2 until bassRange step 2) {
-                            bassSum += hypot(fft[i].toFloat(), fft[i+1].toFloat())
-                        }
-                        val trebleStart = (fft.size * 0.7).toInt()
-                        for (i in trebleStart until fft.size - 1 step 2) {
-                            trebleSum += hypot(fft[i].toFloat(), fft[i+1].toFloat())
-                        }
-                        
-                        val bassAmp = (bassSum / (bassRange / 2)) / 50f
-                        val trebleAmp = (trebleSum / ((fft.size - trebleStart) / 2)) / 30f
-                        
-                        mainHandler.post {
-                            currentBassAmplitude = bassAmp.coerceIn(0f, 2f)
-                            currentTrebleAmplitude = trebleAmp.coerceIn(0f, 2f)
-                        }
-                    }
-
-                    private fun resetAmplitudes() {
-                        if (currentVolumeAmplitude > 0 || currentBassAmplitude > 0 || currentTrebleAmplitude > 0) {
-                            mainHandler.post {
-                                currentVolumeAmplitude = 0f
-                                currentBassAmplitude = 0f
-                                currentTrebleAmplitude = 0f
-                            }
-                        }
-                    }
-                }, Visualizer.getMaxCaptureRate(), true, true)
-                enabled = true
-            }
-            Log.d("MusicPlayer", "Visualizer attached to session: $audioSessionId at max rate")
-        } catch (e: Exception) {
-            Log.e("MusicPlayer", "Visualizer setup failed", e)
-            currentVisualizerSessionId = C.AUDIO_SESSION_ID_UNSET
-            visualizer = null
-        }
     }
 
     fun releaseVisualizer() {
@@ -2403,7 +2352,7 @@ object MusicPlayer {
         val queueList = queue.toList()
         val index = currentIndex
         val position = (overridePositionMs ?: player.currentPosition).coerceAtLeast(0L)
-        settingsManager?.lastPlayedSongId = currentSongId
+        if (settingsManager?.isSaveLastPlayed == true) { settingsManager?.lastPlayedSongId = currentSongId }
         settingsManager?.lastPlayedPositionMs = position
         
         // Capture current metadata state
@@ -2690,7 +2639,12 @@ object MusicPlayer {
         if (effectiveStartMs > 0L) {
             player.setMediaItem(mediaItem, effectiveStartMs)
         } else {
-            player.setMediaItem(mediaItem, true)
+            val savedLongPos = settingsManager?.getLongTrackPosition(song.videoId) ?: 0L
+            if (savedLongPos > 5_000L) {
+                player.setMediaItem(mediaItem, savedLongPos)
+            } else {
+                player.setMediaItem(mediaItem, true)
+            }
         }
 
         baseVolume = calculateBaseVolume(result.loudnessDb)
@@ -2994,6 +2948,8 @@ object MusicPlayer {
         val song = currentSong ?: return
         val context = appContext ?: return
 
+        // Never stream online endless-queue tracks when Downloaded Music Only mode is active
+        if (settingsManager?.isDownloadedOnlyMode == true) return
         // Allow endless queue expansion when forced (from QueueScreen scroll) or when auto-curation is enabled
         if (!force && !isAutoCurationEnabled) return
 
@@ -3028,6 +2984,8 @@ object MusicPlayer {
                 var suggestions = (radioSuggestions + (relatedSuggestions ?: emptyList()))
                     .distinctBy { it.videoId }
                     .filter { suggestion ->
+                        // Skip user-blocked songs and artists in Radio / Endless Queue
+                        if (settingsManager?.isTrackBlocked(suggestion.videoId, suggestion.artist) == true) return@filter false
                         // Basic sanity check: Don't add obviously non-music content
                         val lowerTitle = suggestion.title.lowercase()
                         !lowerTitle.contains("tutorial") && 
@@ -3277,6 +3235,20 @@ object MusicPlayer {
                     } else {
                         Log.w("MusicPlayer", "Download record exists but file not found at ${downloadedSong.filePath}")
                     }
+                }
+
+                // 1b. Enforce Downloaded Music Only mode
+                if (settingsManager?.isDownloadedOnlyMode == true) {
+                    Log.w("MusicPlayer", "Downloaded Music Only is ON; blocking online stream for ${song.title}")
+                    withContext(Dispatchers.Main) {
+                        if (requestId == currentPlaybackRequestId && targetSongId == song.videoId) {
+                            isLoading = false
+                            isPlaying = false
+                            isPlaybackError = true
+                            playbackErrorMessage = "Downloaded Music Only mode is enabled"
+                        }
+                    }
+                    return@launch
                 }
 
                 // 2. Fallback to network if not offline
@@ -3827,20 +3799,35 @@ object MusicPlayer {
 
     fun startSleepTimer(minutes: Int) {
         stopAfterCurrentSong = false
+        sleepTimerRemainingSongs = 0
         sleepTimerJob?.cancel()
         if (minutes <= 0) {
             sleepTimerMillis = 0L
             return
         }
 
-        val durationMs = minutes * 60 * 1000L
-        sleepTimerMillis = System.currentTimeMillis() + durationMs
+        var remainingMs = minutes * 60 * 1000L
+        sleepTimerMillis = System.currentTimeMillis() + remainingMs
 
+        // Only count down while actively playing so pausing never ends playback early
         sleepTimerJob = mainScope.launch {
-            delay(durationMs)
+            while (remainingMs > 0L) {
+                delay(1000L)
+                if (activePlayer?.isPlaying == true) {
+                    remainingMs = (remainingMs - 1000L).coerceAtLeast(0L)
+                }
+                sleepTimerMillis = if (remainingMs > 0L) System.currentTimeMillis() + remainingMs else 0L
+            }
             activePlayer?.pause()
             sleepTimerMillis = 0L
         }
+    }
+
+    fun startSleepTimerSongs(songCount: Int) {
+        sleepTimerJob?.cancel()
+        sleepTimerMillis = 0L
+        stopAfterCurrentSong = songCount == 1
+        sleepTimerRemainingSongs = songCount.coerceAtLeast(0)
     }
 
     fun toggleStopAfterCurrentSong(enabled: Boolean) {
@@ -3854,6 +3841,7 @@ object MusicPlayer {
         sleepTimerJob?.cancel()
         sleepTimerMillis = 0L
         stopAfterCurrentSong = false
+        sleepTimerRemainingSongs = 0
     }
 
     fun updateDvcState() {
@@ -4181,6 +4169,7 @@ object MusicPlayer {
         // Filter: Only skip segments that occur within the first or last 10 seconds of the track.
         // This targets dialogues (intros/outros) and edge sponsor mentions while preserving music sections.
         val filtered = segments.filter { seg ->
+            if (seg.segment.size < 2) return@filter false
             val startMs = (seg.segment[0] * 1000).toLong()
             val endMs = (seg.segment[1] * 1000).toLong()
 
@@ -4273,7 +4262,11 @@ object MusicPlayer {
             if (settingsManager?.isCrossfadeEnabled == true && duration > (crossfadeDuration + 3000L) && repeatMode != Player.REPEAT_MODE_ONE) {
                 player.createMessage(object : PlayerMessage.Target {
                     override fun handleMessage(messageType: Int, payload: Any?) {
-                        if (!isCrossfadeTriggered) {
+                        val nextQueueSong = queue.getOrNull(currentIndex + 1)
+                        val sameAlbumSkip = settingsManager?.crossfadeSkipAlbum == true &&
+                            currentSong?.artist == nextQueueSong?.artist &&
+                            !currentSong?.artist.isNullOrBlank()
+                        if (!isCrossfadeTriggered && !sameAlbumSkip) {
                             Log.d("MusicPlayer", "Trigger: Start AutoMix Crossfade (${crossfadeDuration}ms)")
                             isCrossfadeTriggered = true
                             startCrossfade(context)
@@ -4448,7 +4441,7 @@ object MusicPlayer {
      * and arranges crossfade pre-buffering so every upcoming track plays instantaneously.
      */
     private fun prefetchUpcomingQueueAndCrossfade(context: Context) {
-        if (settingsManager?.isCrossfadeEnabled != true && settingsManager?.isGaplessRenderingEnabled != true) {
+        if (settingsManager?.isCrossfadeEnabled != true || settingsManager?.isGaplessRenderingEnabled == true) {
             prefetchNextSong(context)
         }
         ioScope.launch {
@@ -4549,7 +4542,7 @@ object MusicPlayer {
                     .toSet()
 
                 val candidates = mutableListOf<Song>()
-                mostPlayed.take(15).forEach { mp ->
+                mostPlayed.take(maxSmartCount).forEach { mp ->
                     if (mp.videoId !in downloadedIds) {
                         candidates.add(
                             Song(
@@ -4563,7 +4556,7 @@ object MusicPlayer {
                         )
                     }
                 }
-                liked.take(10).forEach { fav ->
+                liked.take(maxSmartCount).forEach { fav ->
                     if (fav.videoId !in downloadedIds && candidates.none { it.videoId == fav.videoId }) {
                         candidates.add(
                             Song(

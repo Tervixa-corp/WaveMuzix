@@ -1,19 +1,21 @@
 package com.tervixa.wavemuzix.network
 
-import okhttp3.OkHttpClient
+import com.tervixa.wavemuzix.data.NetworkClientProvider
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Response
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
-class MyDownloader private constructor(private val client: OkHttpClient) : Downloader() {
+class MyDownloader private constructor() : Downloader() {
 
     override fun execute(request: org.schabi.newpipe.extractor.downloader.Request): Response {
         val httpMethod = request.httpMethod()
         val url = request.url()
+        if (!url.startsWith("https://", ignoreCase = true)) {
+            throw IOException("Blocked non-HTTPS request: $url")
+        }
         val headers = request.headers()
         val dataToSend = request.dataToSend()
 
@@ -35,30 +37,25 @@ class MyDownloader private constructor(private val client: OkHttpClient) : Downl
         }
 
         val okHttpRequest = okHttpRequestBuilder.build()
-        val okHttpResponse = client.newCall(okHttpRequest).execute()
-
-        val responseBody = okHttpResponse.body?.string()
-        val responseCode = okHttpResponse.code
-        val responseMessage = okHttpResponse.message
-        val responseHeaders = okHttpResponse.headers.toMultimap()
-
-        return Response(responseCode, responseMessage, responseHeaders, responseBody, url)
+        return NetworkClientProvider.getClient(connectTimeoutSec = 30L, readTimeoutSec = 30L)
+            .newCall(okHttpRequest)
+            .execute()
+            .use { okHttpResponse ->
+                val responseBody = okHttpResponse.body?.string()
+                val responseCode = okHttpResponse.code
+                val responseMessage = okHttpResponse.message
+                val responseHeaders = okHttpResponse.headers.toMultimap()
+                Response(responseCode, responseMessage, responseHeaders, responseBody, url)
+            }
     }
 
     companion object {
+        @Volatile
         private var instance: MyDownloader? = null
 
         @Synchronized
         fun getInstance(): MyDownloader {
-            val existing = instance
-            if (existing != null) return existing
-            val client = OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .build()
-            val created = MyDownloader(client)
-            instance = created
-            return created
+            return instance ?: MyDownloader().also { instance = it }
         }
     }
 }

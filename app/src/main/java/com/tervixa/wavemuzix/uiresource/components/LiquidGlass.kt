@@ -141,25 +141,25 @@ fun Modifier.drawInteractiveGlass(
                 } else {
                     lerp(4.5f.dp.toPx(), 3.5f.dp.toPx(), -l)
                 }
-                blur(
-                    radius = baseBlurPx * blurScale + extraBlurDp.toPx() + 3f.dp.toPx() * press,
-                )
-                if (isClearSheet) {
-                    // Clean small refraction height for options bottom sheet, video details, etc.
-                    val glassScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveLiquidGlassIntensity.coerceIn(0.15f, 1.25f)
-                    lens(
-                        refractionHeight = 6.dp.toPx() * glassScale,
-                        refractionAmount = 12.dp.toPx() * glassScale,
-                        depthEffect = false,
-                    )
-                } else {
-                    // Reduced refraction height for sleek, low-distortion MiniPlayerBar, BottomNavBar & Notification Popup
-                    val glassScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveLiquidGlassIntensity.coerceIn(0.15f, 1.25f)
-                    lens(
-                        refractionHeight = (size.minDimension / (refractionHeightFactor * 1.95f) + 1.2f.dp.toPx() * press) * 0.48f * glassScale,
-                        refractionAmount = size.minDimension / refractionAmountFactor * 0.72f * glassScale,
-                        depthEffect = true,
-                    )
+                val glassScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveLiquidGlassIntensity.coerceIn(0f, 1f)
+                val effectiveBlurPx = (baseBlurPx * blurScale + extraBlurDp.toPx() + 3f.dp.toPx() * press) * glassScale
+                if (effectiveBlurPx > 0.5f) {
+                    blur(radius = effectiveBlurPx)
+                }
+                if (glassScale > 0.01f) {
+                    if (isClearSheet) {
+                        lens(
+                            refractionHeight = 6.dp.toPx() * glassScale,
+                            refractionAmount = 12.dp.toPx() * glassScale,
+                            depthEffect = false,
+                        )
+                    } else {
+                        lens(
+                            refractionHeight = (size.minDimension / (refractionHeightFactor * 1.95f) + 1.2f.dp.toPx() * press) * 0.48f * glassScale,
+                            refractionAmount = size.minDimension / refractionAmountFactor * 0.72f * glassScale,
+                            depthEffect = true,
+                        )
+                    }
                 }
             },
             onDrawBackdrop = { drawBackdrop ->
@@ -210,13 +210,13 @@ fun Modifier.drawInteractiveGlass(
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.24f * press),
+                                Color.White.copy(alpha = (if (isDark) 0.08f else 0.12f) * press),
                                 Color.Transparent,
                             ),
                             center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
                             radius = (size.minDimension * 1.25f).coerceAtLeast(1f),
                         ),
-                        blendMode = BlendMode.Plus,
+                        blendMode = BlendMode.SrcOver,
                     )
                 }
 

@@ -21,7 +21,6 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.file.Files
@@ -106,7 +105,13 @@ object DownloadManager {
                 val dao = com.tervixa.wavemuzix.data.database.AppDatabase.getDatabase(context.applicationContext).songDao()
                 val entity = dao.getDownloadByVideoId(videoId)
                 if (entity != null) {
-                    runCatching { java.io.File(entity.filePath).delete() }
+                    runCatching {
+                        val downloadsDir = File(context.applicationContext.filesDir, "downloads").canonicalFile
+                        val target = File(entity.filePath).canonicalFile
+                        if (target.path.startsWith(downloadsDir.path + File.separator)) {
+                            target.delete()
+                        }
+                    }
                     dao.deleteDownload(videoId)
                 }
             }
@@ -122,16 +127,26 @@ object DownloadManager {
         latestNotification.value = null
     }
 
+    private val downloadScope = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+    )
+
     fun downloadSong(context: android.content.Context, song: com.tervixa.wavemuzix.model.Song, repository: com.tervixa.wavemuzix.repository.UnifiedMusicRepository?, cookies: String?) {
         if (repository == null) return
-        
-        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-        
+        val appContext = context.applicationContext
 
-        scope.launch {
+        downloadScope.launch {
+            val dlQuality = SettingsManager(context.applicationContext).downloadQuality.lowercase()
+            val (dlBitrate, dlPriority) = when {
+                dlQuality.contains("data saver") || dlQuality.contains("64") -> 64_000 to "Data Saver"
+                dlQuality.contains("256") || dlQuality.contains("high") || dlQuality.contains("ultra") -> 256_000 to "Ultra (AAC 256kbps)"
+                else -> 160_000 to "Force OPUS 160kbps"
+            }
             val result = repository.getStreamingUrl(
                 videoId = song.videoId,
-                cookies = cookies
+                cookies = cookies,
+                targetBitrate = dlBitrate,
+                priority = dlPriority
             )
             if (result != null) {
                 val request = androidx.work.OneTimeWorkRequestBuilder<DownloadWorker>()
@@ -246,7 +261,8 @@ object DownloadManager {
                 // Try tagging only if it's an MP3. mp3agic is strict and will fail on AAC/Opus.
                 var exportedSuccessfully = false
                 if (finalMimeType == "audio/mpeg") {
-                    val tempFile = File(context.cacheDir, "export_${System.currentTimeMillis()}_${song.id}.mp3")
+                    val safeId = song.id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64)
+                    val tempFile = File(context.cacheDir, "export_${System.currentTimeMillis()}_$safeId.mp3")
                     try {
                         val mp3file = Mp3File(sourceFile.absolutePath)
                         val id3v2Tag = if (mp3file.hasId3v2Tag()) mp3file.id3v2Tag else ID3v23Tag()
@@ -261,13 +277,17 @@ object DownloadManager {
                             if (file.exists()) imageData = file.readBytes()
                         }
                         
-                        if (imageData == null && song.thumbnailUrl.isNotEmpty()) {
+                        if (imageData == null && song.thumbnailUrl.startsWith("https://", ignoreCase = true)) {
                             try {
-                                val url = URL(song.thumbnailUrl)
-                                val connection = url.openConnection() as HttpURLConnection
-                                connection.doInput = true
-                                connection.connect()
-                                imageData = connection.inputStream.readBytes()
+                                val req = okhttp3.Request.Builder().url(song.thumbnailUrl).get().build()
+                                NetworkClientProvider.getClient(context, connectTimeoutSec = 10L, readTimeoutSec = 10L)
+                                    .newCall(req)
+                                    .execute()
+                                    .use { resp ->
+                                        if (resp.isSuccessful) {
+                                            imageData = resp.body?.bytes()
+                                        }
+                                    }
                             } catch (e: Exception) {
                                 android.util.Log.e("Export", "Failed to download thumbnail for ID3 tag", e)
                             }

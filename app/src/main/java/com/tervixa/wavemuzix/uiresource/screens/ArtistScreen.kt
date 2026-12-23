@@ -83,6 +83,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.BorderStroke
+import com.tervixa.wavemuzix.ui.theme.LocalIsDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -529,13 +531,17 @@ fun ArtistScreen(
                         if (detail.description.isNotBlank()) {
                             item(key = "artist_about_section") {
                                 SectionLabel("About")
+                                val aboutShape = RoundedCornerShape(20.dp)
+                                val isDarkArtist = LocalIsDarkTheme.current
                                 Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = Color.White.copy(alpha = 0.06f),
+                                    shape = aboutShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDarkArtist) 0.10f else 0.08f)),
+                                    shadowElevation = if (isDarkArtist) 0.dp else 4.dp,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp)
-                                        .clip(RoundedCornerShape(18.dp))
+                                        .clip(aboutShape)
                                         .clickable { isBioExpanded = !isBioExpanded }
                                 ) {
                                     Column(modifier = Modifier.padding(18.dp)) {
@@ -577,11 +583,11 @@ fun ArtistScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .basicMarquee(
+                            .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                 iterations = Int.MAX_VALUE,
                                 animationMode = MarqueeAnimationMode.Immediately,
                                 initialDelayMillis = 1200,
-                            )
+                            ) else Modifier)
                             .focusable()
                     )
                 },
@@ -688,11 +694,11 @@ fun ArtistSongCard(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200,
-                    )
+                    ) else Modifier)
                     .focusable()
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -704,11 +710,11 @@ fun ArtistSongCard(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200,
-                    )
+                    ) else Modifier)
                     .focusable()
             )
         }

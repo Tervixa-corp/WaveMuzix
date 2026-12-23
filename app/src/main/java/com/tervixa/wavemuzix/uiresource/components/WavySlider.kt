@@ -30,15 +30,13 @@ fun WavySlider(
     waveFrequency: Float = 0.045f,
     luminance: Float = 0.2f
 ) {
-    val isDarkTheme = LocalIsDarkTheme.current
     val isBrightBackground = luminance > 0.5f
 
     var isDragging by remember { mutableStateOf(false) }
+    val shouldWave = isPlaying && !isDragging && !com.tervixa.wavemuzix.data.SettingsManager.reactiveDisableHeavyAnimations
 
-    // When the user slides/drags the slider OR when the song is paused,
-    // settle amplitudeFactor to 0f so it displays the standard straight slider!
     val amplitudeFactor by animateFloatAsState(
-        targetValue = if (isPlaying && !isDragging) 1f else 0f,
+        targetValue = if (shouldWave) 1f else 0f,
         animationSpec = tween(
             durationMillis = if (isDragging) 160 else 750,
             easing = FastOutSlowInEasing
@@ -46,16 +44,20 @@ fun WavySlider(
         label = "amplitudeFactor"
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "wave")
-    val phase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2f * kotlin.math.PI.toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "phase"
-    )
+    val phase = if (shouldWave) {
+        val infiniteTransition = rememberInfiniteTransition(label = "wave")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 2f * kotlin.math.PI.toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(1000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "phase"
+        ).value
+    } else {
+        0f
+    }
 
     val activeTrackColor = if (colors.activeTrackColor == SliderDefaults.colors().activeTrackColor) {
         if (isBrightBackground) Color.Black else Color.White
@@ -84,9 +86,10 @@ fun WavySlider(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     isDragging = true
                     try {
-                        onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
+                        val w = size.width.coerceAtLeast(1)
+                        onValueChange((down.position.x / w).coerceIn(0f, 1f))
                         horizontalDrag(down.id) { change ->
-                            onValueChange((change.position.x / size.width).coerceIn(0f, 1f))
+                            onValueChange((change.position.x / w).coerceIn(0f, 1f))
                             if (change.positionChange() != Offset.Zero) change.consume()
                         }
                     } finally {

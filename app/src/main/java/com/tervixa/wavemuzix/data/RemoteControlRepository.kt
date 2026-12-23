@@ -44,12 +44,11 @@ object RemoteControlRepository {
         val featureFlags: Map<String, Boolean> = emptyMap()
     )
 
-    private val client by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(6, TimeUnit.SECONDS)
-            .build()
-    }
+    private val client
+        get() = NetworkClientProvider.getClient(connectTimeoutSec = 6L, readTimeoutSec = 6L)
+
+    private fun String.httpsOrNull(): String? =
+        trim().takeIf { it.startsWith("https://", ignoreCase = true) }
 
     /**
      * Fetches a remote control snapshot from the Tervixa Desktop Control Center endpoint
@@ -88,8 +87,8 @@ object RemoteControlRepository {
                                 id = obj.optString("id", "news_$i"),
                                 title = obj.optString("title"),
                                 body = obj.optString("body"),
-                                imageUrl = obj.optString("imageUrl").takeIf { it.isNotBlank() },
-                                actionUrl = obj.optString("actionUrl").takeIf { it.isNotBlank() },
+                                imageUrl = obj.optString("imageUrl").httpsOrNull(),
+                                actionUrl = obj.optString("actionUrl").httpsOrNull(),
                                 timestamp = obj.optLong("timestamp", System.currentTimeMillis())
                             )
                         )
@@ -98,7 +97,7 @@ object RemoteControlRepository {
                 RemoteControlSnapshot(
                     latestVersionCode = upd?.optInt("versionCode")?.takeIf { it > 0 },
                     latestVersionName = upd?.optString("versionName")?.takeIf { it.isNotBlank() },
-                    updateUrl = upd?.optString("url")?.takeIf { it.isNotBlank() },
+                    updateUrl = upd?.optString("url")?.httpsOrNull(),
                     releaseNotes = upd?.optString("notes")?.takeIf { it.isNotBlank() },
                     announcements = announcements,
                     featureFlags = flags

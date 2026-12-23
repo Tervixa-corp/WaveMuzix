@@ -57,17 +57,13 @@ object SpotifyRepository {
         setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
     )
 
-    private val httpClient: OkHttpClient by lazy {
-        val dispatcher = Dispatcher(Executors.newFixedThreadPool(12)).apply {
-            maxRequests = 48
-            maxRequestsPerHost = 16
-        }
-        OkHttpClient.Builder()
-            .dispatcher(dispatcher)
-            .connectionPool(ConnectionPool(16, 5, TimeUnit.MINUTES))
-            .connectTimeout(6, TimeUnit.SECONDS)
-            .readTimeout(6, TimeUnit.SECONDS)
-            .build()
+    private val httpClient: OkHttpClient
+        get() = com.tervixa.wavemuzix.data.NetworkClientProvider.getClient(connectTimeoutSec = 6L, readTimeoutSec = 6L)
+
+    fun clearSession() {
+        cachedAccessToken = null
+        tokenExpiresAtMs = 0L
+        metadataCache.clear()
     }
 
     private const val USER_AGENT =

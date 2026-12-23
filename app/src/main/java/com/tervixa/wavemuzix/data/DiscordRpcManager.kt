@@ -46,6 +46,9 @@ object DiscordRpcManager {
             try {
                 activeSocket?.close(1000, "Updating presence")
                 val client = NetworkClientProvider.getClient(context)
+                    .newBuilder()
+                    .pingInterval(30, java.util.concurrent.TimeUnit.SECONDS)
+                    .build()
                 val req = Request.Builder().url(GATEWAY_URL).build()
                 activeSocket = client.newWebSocket(req, object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -76,7 +79,18 @@ object DiscordRpcManager {
                     }
 
                     override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                        if (activeSocket === webSocket) {
+                            activeSocket = null
+                            lastSentSongId = null
+                        }
                         Log.w(TAG, "Discord RPC connection skipped: ${t.message}")
+                    }
+
+                    override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                        if (activeSocket === webSocket) {
+                            activeSocket = null
+                            lastSentSongId = null
+                        }
                     }
                 })
             } catch (e: Exception) {

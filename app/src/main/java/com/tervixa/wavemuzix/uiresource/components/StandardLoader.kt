@@ -23,7 +23,7 @@ fun StandardLoader(
     val performance = LocalPerformanceConfig.current
     val resolvedSize = if (size > 64.dp) 48.dp else size
 
-    if (performance.isLowSpec) {
+    if (performance.isLowSpec || com.tervixa.wavemuzix.data.SettingsManager.reactiveDisableHeavyAnimations) {
         CircularProgressIndicator(
             modifier = modifier.size(resolvedSize.coerceAtMost(40.dp)),
             color = color,

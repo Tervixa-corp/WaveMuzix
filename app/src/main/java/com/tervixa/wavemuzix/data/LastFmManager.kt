@@ -35,12 +35,8 @@ object LastFmManager {
         get() = DEFAULT_API_KEY.isNotBlank() && DEFAULT_API_SECRET.isNotBlank()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(8, TimeUnit.SECONDS)
-            .build()
-    }
+    private val httpClient: OkHttpClient
+        get() = NetworkClientProvider.getClient(connectTimeoutSec = 8L, readTimeoutSec = 8L)
 
     private fun md5(input: String): String {
         val bytes = MessageDigest.getInstance("MD5").digest(input.toByteArray(Charsets.UTF_8))
@@ -92,7 +88,8 @@ object LastFmManager {
                 "token" to token.trim(),
             )
             val sig = generateApiSignature(params)
-            val url = "$API_ROOT?method=auth.getSession&api_key=$DEFAULT_API_KEY&token=${token.trim()}&api_sig=$sig&format=json"
+            val encodedToken = java.net.URLEncoder.encode(token.trim(), "UTF-8")
+            val url = "$API_ROOT?method=auth.getSession&api_key=$DEFAULT_API_KEY&token=$encodedToken&api_sig=$sig&format=json"
             val req = Request.Builder().url(url).get().build()
             httpClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use

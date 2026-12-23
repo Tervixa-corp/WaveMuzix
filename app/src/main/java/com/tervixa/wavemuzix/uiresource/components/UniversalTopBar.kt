@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.hazeBlur
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.shadow
 
 sealed interface TopBarType {
     object Home : TopBarType
@@ -80,7 +82,7 @@ fun UniversalTopBar(
     bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val isDarkTheme = LocalIsDarkTheme.current
-    val liquidEnabled = rememberIsLiquidGlassEnabled(isLiquidGlass)
+    val liquidEnabled = rememberIsLiquidGlassEnabled(isLiquidGlass) && com.tervixa.wavemuzix.data.SettingsManager.reactiveTranslucentBottomBar
     val resolvedTint = if (tintColor == Color.Unspecified || tintColor == Color.Transparent) {
         if (isDarkTheme) Color(0xFF0E0E12) else Color.White
     } else {
@@ -236,9 +238,9 @@ fun UniversalTopBar(
 
                                 val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                                 val searchBoxBg = if (liquidEnabled) {
-                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
                                 } else {
-                                    QueueSolidGrey
+                                    MaterialTheme.colorScheme.surfaceContainerHigh
                                 }
 
                                 TextField(
@@ -246,7 +248,7 @@ fun UniversalTopBar(
                                     onValueChange = type.onQueryChange,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp),
+                                        .heightIn(min = 48.dp),
                                     placeholder = {
                                         Text(
                                             "What do you want to listen to?",
@@ -346,18 +348,30 @@ fun UniversalTopBar(
 
                 if (type is TopBarType.Queue && type.currentSong != null) {
                     val currentSong = type.currentSong
+                    val queueCardShape = RoundedCornerShape(22.dp)
+                    val isDarkTop = LocalIsDarkTheme.current
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)
+                            .then(
+                                if (!isDarkTop) {
+                                    Modifier.shadow(
+                                        elevation = 6.dp,
+                                        shape = queueCardShape,
+                                        ambientColor = Color.Black.copy(alpha = 0.05f),
+                                        spotColor = Color.Black.copy(alpha = 0.08f),
+                                    )
+                                } else Modifier
+                            )
                             .background(
-                                color = if (liquidEnabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else QueueSolidGrey,
-                                shape = RoundedCornerShape(18.dp),
+                                color = if (liquidEnabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = queueCardShape,
                             )
                             .border(
-                                width = 1.dp,
-                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(18.dp),
+                                width = 0.75.dp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDarkTop) 0.11f else 0.08f),
+                                shape = queueCardShape,
                             )
                             .padding(12.dp),
                     ) {
@@ -388,10 +402,10 @@ fun UniversalTopBar(
                                     overflow = TextOverflow.Clip,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .basicMarquee(
+                                        .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                             iterations = Int.MAX_VALUE,
                                             animationMode = MarqueeAnimationMode.Immediately,
-                                        )
+                                        ) else Modifier)
                                         .focusable(),
                                 )
                                 Text(
@@ -402,10 +416,10 @@ fun UniversalTopBar(
                                     overflow = TextOverflow.Clip,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .basicMarquee(
+                                        .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                             iterations = Int.MAX_VALUE,
                                             animationMode = MarqueeAnimationMode.Immediately,
-                                        )
+                                        ) else Modifier)
                                         .focusable(),
                                 )
                             }

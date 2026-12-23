@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -36,8 +37,8 @@ object NeonShapes {
     val DockOuter = RoundedCornerShape(28.dp)
     val DockInner = RoundedCornerShape(20.dp)
     val BentoCard = RoundedCornerShape(24.dp)
-    val TileCard = RoundedCornerShape(16.dp)
-    val QuickPill = RoundedCornerShape(14.dp)
+    val TileCard = RoundedCornerShape(20.dp)
+    val QuickPill = CircleShape
     val Chip = CircleShape
 }
 
@@ -55,23 +56,34 @@ fun NeonRoundedSectionCard(
     val isDark = LocalIsDarkTheme.current
     val shape = RoundedCornerShape(cornerRadius)
     val containerColor = if (isDark) {
-        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.88f)
+        MaterialTheme.colorScheme.surfaceContainer
     } else {
-        Color.White.copy(alpha = 0.94f)
+        Color.White
     }
     val borderColor = if (isDark) {
-        Color.White.copy(alpha = 0.08f)
+        Color.White.copy(alpha = 0.07f)
     } else {
-        Color.Black.copy(alpha = 0.07f)
+        Color.Black.copy(alpha = 0.06f)
     }
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (!isDark) {
+                    Modifier.shadow(
+                        elevation = 6.dp,
+                        shape = shape,
+                        ambientColor = Color.Black.copy(alpha = 0.05f),
+                        spotColor = Color.Black.copy(alpha = 0.06f),
+                    )
+                } else Modifier,
+            ),
         shape = shape,
         color = containerColor,
-        tonalElevation = if (isDark) 2.dp else 1.dp,
-        shadowElevation = if (isDark) 0.dp else 2.dp,
-        border = BorderStroke(0.8.dp, borderColor),
+        tonalElevation = if (isDark) 2.dp else 0.dp,
+        shadowElevation = 0.dp,
+        border = BorderStroke(0.6.dp, borderColor),
     ) {
         Column(
             modifier = Modifier
@@ -201,12 +213,12 @@ fun NeonMoodBentoGrid(
     modifier: Modifier = Modifier,
 ) {
     val tiles = listOf(
-        NeonGenreTile("Trending Hits", "top trending songs 2026", Color(0xFFFF2D55), Color(0xFFFF6B35)),
-        NeonGenreTile("Malayalam", "latest malayalam hit songs", Color(0xFF00B4D8), Color(0xFF0077B6)),
-        NeonGenreTile("Bollywood & Hindi", "top hindi bollywood hits", Color(0xFF9B5DE5), Color(0xFFF15BB5)),
-        NeonGenreTile("Chill & Lo-Fi", "chill lofi beats study", Color(0xFF2EC4B6), Color(0xFF1B4332)),
-        NeonGenreTile("Workout Energy", "high energy workout music", Color(0xFFFF9F1C), Color(0xFFE71D36)),
-        NeonGenreTile("Late Night Drive", "late night drive synthwave vibes", Color(0xFF3A0CA3), Color(0xFF4361EE)),
+        NeonGenreTile("Trending Hits", "top trending songs 2026", Color(0xFF8E3B46), Color(0xFF5C262E)),
+        NeonGenreTile("Malayalam", "latest malayalam hit songs", Color(0xFF2D5F6E), Color(0xFF1E3F4A)),
+        NeonGenreTile("Bollywood & Hindi", "top hindi bollywood hits", Color(0xFF5B4A70), Color(0xFF3B2F4A)),
+        NeonGenreTile("Chill & Lo-Fi", "chill lofi beats study", Color(0xFF355E58), Color(0xFF223D39)),
+        NeonGenreTile("Workout Energy", "high energy workout music", Color(0xFF8C5A3C), Color(0xFF593824)),
+        NeonGenreTile("Late Night Drive", "late night drive synthwave vibes", Color(0xFF333C57), Color(0xFF1F2538)),
     )
 
     Column(
@@ -240,7 +252,7 @@ fun NeonMoodBentoGrid(
                                     end = Offset(420f, 240f),
                                 )
                             )
-                            .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(20.dp))
+                            .border(0.6.dp, Color.White.copy(alpha = 0.08f), NeonShapes.TileCard)
                             .clickable { onGenreClick(tile.query) }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         contentAlignment = Alignment.BottomStart,

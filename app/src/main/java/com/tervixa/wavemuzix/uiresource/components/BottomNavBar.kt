@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
-import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -58,6 +57,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.sign
+import androidx.compose.ui.draw.shadow
 
 private val CapsuleShape = RoundedCornerShape(percent = 50)
 private val TabWidth = 92.dp
@@ -144,7 +144,7 @@ fun BottomNavBar(
     val currentRoute = navBackStackEntry?.destination?.route ?: "home"
     val performance = LocalPerformanceConfig.current
     val backdrop = LocalBackdrop.current
-    val useLiquidGlass = isLiquidGlass && performance.isLiquidGlassEnabled && backdrop != null
+    val useLiquidGlass = isLiquidGlass && com.tervixa.wavemuzix.data.SettingsManager.reactiveTranslucentBottomBar && performance.isLiquidGlassEnabled && backdrop != null
 
     val navGraphicsLayer = rememberGraphicsLayer()
     val navLuminance = rememberGlassLuminance(navGraphicsLayer, enabled = useLiquidGlass)
@@ -287,6 +287,16 @@ fun BottomNavBar(
                         Box(
                             modifier = Modifier
                                 .size(SearchSize)
+                                .then(
+                                    if (!isDarkTheme) {
+                                        Modifier.shadow(
+                                            elevation = 10.dp,
+                                            shape = CircleShape,
+                                            ambientColor = Color.Black.copy(alpha = 0.08f),
+                                            spotColor = Color.Black.copy(alpha = 0.12f),
+                                        )
+                                    } else Modifier
+                                )
                                 .drawInteractiveGlass(
                                     isDark = isDarkTheme,
                                     backdrop = backdrop,
@@ -294,13 +304,13 @@ fun BottomNavBar(
                                     luminance = { navLuminance.value },
                                     shape = CircleShape,
                                     interaction = searchFabInteraction,
-                                    pressedScale = 1.14f,
-                                    blurScale = 1.20f,
-                                    minScrim = 0.12f,
-                                    maxScrim = 0.34f,
+                                    pressedScale = 1.08f,
+                                    blurScale = 1.15f,
+                                    minScrim = 0.10f,
+                                    maxScrim = 0.28f,
                                     accentColor = screenTint,
-                                    outlineAlpha = 0.38f,
-                                    borderWidth = 1.2.dp,
+                                    outlineAlpha = 0.14f,
+                                    borderWidth = 0.75.dp,
                                 )
                                 .clip(CircleShape)
                                 .clickable { safeNavigate("search") },
@@ -584,6 +594,16 @@ private fun LiquidGlassTabBar(
         Box(
             Modifier
                 .matchParentSize()
+                .then(
+                    if (!isDark) {
+                        Modifier.shadow(
+                            elevation = 10.dp,
+                            shape = CapsuleShape,
+                            ambientColor = Color.Black.copy(alpha = 0.08f),
+                            spotColor = Color.Black.copy(alpha = 0.12f),
+                        )
+                    } else Modifier
+                )
                 .drawInteractiveGlass(
                     isDark = isDark,
                     backdrop = backdrop,
@@ -591,11 +611,11 @@ private fun LiquidGlassTabBar(
                     luminance = { luminance.value },
                     shape = CapsuleShape,
                     interaction = barInteraction,
-                    pressedScale = 1.08f,
-                    blurScale = 1.20f,
+                    pressedScale = 1.04f,
+                    blurScale = 1.15f,
                     accentColor = screenTint,
-                    outlineAlpha = 0.38f,
-                    borderWidth = 1.2.dp,
+                    outlineAlpha = 0.14f,
+                    borderWidth = 0.75.dp,
                 ),
         )
 
@@ -656,15 +676,8 @@ private fun LiquidGlassTabBar(
                                 val progress = maxOf(dampedDrag.pressProgress, tapPulseProgress.value)
                                 if (progress > 0f) {
                                     drawRect(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(
-                                                Color.White.copy(alpha = 0.24f * progress),
-                                                Color.Transparent,
-                                            ),
-                                            center = Offset(size.width / 2f, size.height / 2f),
-                                            radius = size.maxDimension * 0.85f,
-                                        ),
-                                        blendMode = BlendMode.Plus,
+                                        color = if (isDark) Color.White.copy(alpha = 0.08f * progress) else Color.Black.copy(alpha = 0.05f * progress),
+                                        blendMode = BlendMode.SrcOver,
                                     )
                                 }
 
@@ -822,6 +835,7 @@ private fun FlatTabBar(
     val isDarkTheme = LocalIsDarkTheme.current
     val rimColor = if (isDarkTheme) Color.White else Color.Black
 
+    val flatBarShape = RoundedCornerShape(BarHeight / 2)
     Box(
         modifier = modifier
             .height(BarHeight)
@@ -830,18 +844,22 @@ private fun FlatTabBar(
                 scaleX = pressScale.value
                 scaleY = pressScale.value
             }
-            .clip(RoundedCornerShape(BarHeight / 2))
+            .then(
+                if (!isDarkTheme) {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = flatBarShape,
+                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                        spotColor = Color.Black.copy(alpha = 0.12f),
+                    )
+                } else Modifier
+            )
+            .clip(flatBarShape)
             .background(capsuleColor)
             .border(
-                width = 1.0.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        rimColor.copy(alpha = 0.16f),
-                        rimColor.copy(alpha = 0.05f),
-                        rimColor.copy(alpha = 0.12f),
-                    ),
-                ),
-                shape = RoundedCornerShape(BarHeight / 2),
+                width = 0.75.dp,
+                color = rimColor.copy(alpha = if (isDarkTheme) 0.11f else 0.08f),
+                shape = flatBarShape,
             ),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -969,20 +987,24 @@ private fun FlatSearchButton(
     Box(
         modifier = modifier
             .size(SearchSize)
+            .then(
+                if (!isDarkTheme) {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = CircleShape,
+                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                        spotColor = Color.Black.copy(alpha = 0.12f),
+                    )
+                } else Modifier
+            )
             .clip(CircleShape)
             .background(
                 if (selected) MaterialTheme.colorScheme.surfaceContainerHighest
                 else MaterialTheme.colorScheme.surfaceContainer,
             )
             .border(
-                width = 1.15.dp,
-                brush = Brush.linearGradient(
-                    colors = listOf(
-                        rimColor.copy(alpha = 0.34f),
-                        rimColor.copy(alpha = 0.08f),
-                        rimColor.copy(alpha = 0.22f),
-                    ),
-                ),
+                width = 0.75.dp,
+                color = rimColor.copy(alpha = if (isDarkTheme) 0.12f else 0.08f),
                 shape = CircleShape,
             )
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),

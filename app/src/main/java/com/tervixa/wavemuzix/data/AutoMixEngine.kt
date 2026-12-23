@@ -40,7 +40,7 @@ object AutoMixEngine {
         val tempoFadeMs = if (estimatedBpm != null && estimatedBpm in 60f..200f) {
             ((8.0 * 60_000.0) / estimatedBpm.toDouble()).roundToLong().coerceIn(4_000L, 12_000L)
         } else {
-            (baseCrossfadeSeconds.coerceIn(4, 12) * 1000L)
+            (baseCrossfadeSeconds.coerceIn(1, 12) * 1000L)
         }
 
         // Loudness-aware outro estimation: louder/compressed tracks tend to have tighter outros,

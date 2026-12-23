@@ -5,6 +5,7 @@ import com.tervixa.wavemuzix.data.RetrofitClient
 import com.tervixa.wavemuzix.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
@@ -29,8 +30,11 @@ class PlaylistImportRepository(
         onProgress: (matched: Int, total: Int) -> Unit = { _, _ -> },
     ): ImportedPlaylistResult? = withContext(Dispatchers.IO) {
         val url = rawUrl.trim()
-        val isSpotify = url.contains("spotify.com/", ignoreCase = true)
-        val isApple = url.contains("music.apple.com/", ignoreCase = true)
+        val parsed = url.toHttpUrlOrNull()
+        if (parsed == null || !parsed.isHttps) return@withContext null
+        val host = parsed.host.lowercase()
+        val isSpotify = host == "open.spotify.com" || host == "spotify.com" || host.endsWith(".spotify.com")
+        val isApple = host == "music.apple.com" || host.endsWith(".apple.com")
         if (!isSpotify && !isApple) return@withContext null
 
         val (playlistTitle, trackQueries) = when {
@@ -131,7 +135,7 @@ class PlaylistImportRepository(
                 .url(url)
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
                 .build()
-            RetrofitClient.getOkHttpClient().newCall(req).execute().use { resp ->
+            com.tervixa.wavemuzix.data.NetworkClientProvider.getClient(connectTimeoutSec = 15L, readTimeoutSec = 20L).newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) resp.body?.string() else null
             }
         }.getOrNull()

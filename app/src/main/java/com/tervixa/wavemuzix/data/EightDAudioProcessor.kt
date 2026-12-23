@@ -1,7 +1,6 @@
 package com.tervixa.wavemuzix.data
 
 import androidx.media3.common.C
-import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
@@ -27,6 +26,7 @@ class EightDAudioProcessor : BaseAudioProcessor() {
     @Volatile
     var clockwise: Boolean = true
 
+    @Volatile
     private var phaseRadians: Double = 0.0
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
@@ -64,8 +64,8 @@ class EightDAudioProcessor : BaseAudioProcessor() {
 
             // Cross-blend mono center + stereo width so vocals stay centered while orbiting
             val mono = (leftSample + rightSample) * 0.5
-            val outLeft = (leftSample * 0.45 + mono * 0.55) * leftGain * 1.25
-            val outRight = (rightSample * 0.45 + mono * 0.55) * rightGain * 1.25
+            val outLeft = (leftSample * 0.45 + mono * 0.55) * leftGain * 1.02
+            val outRight = (rightSample * 0.45 + mono * 0.55) * rightGain * 1.02
 
             outputBuffer.putShort(outLeft.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
             outputBuffer.putShort(outRight.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())

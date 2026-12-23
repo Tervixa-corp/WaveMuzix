@@ -44,7 +44,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -101,6 +100,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.tervixa.wavemuzix.ui.theme.LocalIsDarkTheme
 
 /**
  * WaveMuzix LibraryScreen:
@@ -966,7 +966,7 @@ private fun LibraryCategoryDetailScreen(
                         onClick = {
                             MusicPlayer.shuffleEnabled = false
                             if (category == "Downloaded") {
-                                val firstDown = downloadedSongs.first()
+                                val firstDown = downloadedSongs.firstOrNull() ?: return@Button
                                 MusicPlayer.playOffline(
                                     context = context,
                                     filePath = firstDown.filePath,
@@ -986,7 +986,7 @@ private fun LibraryCategoryDetailScreen(
                             }
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = CircleShape
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
@@ -1006,7 +1006,7 @@ private fun LibraryCategoryDetailScreen(
                             )
                         },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(16.dp)
+                        shape = CircleShape
                     ) {
                         Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
@@ -1029,7 +1029,7 @@ private fun LibraryCategoryDetailScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(16.dp),
+                shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
@@ -1448,7 +1448,7 @@ private fun WaveFavoriteCard(
             .clickable(onClick = onClick),
         shape = shape,
         color = Color.Transparent,
-        border = BorderStroke(1.dp, primary.copy(alpha = 0.24f))
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
     ) {
         Box(
             modifier = Modifier
@@ -1456,8 +1456,8 @@ private fun WaveFavoriteCard(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            primaryContainer.copy(alpha = 0.90f),
-                            surfaceHigh.copy(alpha = 0.95f)
+                            primaryContainer.copy(alpha = 0.65f),
+                            surfaceHigh
                         ),
                         start = Offset.Zero,
                         end = Offset(1000f, 500f)
@@ -1466,11 +1466,11 @@ private fun WaveFavoriteCard(
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(primary.copy(alpha = 0.34f), Color.Transparent),
+                            colors = listOf(primary.copy(alpha = 0.12f), Color.Transparent),
                             center = Offset(size.width * 0.85f, size.height * 0.2f),
-                            radius = size.width * 0.55f
+                            radius = size.width * 0.50f
                         ),
-                        radius = size.width * 0.55f,
+                        radius = size.width * 0.50f,
                         center = Offset(size.width * 0.85f, size.height * 0.2f)
                     )
                 }
@@ -1668,11 +1668,17 @@ private fun SleeveFan(
                         rotationZ = rotation
                         transformOrigin = TransformOrigin(0.5f, 0.9f)
                     }
-                    .shadow(elevation = 6.dp, shape = shape, clip = false)
+                    .shadow(
+                        elevation = if (LocalIsDarkTheme.current) 0.dp else 6.dp,
+                        shape = shape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.06f),
+                        spotColor = Color.Black.copy(alpha = 0.10f),
+                    )
                     .clip(shape)
                     .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.18f),
+                        width = 0.75.dp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalIsDarkTheme.current) 0.14f else 0.08f),
                         shape = shape
                     )
             ) {
@@ -1838,7 +1844,7 @@ fun DownloadActionDialog(
                             overflow = TextOverflow.Clip,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                 .focusable()
                         )
                         Text(
@@ -1849,7 +1855,7 @@ fun DownloadActionDialog(
                             overflow = TextOverflow.Clip,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200)
+                                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
                                 .focusable()
                         )
                     }
@@ -2019,11 +2025,11 @@ fun LibraryListItem(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200
-                    )
+                    ) else Modifier)
                     .focusable()
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -2035,11 +2041,11 @@ fun LibraryListItem(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200
-                    )
+                    ) else Modifier)
                     .focusable()
             )
         }

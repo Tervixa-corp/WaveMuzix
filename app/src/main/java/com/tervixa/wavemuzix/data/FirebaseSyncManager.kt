@@ -2,7 +2,6 @@ package com.tervixa.wavemuzix.data
 
 import android.content.Context
 import android.util.Log
-import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.tervixa.wavemuzix.data.database.AppDatabase
@@ -28,6 +27,7 @@ object FirebaseSyncManager {
 
     @Volatile
     private var hasSyncedThisSession = false
+    @Volatile
     private var lastSyncedUserId: String? = null
 
     fun needsSync(userId: String?): Boolean {
@@ -219,10 +219,14 @@ object FirebaseSyncManager {
             }.await()
 
             val minutesPlayed = (durationMs.coerceAtLeast(180_000L) / 60000.0)
-            userRef.update(
-                "mostPlayedSummary.$videoId", com.google.firebase.firestore.FieldValue.increment(1),
-                "totalSongsPlayed", com.google.firebase.firestore.FieldValue.increment(1),
-                "totalMinutesPlayed", com.google.firebase.firestore.FieldValue.increment(minutesPlayed)
+            val safeKey = videoId.replace(".", "_")
+            userRef.set(
+                mapOf(
+                    "mostPlayedSummary" to mapOf(safeKey to com.google.firebase.firestore.FieldValue.increment(1)),
+                    "totalSongsPlayed" to com.google.firebase.firestore.FieldValue.increment(1),
+                    "totalMinutesPlayed" to com.google.firebase.firestore.FieldValue.increment(minutesPlayed)
+                ),
+                com.google.firebase.firestore.SetOptions.merge()
             ).await()
 
             Log.d(TAG, "Play count and minutes ($minutesPlayed) incremented in Firestore")
@@ -257,7 +261,7 @@ object FirebaseSyncManager {
                     val userDataRef = db.collection(USERS_COLLECTION).document(userId)
                     val userDataMap = mutableMapOf<String, Any?>(
                         "email" to user.email,
-                        "displayName" to (user.displayName ?: settings.phoneNumber),
+                        "displayName" to (user.displayName ?: ""),
                         "phoneNumber" to settings.phoneNumber.ifEmpty { user.phoneNumber ?: "" },
                         "userLocation" to settings.userLocation,
                         "preferredAudioLanguage" to settings.preferredAudioLanguage,
@@ -325,7 +329,7 @@ object FirebaseSyncManager {
                     )
 
                     userDataRef.set(userDataMap, com.google.firebase.firestore.SetOptions.merge()).await()
-                    AppLogger.debug("User data & analytics synced to cloud: ${user.email}")
+                    AppLogger.debug("User data & analytics synced to cloud")
 
                     // 2. Sync Favorites (Liked Songs)
                     val favoritesRef = userDataRef.collection(FAVORITES_COLLECTION)
@@ -493,6 +497,8 @@ object FirebaseSyncManager {
                     userData.hasSeenLibraryTutorial?.let { settings.hasSeenLibraryTutorial = it }
                     userData.hasSeenSettingsTutorial?.let { settings.hasSeenSettingsTutorial = it }
 
+                    settings.hydrateReactiveState()
+                    NetworkClientProvider.invalidate()
                     markSynced(userId)
                 }
 

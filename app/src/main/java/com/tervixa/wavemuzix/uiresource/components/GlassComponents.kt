@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -204,9 +205,7 @@ fun rememberIsLiquidGlassEnabled(requested: Boolean = true): Boolean {
     if (!requested) return false
     val performance = LocalPerformanceConfig.current
     if (!performance.isLiquidGlassEnabled) return false
-    val context = LocalContext.current
-    val settingsManager = remember(context) { SettingsManager(context) }
-    return settingsManager.isLiquidGlass
+    return SettingsManager.reactiveIsLiquidGlass
 }
 
 fun smoothScrimBrush(
@@ -568,7 +567,7 @@ fun Modifier.liquidGlass(
 fun Modifier.glassContainer(
     shape: Shape,
     isLiquidGlass: Boolean = true,
-    borderWidth: Dp = 1.15.dp,
+    borderWidth: Dp = 0.75.dp,
     backgroundColor: Color = Color.Transparent,
     baseAlpha: Float = 0.72f,
     blurScale: Float = 1.35f,
@@ -582,14 +581,26 @@ fun Modifier.glassContainer(
     val backdrop = LocalBackdrop.current
 
     if (!enabled) {
+        val fallbackBg = if (isDarkTheme) QueueSolidGrey else Color.White
+        val fallbackBorder = if (isDarkTheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
         return this
+            .then(
+                if (!isDarkTheme) {
+                    Modifier.shadow(
+                        elevation = 6.dp,
+                        shape = shape,
+                        ambientColor = Color.Black.copy(alpha = 0.05f),
+                        spotColor = Color.Black.copy(alpha = 0.06f),
+                    )
+                } else Modifier,
+            )
             .clip(shape)
-            .background(QueueSolidGrey, shape)
+            .background(fallbackBg, shape)
             .then(
                 if (showBorder) {
                     Modifier.border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = 0.12f),
+                        width = 0.75.dp,
+                        color = fallbackBorder,
                         shape = shape,
                     )
                 } else Modifier,
@@ -624,7 +635,7 @@ fun Modifier.glassContainer(
             minScrim = minScrimVal,
             maxScrim = maxScrimVal,
             accentColor = effectiveAccent,
-            outlineAlpha = if (deepFrostedSheet) 0.34f else 0.36f,
+            outlineAlpha = if (deepFrostedSheet) 0.12f else 0.14f,
             showBorder = showBorder,
             borderWidth = borderWidth,
         )
@@ -744,8 +755,8 @@ fun LiquidGlassContainer(
             luminance = { luminance },
             shape = shape,
             interaction = if (interactive) interaction else null,
-            outlineAlpha = 0.38f,
-            borderWidth = 1.15.dp,
+            outlineAlpha = 0.14f,
+            borderWidth = 0.75.dp,
         )
     } else {
         modifier.glassContainer(

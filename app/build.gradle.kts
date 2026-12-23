@@ -59,7 +59,7 @@ android {
     fun secretProp(key: String, defaultValue: String = ""): String {
         val fromEnv = System.getenv(key)
         val fromLocal = localProps.getProperty(key)
-        return (fromEnv ?: fromLocal ?: defaultValue).replace("\"", "\\\"")
+        return (fromEnv ?: fromLocal ?: defaultValue).replace("\\", "\\\\").replace("\"", "\\\"")
     }
 
     fun plainProp(key: String): String =
@@ -69,8 +69,8 @@ android {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 37
-        versionCode = 18
-        versionName = "1.4.3"
+        versionCode = 24
+        versionName = "1.7.0"
 
         // All secrets and external service endpoints are injected via local.properties or CI env vars.
         // Never commit real credentials to version control. See local.properties.example.
@@ -130,7 +130,6 @@ android {
             initWith(getByName("release"))
             matchingFallbacks.add("release")
             signingConfig = signingConfigs.getByName("debug")
-            proguardFiles("benchmark-rules.pro")
         }
     }
 

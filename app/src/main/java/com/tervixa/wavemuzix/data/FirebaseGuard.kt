@@ -12,7 +12,8 @@ import com.google.firebase.ktx.Firebase
 object FirebaseGuard {
     fun isReady(): Boolean {
         return try {
-            FirebaseApp.getInstance() != null
+            FirebaseApp.getInstance()
+            true
         } catch (_: Throwable) {
             false
         }

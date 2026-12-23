@@ -34,7 +34,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -444,11 +443,11 @@ fun PlaylistScreen(
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 12.dp)
-                            .basicMarquee(
+                            .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                                 iterations = Int.MAX_VALUE,
                                 animationMode = MarqueeAnimationMode.Immediately,
                                 initialDelayMillis = 1200,
-                            )
+                            ) else Modifier)
                             .focusable()
                     )
 
@@ -825,11 +824,11 @@ fun PlaylistSongItem(
                 overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .basicMarquee(
+                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200,
-                    )
+                    ) else Modifier)
                     .focusable()
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -852,11 +851,11 @@ fun PlaylistSongItem(
                     overflow = TextOverflow.Clip,
                     modifier = Modifier
                         .weight(1f)
-                        .basicMarquee(
+                        .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
                             iterations = Int.MAX_VALUE,
                             animationMode = MarqueeAnimationMode.Immediately,
                             initialDelayMillis = 1200,
-                        )
+                        ) else Modifier)
                         .focusable()
                 )
             }

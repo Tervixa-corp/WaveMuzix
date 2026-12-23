@@ -5,7 +5,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,15 +74,16 @@ fun SettingGroup(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 15.sp,
+                letterSpacing = 0.1.sp,
             ),
-            color = accentColor,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 top = 6.dp,
-                bottom = 8.dp,
-                start = 0.dp,
+                bottom = 10.dp,
+                start = 4.dp,
                 end = 4.dp,
             ),
         )
@@ -454,6 +454,17 @@ fun SettingsScreen(
     var isAutoMixEnabled by remember { mutableStateOf(settingsManager.isAutoMixEnabled) }
     var showAppIconDialog by remember { mutableStateOf(false) }
     var scrollLongText by remember { mutableStateOf(settingsManager.scrollLongText) }
+    var useSystemFont by remember { mutableStateOf(settingsManager.useSystemFont) }
+    var textSizeMode by remember { mutableStateOf(settingsManager.textSizeMode) }
+    var secureDnsMode by remember { mutableStateOf(settingsManager.secureDnsMode) }
+    var isDownloadedOnlyMode by remember { mutableStateOf(settingsManager.isDownloadedOnlyMode) }
+    var isPauseWhenMuted by remember { mutableStateOf(settingsManager.isPauseWhenMuted) }
+    var isResumeLongTracks by remember { mutableStateOf(settingsManager.isResumeLongTracks) }
+    var blockedCount by remember { mutableIntStateOf(settingsManager.blockedSongIds.size + settingsManager.blockedArtists.size) }
+    var customDnsUrl by remember { mutableStateOf(settingsManager.customDnsUrl) }
+    var showCustomDnsDialog by remember { mutableStateOf(false) }
+    var aiApiKeyMasked by remember { mutableStateOf(settingsManager.aiApiKey.isNotBlank()) }
+    var showAiKeyDialog by remember { mutableStateOf(false) }
     var animatedLyricsBg by remember { mutableStateOf(settingsManager.animatedLyricsBackground) }
     var bassReactiveLyricsBg by remember { mutableStateOf(settingsManager.bassReactiveLyricsBackground) }
     var is8dAudioEnabled by remember { mutableStateOf(settingsManager.is8dAudioEnabled) }
@@ -473,7 +484,6 @@ fun SettingsScreen(
     var showThreadsDialog by remember { mutableStateOf(false) }
     var showSmartDownloadsDialog by remember { mutableStateOf(false) }
     var showEqualizerTypeDialog by remember { mutableStateOf(false) }
-    var showCrossfadeDurationDialog by remember { mutableStateOf(false) }
     var showBufferDialog by remember { mutableStateOf(false) }
     var showVideoQualityDialog by remember { mutableStateOf(false) }
     var showLyricsProviderDialog by remember { mutableStateOf(false) }
@@ -509,10 +519,6 @@ fun SettingsScreen(
                 .hazeSource(state = hazeState)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            AmbientThemeGlow(
-                tint = accentColor,
-                scrollState = lazyListState,
-            )
 
             LazyColumn(
                 state = lazyListState,
@@ -542,7 +548,7 @@ fun SettingsScreen(
                                 }
                             }
                         },
-                        shape = RoundedCornerShape(20.dp),
+                        shape = CircleShape,
                     )
                 }
 
@@ -689,6 +695,28 @@ fun SettingsScreen(
                             },
                         )
                         WaveSettingItem(
+                            title = "Use System Font",
+                            subtitle = "Display text in your device font instead of the bundled font",
+                            smallSubtitle = true,
+                            switch = useSystemFont to {
+                                useSystemFont = it
+                                settingsManager.useSystemFont = it
+                                syncSettings()
+                            },
+                        )
+                        WaveSettingItem(
+                            title = "Text Size",
+                            subtitle = "$textSizeMode • Tap to switch between Small, Default, and Large",
+                            smallSubtitle = true,
+                            onClick = {
+                                val modes = listOf("Small", "Default", "Large")
+                                val next = modes[(modes.indexOf(textSizeMode) + 1) % modes.size]
+                                textSizeMode = next
+                                settingsManager.textSizeMode = next
+                                syncSettings()
+                            },
+                        )
+                        WaveSettingItem(
                             title = "Animated Lyrics Background",
                             subtitle = "Slowly drifting artwork mesh behind full-screen lyrics",
                             smallSubtitle = true,
@@ -728,6 +756,48 @@ fun SettingsScreen(
                                     isAutoMixEnabled = it
                                     settingsManager.isAutoMixEnabled = it
                                     syncSettings()
+                                },
+                            )
+                            WaveSettingItem(
+                                title = "Pause When Muted",
+                                subtitle = "Automatically pause playback when device media volume reaches zero",
+                                smallSubtitle = true,
+                                switch = isPauseWhenMuted to {
+                                    isPauseWhenMuted = it
+                                    settingsManager.isPauseWhenMuted = it
+                                    syncSettings()
+                                },
+                            )
+                            WaveSettingItem(
+                                title = "Resume Long Tracks (10+ min)",
+                                subtitle = "Remember and resume playback position for podcasts and long mixes",
+                                smallSubtitle = true,
+                                switch = isResumeLongTracks to {
+                                    isResumeLongTracks = it
+                                    settingsManager.isResumeLongTracks = it
+                                    syncSettings()
+                                },
+                            )
+                            WaveSettingItem(
+                                title = "Downloaded Music Only",
+                                subtitle = "Play only offline saved tracks and pause online queue expansion",
+                                smallSubtitle = true,
+                                switch = isDownloadedOnlyMode to {
+                                    isDownloadedOnlyMode = it
+                                    settingsManager.isDownloadedOnlyMode = it
+                                    syncSettings()
+                                },
+                            )
+                            WaveSettingItem(
+                                title = "Blocked Songs & Artists",
+                                subtitle = if (blockedCount > 0) "$blockedCount blocked items • Tap to clear all" else "No blocked songs or artists",
+                                smallSubtitle = true,
+                                onClick = {
+                                    if (blockedCount > 0) {
+                                        settingsManager.clearBlockedItems()
+                                        blockedCount = 0
+                                        Toast.makeText(context, "Cleared blocked songs & artists", Toast.LENGTH_SHORT).show()
+                                    }
                                 },
                             )
                             WaveSettingItem(
@@ -786,6 +856,12 @@ fun SettingsScreen(
                                 subtitle = aiModelId,
                                 smallSubtitle = true,
                                 onClick = { showAiModelDialog = true },
+                            )
+                            WaveSettingItem(
+                                title = "AI API Key",
+                                subtitle = if (aiApiKeyMasked) "Saved securely in Android Keystore • Tap to update or clear" else "Not configured • Tap to enter provider API key",
+                                smallSubtitle = true,
+                                onClick = { showAiKeyDialog = true },
                             )
                         }
                     }
@@ -897,6 +973,7 @@ fun SettingsScreen(
                                 preferredAudioLanguage = nextLang
                                 settingsManager.preferredAudioLanguage = nextLang
                                 syncSettings()
+                                onUpdateTrigger()
                             },
                         )
                         WaveSettingItem(
@@ -975,6 +1052,26 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
+                        WaveSettingItem(
+                            title = "Secure DNS (DNS-over-HTTPS)",
+                            subtitle = "$secureDnsMode • Tap to cycle Cloudflare, Google, Quad9, AdGuard, Custom, or Off",
+                            smallSubtitle = true,
+                            onClick = {
+                                val providers = listOf("Off", "Cloudflare", "Google", "Quad9", "AdGuard", "Custom")
+                                val next = providers[(providers.indexOf(secureDnsMode) + 1) % providers.size]
+                                secureDnsMode = next
+                                settingsManager.secureDnsMode = next
+                                syncSettings()
+                            },
+                        )
+                        AnimatedVisibility(visible = secureDnsMode == "Custom") {
+                            WaveSettingItem(
+                                title = "Custom DoH Resolver URL",
+                                subtitle = customDnsUrl.ifBlank { "Tap to set an https:// DNS-over-HTTPS endpoint" },
+                                smallSubtitle = true,
+                                onClick = { showCustomDnsDialog = true },
+                            )
+                        }
                         WaveSettingItem(
                             title = "Proxy",
                             subtitle = if (usingProxy) "$proxyType · $proxyHost:$proxyPort" else "Route streaming and metadata traffic through a custom HTTP or SOCKS proxy",
@@ -1134,6 +1231,30 @@ fun SettingsScreen(
                         )
                         AnimatedVisibility(visible = isCrossfadeEnabled) {
                             Column {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                                ) {
+                                    Text(
+                                        text = "Crossfade Duration: ${crossfadeDurationSeconds}s",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Slider(
+                                        value = crossfadeDurationSeconds.toFloat(),
+                                        onValueChange = { raw ->
+                                            crossfadeDurationSeconds = raw.toInt().coerceIn(1, 12)
+                                        },
+                                        onValueChangeFinished = {
+                                            settingsManager.crossfadeDurationSeconds = crossfadeDurationSeconds
+                                            MusicPlayer.updateCrossfadeState(context)
+                                            syncSettings()
+                                        },
+                                        valueRange = 1f..12f,
+                                        steps = 10,
+                                    )
+                                }
                                 WaveSettingItem(
                                     title = "Crossfade DJ Mode",
                                     subtitle = "Seamless club-style blend without volume fade dips, using midpoint EQ bass handoff",
@@ -1152,6 +1273,7 @@ fun SettingsScreen(
                                     switch = crossfadeSkipAlbum to {
                                         crossfadeSkipAlbum = it
                                         settingsManager.crossfadeSkipAlbum = it
+                                        MusicPlayer.updateCrossfadeState(context)
                                         syncSettings()
                                     },
                                 )
@@ -1248,18 +1370,32 @@ fun SettingsScreen(
                                 if (it) {
                                     isPlayVideoIfAvailable = false
                                     settingsManager.isPlayVideoIfAvailable = false
+                                    MusicPlayer.setVideoPlaybackEnabled(context, false)
                                 }
                                 syncSettings()
                                 onUpdateTrigger()
                             },
                         )
                         AnimatedVisibility(visible = !isDataSaverEnabled) {
-                            WaveSettingItem(
-                                title = "Preferred Video Quality",
-                                subtitle = preferredVideoQuality,
-                                smallSubtitle = true,
-                                onClick = { showVideoQualityDialog = true },
-                            )
+                            Column {
+                                WaveSettingItem(
+                                    title = "Play Music Video When Available",
+                                    subtitle = "Automatically stream video tracks when available (also enables SponsorBlock)",
+                                    smallSubtitle = true,
+                                    switch = isPlayVideoIfAvailable to {
+                                        isPlayVideoIfAvailable = it
+                                        settingsManager.isPlayVideoIfAvailable = it
+                                        MusicPlayer.setVideoPlaybackEnabled(context, it)
+                                        syncSettings()
+                                    },
+                                )
+                                WaveSettingItem(
+                                    title = "Preferred Video Quality",
+                                    subtitle = preferredVideoQuality,
+                                    smallSubtitle = true,
+                                    onClick = { showVideoQualityDialog = true },
+                                )
+                            }
                         }
                         WaveSettingItem(
                             title = "Radio Audio Only",
@@ -1364,6 +1500,15 @@ fun SettingsScreen(
                             onClick = { showCacheLimitDialog = true },
                         )
                         WaveSettingItem(
+                            title = "Clear Search History",
+                            subtitle = "Remove all locally saved search queries",
+                            smallSubtitle = true,
+                            onClick = {
+                                settingsManager.clearSearchHistory()
+                                Toast.makeText(context, "Search history cleared", Toast.LENGTH_SHORT).show()
+                            },
+                        )
+                        WaveSettingItem(
                             title = "Auto Cloud & Local Backup",
                             subtitle = "Automatically back up all settings, analytics, listening history, liked songs, most played, followed artists, and playlists to Firebase Cloud",
                             smallSubtitle = true,
@@ -1457,6 +1602,16 @@ fun SettingsScreen(
                                 autoCheckUpdate = it
                                 settingsManager.autoCheckUpdate = it
                                 syncSettings()
+                            },
+                        )
+                        WaveSettingItem(
+                            title = "Check for Updates Now",
+                            subtitle = "Check for the latest WaveMuzix release",
+                            smallSubtitle = true,
+                            onClick = {
+                                Toast.makeText(context, "Checking for updates...", Toast.LENGTH_SHORT).show()
+                                settingsManager.lastIgnoredVersion = 0
+                                onUpdateTrigger()
                             },
                         )
                         WaveSettingItem(
@@ -1628,6 +1783,7 @@ fun SettingsScreen(
             onSelect = {
                 themeMode = it
                 settingsManager.themeMode = it
+                com.tervixa.wavemuzix.utils.IconManager.updateIcon(context, it)
                 syncSettings()
                 showThemeDialog = false
                 onUpdateTrigger()
@@ -1635,10 +1791,73 @@ fun SettingsScreen(
         )
     }
 
+    if (showCustomDnsDialog) {
+        var dnsDraft by remember(customDnsUrl) { mutableStateOf(customDnsUrl) }
+        AlertDialog(
+            onDismissRequest = { showCustomDnsDialog = false },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Custom DoH Resolver URL") },
+            text = {
+                OutlinedTextField(
+                    value = dnsDraft,
+                    onValueChange = { dnsDraft = it },
+                    placeholder = { Text("https://dns.example.com/dns-query") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val trimmed = dnsDraft.trim()
+                    if (trimmed.isEmpty() || trimmed.startsWith("https://")) {
+                        customDnsUrl = trimmed
+                        settingsManager.customDnsUrl = trimmed
+                        syncSettings()
+                        showCustomDnsDialog = false
+                    } else {
+                        Toast.makeText(context, "URL must start with https://", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCustomDnsDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (showAiKeyDialog) {
+        var keyDraft by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showAiKeyDialog = false },
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("AI Provider API Key") },
+            text = {
+                OutlinedTextField(
+                    value = keyDraft,
+                    onValueChange = { keyDraft = it },
+                    placeholder = { Text("Paste API key (stored encrypted)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    settingsManager.aiApiKey = keyDraft.trim()
+                    aiApiKeyMasked = settingsManager.aiApiKey.isNotBlank()
+                    showAiKeyDialog = false
+                    Toast.makeText(context, if (aiApiKeyMasked) "API key saved securely" else "API key cleared", Toast.LENGTH_SHORT).show()
+                }) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAiKeyDialog = false }) { Text("Cancel") }
+            },
+        )
+    }
+
     if (showThemeColorSourceDialog) {
         SingleChoiceSettingDialog(
             title = "Theme Colour Source",
-            options = listOf("Default", "Dynamic Wallpaper", "Custom"),
+            options = listOf("Default", "Dynamic Wallpaper", "Album Art", "Custom"),
             current = themeColorSource,
             isLiquidGlass = isLiquidGlass,
             onDismiss = { showThemeColorSourceDialog = false },
@@ -1889,6 +2108,7 @@ fun SettingsScreen(
                 }
                 limitPlayerCacheMb = mb
                 settingsManager.limitPlayerCacheMb = mb
+                MusicPlayer.trimInstantResumeCache(context)
                 syncSettings()
                 showCacheLimitDialog = false
             },

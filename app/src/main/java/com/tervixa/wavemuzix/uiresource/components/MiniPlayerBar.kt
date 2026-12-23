@@ -46,6 +46,7 @@ import com.tervixa.wavemuzix.data.SettingsManager
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.ui.draw.shadow
 
 /**
  * 3D Glass MiniPlayerBar:
@@ -101,9 +102,9 @@ fun MiniPlayerBar(
         }
     }
 
-    val miniPlayerShape = RoundedCornerShape(18.dp)
+    val miniPlayerShape = RoundedCornerShape(percent = 50)
     val graphicsLayer = rememberGraphicsLayer()
-    val translucentEnabled = remember(context) { SettingsManager(context).translucentBottomBar }
+    val translucentEnabled = SettingsManager.reactiveTranslucentBottomBar
     val useGlassSurface = isLiquidGlass && translucentEnabled && performance.isLiquidGlassEnabled
     val luminance by rememberGlassLuminance(graphicsLayer, enabled = useGlassSurface)
     val isDarkTheme = LocalIsDarkTheme.current
@@ -141,6 +142,16 @@ fun MiniPlayerBar(
             }
             .hoverable(interactionSource)
             .then(
+                if (!isDarkTheme) {
+                    Modifier.shadow(
+                        elevation = 10.dp,
+                        shape = miniPlayerShape,
+                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                        spotColor = Color.Black.copy(alpha = 0.12f),
+                    )
+                } else Modifier
+            )
+            .then(
                 if (!isFlat && backdrop != null) {
                     Modifier.drawInteractiveGlass(
                         isDark = isDarkTheme,
@@ -149,35 +160,27 @@ fun MiniPlayerBar(
                         luminance = { luminance },
                         shape = miniPlayerShape,
                         interaction = glassInteraction,
-                        pressedScale = 1.05f,
+                        pressedScale = 1.03f,
                         blurScale = 1.10f,
-                        minScrim = 0.12f,
-                        maxScrim = 0.34f,
+                        minScrim = 0.10f,
+                        maxScrim = 0.28f,
                         accentColor = screenTint,
-                        outlineAlpha = 0.22f,
+                        outlineAlpha = 0.14f,
                         showBorder = true,
-                        borderWidth = 1.2.dp,
+                        borderWidth = 0.75.dp,
                     )
                 } else {
                     Modifier
                         .clip(miniPlayerShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainer, miniPlayerShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, miniPlayerShape)
                         .then(
                             if (screenTint != Color.Transparent) {
                                 Modifier.background(screenTint, miniPlayerShape)
                             } else Modifier
                         )
                         .border(
-                            width = 1.0.dp,
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    rimColor.copy(alpha = 0.16f),
-                                    rimColor.copy(alpha = 0.05f),
-                                    rimColor.copy(alpha = 0.12f),
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(800f, 180f),
-                            ),
+                            width = 0.75.dp,
+                            color = rimColor.copy(alpha = if (isDarkTheme) 0.11f else 0.08f),
                             shape = miniPlayerShape,
                         )
                 },
@@ -190,8 +193,9 @@ fun MiniPlayerBar(
                 },
             )
             .pointerInput(Unit) {
+                var hasExpanded = false
                 detectVerticalDragGestures(
-                    onDragStart = {},
+                    onDragStart = { hasExpanded = false },
                     onVerticalDrag = { change, dragAmount ->
                         if (isDismissing) return@detectVerticalDragGestures
                         val nextY = offsetY.value + dragAmount * 1.8f
@@ -200,7 +204,8 @@ fun MiniPlayerBar(
                             coroutineScope.launch {
                                 offsetY.snapTo(nextY)
                             }
-                        } else if (nextY < -45f) {
+                        } else if (nextY < -45f && !hasExpanded) {
+                            hasExpanded = true
                             change.consume()
                             onClick()
                         }
@@ -285,13 +290,6 @@ fun MiniPlayerBar(
                                 },
                                 onDragCancel = {
                                     coroutineScope.launch {
-                                        if (offsetX.value > 200f) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            MusicPlayer.playPreviousInQueue(context)
-                                        } else if (offsetX.value < -120f) {
-                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            MusicPlayer.playNextInQueue(context)
-                                        }
                                         offsetX.animateTo(0f, spring(dampingRatio = 0.6f, stiffness = 350f))
                                     }
                                 },
@@ -392,13 +390,19 @@ fun MiniPlayerBar(
                                 ),
                                 color = dynamicContentColor,
                                 maxLines = 1,
-                                overflow = TextOverflow.Clip,
+                                overflow = if (SettingsManager.reactiveScrollLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
-                                        animationMode = MarqueeAnimationMode.Immediately,
-                                        initialDelayMillis = 1200,
+                                    .then(
+                                        if (SettingsManager.reactiveScrollLongText) {
+                                            Modifier.basicMarquee(
+                                                iterations = Int.MAX_VALUE,
+                                                animationMode = MarqueeAnimationMode.Immediately,
+                                                initialDelayMillis = 1200,
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
                                     )
                                     .focusable(),
                             )
@@ -414,13 +418,19 @@ fun MiniPlayerBar(
                                     dynamicContentColor.copy(alpha = 0.78f)
                                 },
                                 maxLines = 1,
-                                overflow = TextOverflow.Clip,
+                                overflow = if (SettingsManager.reactiveScrollLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .basicMarquee(
-                                        iterations = Int.MAX_VALUE,
-                                        animationMode = MarqueeAnimationMode.Immediately,
-                                        initialDelayMillis = 1200,
+                                    .then(
+                                        if (SettingsManager.reactiveScrollLongText) {
+                                            Modifier.basicMarquee(
+                                                iterations = Int.MAX_VALUE,
+                                                animationMode = MarqueeAnimationMode.Immediately,
+                                                initialDelayMillis = 1200,
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
                                     )
                                     .focusable(),
                             )
@@ -437,7 +447,7 @@ fun MiniPlayerBar(
                 onToggle = { MusicPlayer.toggleFavorite(context, currentSong) },
                 iconSize = 22.dp,
                 buttonSize = 40.dp,
-                activeColor = Color(0xFFFF2D55),
+                activeColor = MaterialTheme.colorScheme.primary,
                 inactiveColor = dynamicContentColor,
             )
 
