@@ -201,7 +201,7 @@ fun Modifier.waveCardEntrance(index: Int): Modifier = composed {
     LaunchedEffect(Unit) { shown = true }
     val delayMs = (index.coerceAtMost(8)) * 24
     val alpha by animateFloatAsState(
-        targetValue = if (shown) 1f else 0f,
+        targetValue = if (shown) 1f else 0.92f,
         animationSpec = tween(durationMillis = WaveHomeMotion.CARD_ENTRANCE_MS, delayMillis = delayMs),
         label = "waveCardAlpha",
     )

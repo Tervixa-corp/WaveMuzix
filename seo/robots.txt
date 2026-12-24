@@ -3,4 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /tmp/
 
-Sitemap: https://wavemuzix.tervixa.in/sitemap.xml
+Sitemap: https://wavemuzix.example/sitemap.xml

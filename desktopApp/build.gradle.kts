@@ -75,7 +75,7 @@ compose.desktop {
 
             linux {
                 packageName = "wavemuzix"
-                debMaintainer = "WaveMuzix Team <support@wavemuzix.tervixa.in>"
+                debMaintainer = "WaveMuzix Team <support@wavemuzix.example>"
                 menuGroup = "AudioVideo;Audio;Player;"
                 appCategory = "AudioVideo"
             }

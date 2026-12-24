@@ -78,11 +78,11 @@ object WavePiiScrubber {
         "email", "password", "passwd", "secret", "roomsecret", "nonce",
         "certfp256", "apikey", "api_key"
     )
-    private val emailRegex = Regex("[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}")
+    private val emailRegex = Regex("""[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}""")
     private val authHeaderRegex = Regex(
-        "(?i)(bearer\\s+[a-z0-9\\-._~+/]+=*|cookie\\s*[:=]\\s*[^;\\r\\n]+|sapisid=[a-z0-9/_\\-]+)"
+        """(?i)(bearer\s+[a-z0-9\-._~+/]+=*|cookie\s*[:=]\s*[^;\r\n]+|sapisid=[a-z0-9/_\-]+)"""
     )
-    private val urlQueryFragmentRegex = Regex("(https?|wss?)://[^\\s?#]+[?#][^\\s]*")
+    private val urlQueryFragmentRegex = Regex("""(https?|wss?)://[^\s?#]+[?#][^\s]*""")
 
     fun scrubText(input: String): String = input
         .replace(urlQueryFragmentRegex) { match ->
@@ -165,9 +165,9 @@ sealed class ValidationOutcome {
  */
 object WaveSecurityValidator {
     private val roomCodeRegex = Regex("^[A-HJ-NP-Z2-9]{8}$")
-    private val base64UrlRegex = Regex("^[A-Za-z0-9_\\-]{32,128}$")
+    private val base64UrlRegex = Regex("""^[A-Za-z0-9_\-]{32,128}$""")
     private val allowedDeepLinkHosts = setOf("wavemuzix.app", "www.wavemuzix.app", "wavemuzix.tervixa.in")
-    private val allowedTrackIdRegex = Regex("^[A-Za-z0-9_\\-]{6,64}$")
+    private val allowedTrackIdRegex = Regex("""^[A-Za-z0-9_\-]{6,64}$""")
 
     const val MAX_FRAME_BYTES: Int = 16_384
     const val REPLAY_WINDOW_MS: Long = 30_000L

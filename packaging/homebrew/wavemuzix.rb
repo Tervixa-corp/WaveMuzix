@@ -8,7 +8,7 @@ cask "wavemuzix" do
   url "https://github.com/tervixa/WaveMuzix/releases/download/v#{version}/WaveMuzix-#{version}-#{arch}.dmg"
   name "WaveMuzix"
   desc "Native Compose Multiplatform music player"
-  homepage "https://wavemuzix.tervixa.in"
+  homepage "https://wavemuzix.example"
 
   depends_on macos: ">= :ventura"
 

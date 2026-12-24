@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import java.security.SecureRandom
 
 class LoginViewModel : ViewModel() {
     private val auth: FirebaseAuth? get() = if (FirebaseGuard.isReady()) runCatching { Firebase.auth }.getOrNull() else null
@@ -147,7 +146,7 @@ class LoginViewModel : ViewModel() {
                     return@launch
                 }
 
-                generatedOtp = generateOtp()
+                generatedOtp = (100000..999999).random().toString()
                 pendingUserData = PendingUser(trimmedEmail, password, name, phoneNumber)
                 
                 // SEND OTP EMAIL
@@ -181,7 +180,7 @@ class LoginViewModel : ViewModel() {
                 // we proceed directly with sending the reset OTP.
                 // The final Firebase password reset call will naturally only work for valid accounts.
                 
-                generatedOtp = generateOtp()
+                generatedOtp = (100000..999999).random().toString()
                 resetEmail = trimmedEmail
                 _isForgotPasswordMode.value = true
                 
@@ -303,7 +302,7 @@ class LoginViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                generatedOtp = generateOtp()
+                generatedOtp = (100000..999999).random().toString()
                 sendOtpEmail(email, generatedOtp.orEmpty())
                 android.widget.Toast.makeText(context, "New OTP sent to $email", android.widget.Toast.LENGTH_LONG).show()
                 startResendTimer()
@@ -314,8 +313,6 @@ class LoginViewModel : ViewModel() {
             }
         }
     }
-
-    private fun generateOtp(): String = (SecureRandom().nextInt(900000) + 100000).toString()
 
     private fun startResendTimer() {
         resendTimerJob?.cancel()

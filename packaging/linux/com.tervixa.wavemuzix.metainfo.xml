@@ -16,7 +16,7 @@
     </ul>
   </description>
   <launchable type="desktop-id">com.tervixa.wavemuzix.desktop</launchable>
-  <url type="homepage">https://wavemuzix.tervixa.in</url>
+  <url type="homepage">https://wavemuzix.example</url>
   <releases>
     <release version="2.4.0" date="2026-12-24">
       <description>

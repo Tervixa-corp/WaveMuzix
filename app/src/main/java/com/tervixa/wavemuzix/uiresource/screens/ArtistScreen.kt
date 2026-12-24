@@ -1,5 +1,7 @@
 package com.tervixa.wavemuzix.uiresource.screens
 
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -64,7 +66,6 @@ import com.tervixa.wavemuzix.repository.PlaylistRepository
 import com.tervixa.wavemuzix.repository.UnifiedMusicRepository
 import com.tervixa.wavemuzix.uiresource.components.AddToPlaylistDialog
 import com.tervixa.wavemuzix.uiresource.components.GlassIconButton
-import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 import com.tervixa.wavemuzix.uiresource.components.LiquidGlassContainer
 import com.tervixa.wavemuzix.uiresource.components.LocalBackdrop
 import com.tervixa.wavemuzix.uiresource.components.SongOptionsBottomSheet
@@ -85,6 +86,7 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,13 +134,12 @@ fun ArtistScreen(
             try {
                 artistDetail = repository.fetchArtist(currentArtistId, CookieManager(context).getCookies())
                     ?: repository.getArtistChannel(currentArtistId.removePrefix("search:"), CookieManager(context).getCookies())
-                val detail = artistDetail
-                if (detail == null) isError = true
+                if (artistDetail == null) isError = true
                 else {
-                    isFollowing = artistRepository.isFollowing(detail.browseId)
+                    isFollowing = artistRepository.isFollowing(artistDetail!!.browseId)
                     WaveThumbnailPrefetcher.prefetchThumbnails(
                         context,
-                        detail.songs.map { it.thumbnailUrl }
+                        artistDetail!!.songs.map { it.thumbnailUrl }
                     )
                 }
             } catch (e: Exception) {
@@ -164,14 +165,14 @@ fun ArtistScreen(
         }
     }
 
-    showPlaylistDialogFor?.let { dialogSong ->
+    if (showPlaylistDialogFor != null) {
         AddToPlaylistDialog(
-            song = dialogSong,
+            song = showPlaylistDialogFor!!,
             playlists = allPlaylists,
             onDismiss = { showPlaylistDialogFor = null },
             onPlaylistSelected = { playlist ->
                 scope.launch {
-                    playlistRepository.addSongToPlaylist(playlist.id, dialogSong)
+                    playlistRepository.addSongToPlaylist(playlist.id, showPlaylistDialogFor!!)
                     Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }
@@ -179,7 +180,7 @@ fun ArtistScreen(
             onCreatePlaylist = { name ->
                 scope.launch {
                     val id = playlistRepository.createPlaylist(name)
-                    playlistRepository.addSongToPlaylist(id, dialogSong)
+                    playlistRepository.addSongToPlaylist(id, showPlaylistDialogFor!!)
                     Toast.makeText(context, "Created and added to $name", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }

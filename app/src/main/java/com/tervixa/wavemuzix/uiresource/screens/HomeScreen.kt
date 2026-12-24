@@ -168,7 +168,7 @@ fun HomeScreen(
 
     val userName = viewModel?.userName ?: auth?.currentUser?.displayName
     val userAvatarUrl = viewModel?.userAvatarUrl ?: auth?.currentUser?.photoUrl?.toString()
-    val unreadNotificationsCount = if (AppNotificationManager.hasUnread) AppNotificationManager.notifications.size else 0
+    val unreadNotificationsCount = AppNotificationManager.notifications.size
 
     val currentSong = MusicPlayer.currentSong
     val currentSongId = currentSong?.videoId?.ifBlank { currentSong.id }
@@ -201,7 +201,7 @@ fun HomeScreen(
     // Trigger initial Home + Charts fetch
     LaunchedEffect(Unit) {
         if (shelves.isEmpty() && quickPicks.isEmpty() && isOnline && !isDownloadedOnly) {
-            viewModel?.refreshFeed(context, repository)
+            viewModel?.preWarmHomeData(context, repository)
         }
         if (homeCharts == null && isOnline && !isDownloadedOnly) {
             viewModel?.loadHomeCharts(context, repository, forceRefresh = false)
@@ -234,7 +234,7 @@ fun HomeScreen(
     }
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val headerTotalHeight = statusBarTop + WaveHomeTokens.HeaderHeight
+    val headerTotalHeight = statusBarTop + WaveHomeTokens.HeaderHeight + 8.dp
 
     val hasAnyContent = activeQuickPicks.isNotEmpty() || activeShelves.isNotEmpty() || homeCharts != null
     val feedUiState = when {
@@ -321,7 +321,7 @@ fun HomeScreen(
                         LazyColumn(
                             state = listState,
                             flingBehavior = rememberSmoothFlingBehavior(),
-                            contentPadding = PaddingValues(top = headerTotalHeight + 8.dp),
+                            contentPadding = PaddingValues(top = headerTotalHeight + 16.dp),
                             verticalArrangement = Arrangement.spacedBy(WaveHomeTokens.SectionSpacing),
                             modifier = Modifier.fillMaxSize(),
                         ) {
@@ -652,8 +652,8 @@ fun HomeScreen(
             },
             onPlayNextClick = { MusicPlayer.playNext(song) },
             onAddToQueueClick = { MusicPlayer.addToQueue(song) },
-            onArtistClick = {
-                onArtistClick(it)
+            onArtistClick = { artistId ->
+                onArtistClick(artistId)
                 selectedSongForOptions = null
             },
             onAddToPlaylistClick = {

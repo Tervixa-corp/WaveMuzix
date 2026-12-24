@@ -3,8 +3,23 @@ package com.tervixa.wavemuzix.uiresource.screens
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.layout.layout
+import com.tervixa.wavemuzix.uiresource.screens.settings.LocalSettingSearch
+import com.tervixa.wavemuzix.uiresource.screens.settings.WaveLiquidGlassLookSlider
+import com.tervixa.wavemuzix.uiresource.screens.settings.WaveSettingExpandable
+import com.tervixa.wavemuzix.uiresource.screens.settings.WaveSettingGroup
+import com.tervixa.wavemuzix.uiresource.screens.settings.WaveSettingRow
+import com.tervixa.wavemuzix.uiresource.screens.settings.WaveSettingSearchField
+import com.tervixa.wavemuzix.uiresource.screens.settings.WaveSettingTopBar
+import com.tervixa.wavemuzix.uiresource.screens.settings.searchKey
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,10 +69,9 @@ import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
 /**
- * WaveMuzix's flat section structure with requested alignment:
- * - Section Headings are placed close to the left edge (`padding(start = 0.dp)` inside the list).
- * - Setting items inside each section have a clean left indentation spacing (`padding(start = 16.dp)`)
- *   and clear WaveMuzix descriptions so every setting is easy to scan and understand.
+ * WaveMuzix SettingGroup — Apple-style grouped translucent rounded card
+ * with uppercase header, 0.5dp top-edge hairline clipping, and automatic zero-height collapse
+ * during live search.
  */
 @Composable
 fun SettingGroup(
@@ -67,50 +81,17 @@ fun SettingGroup(
     footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 22.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                letterSpacing = 0.1.sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(
-                top = 6.dp,
-                bottom = 10.dp,
-                start = 4.dp,
-                end = 4.dp,
-            ),
-        )
-        NeonRoundedSectionCard(
-            cornerRadius = 24.dp,
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            content = content,
-        )
-        if (footer != null) {
-            Box(
-                Modifier.padding(
-                    start = 18.dp,
-                    end = 4.dp,
-                    top = 6.dp,
-                    bottom = 6.dp,
-                ),
-            ) {
-                footer()
-            }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+    WaveSettingGroup(
+        title = title,
+        modifier = modifier,
+        footer = footer,
+        content = content,
+    )
 }
 
 /**
- * WaveMuzix's flat `SettingItem` row:
- * Indented cleanly from the section heading with a clear title + descriptive subtitle (`description`).
+ * WaveMuzix SettingItem row — modern row anatomy with 0.5dp inset hairline divider,
+ * bounded ripple, RenderThread spring press scale (0.985f), subtle haptic feedback, and live search.
  */
 @Composable
 fun WaveSettingItem(
@@ -122,75 +103,15 @@ fun WaveSettingItem(
     switch: Pair<Boolean, (Boolean) -> Unit>? = null,
     otherView: @Composable (() -> Unit)? = null,
 ) {
-    val disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .then(
-                if (onClick != null && isEnable) {
-                    Modifier.clickable { onClick.invoke() }
-                } else if (switch != null && isEnable) {
-                    Modifier.clickable { switch.second.invoke(!switch.first) }
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    vertical = 12.dp,
-                    horizontal = 6.dp,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                horizontalAlignment = Alignment.Start,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                    ),
-                    color = if (isEnable) MaterialTheme.colorScheme.onSurface else disabledContentColor,
-                )
-                if (!subtitle.isNullOrEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = subtitle,
-                        style = if (smallSubtitle) {
-                            MaterialTheme.typography.bodySmall
-                        } else {
-                            MaterialTheme.typography.bodyMedium
-                        },
-                        color = if (isEnable) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            disabledContentColor
-                        },
-                    )
-                }
-                otherView?.let {
-                    Spacer(Modifier.height(14.dp))
-                    it.invoke()
-                }
-            }
-            if (switch != null) {
-                Spacer(Modifier.width(12.dp))
-                Switch(
-                    modifier = Modifier.wrapContentWidth(),
-                    checked = switch.first,
-                    onCheckedChange = { switch.second.invoke(it) },
-                    enabled = isEnable,
-                )
-            }
-        }
-    }
+    WaveSettingRow(
+        title = title,
+        subtitle = subtitle,
+        smallSubtitle = smallSubtitle,
+        isEnable = isEnable,
+        onClick = onClick,
+        switch = switch,
+        otherView = otherView,
+    )
 }
 
 @Composable
@@ -306,34 +227,14 @@ fun AccentColorPickerDialog(
 private fun SettingTopBar(
     title: String = "Settings",
     onBack: (() -> Unit)? = null,
+    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
     modifier: Modifier = Modifier,
 ) {
-    TopAppBar(
-        title = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                ),
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-        ),
+    WaveSettingTopBar(
+        onBack = onBack,
         modifier = modifier,
+        windowInsets = windowInsets,
+        title = title,
     )
 }
 
@@ -493,6 +394,10 @@ fun SettingsScreen(
     var showBackupFrequencyDialog by remember { mutableStateOf(false) }
     var showProxyDialog by remember { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) {
+        AudioFxManager.ensureLoaded(context)
+    }
+
     fun syncSettings() {
         scope.launch {
             FirebaseSyncManager.syncToFirebase(context)
@@ -502,9 +407,11 @@ fun SettingsScreen(
     val lazyListState = rememberLazyListState()
     val hazeState = remember { HazeState() }
     val statusBarTopDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val atTop by remember {
+    val listSidePadding = 16.dp
+    val normalizedSearch = remember(settingsSearchQuery) { searchKey(settingsSearchQuery.trim()) }
+    val showPinnedBar by remember {
         derivedStateOf {
-            lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset < 16
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 72
         }
     }
 
@@ -519,38 +426,43 @@ fun SettingsScreen(
                 .hazeSource(state = hazeState)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 16.dp),
-                contentPadding = PaddingValues(
-                    top = statusBarTopDp + 64.dp,
-                    bottom = 190.dp,
-                ),
-                flingBehavior = rememberSmoothFlingBehavior(),
-            ) {
-                item(key = "settings_search_bar") {
-                    OutlinedTextField(
-                        value = settingsSearchQuery,
-                        onValueChange = { settingsSearchQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp, bottom = 12.dp),
-                        placeholder = { Text("Search settings (theme, 8D audio, lyrics, AI...)") },
-                        singleLine = true,
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search settings") },
-                        trailingIcon = {
-                            if (settingsSearchQuery.isNotEmpty()) {
-                                IconButton(onClick = { settingsSearchQuery = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search")
-                                }
-                            }
-                        },
-                        shape = CircleShape,
-                    )
-                }
+            CompositionLocalProvider(LocalSettingSearch provides normalizedSearch) {
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = listSidePadding),
+                    contentPadding = PaddingValues(
+                        top = statusBarTopDp,
+                        bottom = 190.dp,
+                    ),
+                    flingBehavior = rememberSmoothFlingBehavior(),
+                ) {
+                    item(key = "settings_search_bar") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            // Modern in-list TopAppBar that bleeds across horizontal margins
+                            SettingTopBar(
+                                onBack = onBack,
+                                windowInsets = WindowInsets(0),
+                                modifier = Modifier.layout { measurable, constraints ->
+                                    val bleed = listSidePadding.roundToPx()
+                                    val width = constraints.maxWidth + 2 * bleed
+                                    val placeable = measurable.measure(
+                                        constraints.copy(minWidth = width, maxWidth = width),
+                                    )
+                                    layout(constraints.maxWidth, placeable.height) {
+                                        placeable.placeRelative(-bleed, 0)
+                                    }
+                                },
+                            )
+                            WaveSettingSearchField(
+                                query = settingsSearchQuery,
+                                onQueryChange = { settingsSearchQuery = it },
+                                placeholder = "Search settings",
+                                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                            )
+                        }
+                    }
 
                 // GROUP 1: USER INTERFACE & APPEARANCE
                 item(key = "group_ui") {
@@ -602,26 +514,15 @@ fun SettingsScreen(
                                 syncSettings()
                             },
                         )
-                        if (liquidGlassEnabled) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 6.dp),
-                            ) {
-                                Text(
-                                    text = "Liquid Glass Look (iOS 27): ${(liquidGlassIntensity * 100).toInt()}%",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                Slider(
-                                    value = liquidGlassIntensity,
-                                    onValueChange = {
-                                        liquidGlassIntensity = it
-                                        settingsManager.liquidGlassIntensity = it
-                                    },
-                                    valueRange = 0f..1f,
-                                )
-                            }
+                        WaveSettingExpandable(visible = liquidGlassEnabled) {
+                            WaveLiquidGlassLookSlider(
+                                value = liquidGlassIntensity,
+                                onValueChange = {
+                                    liquidGlassIntensity = it
+                                    settingsManager.liquidGlassIntensity = it
+                                },
+                                onValueChangeFinished = { syncSettings() },
+                            )
                         }
                         WaveSettingItem(
                             title = "App Icon",
@@ -728,7 +629,11 @@ fun SettingsScreen(
                         )
                         WaveSettingItem(
                             title = "Bass-Reactive Lyrics Pulse",
-                            subtitle = "Pulse the animated lyrics background subtly with song bass energy",
+                            subtitle = if (animatedLyricsBg) {
+                                "Pulse the animated lyrics background subtly with song bass energy"
+                            } else {
+                                "Requires Animated Lyrics Background to be enabled"
+                            },
                             smallSubtitle = true,
                             isEnable = animatedLyricsBg,
                             switch = bassReactiveLyricsBg to {
@@ -1134,6 +1039,7 @@ fun SettingsScreen(
                             switch = isGaplessEnabled to {
                                 isGaplessEnabled = it
                                 settingsManager.isGaplessRenderingEnabled = it
+                                MusicPlayer.updateCrossfadeState(context)
                                 syncSettings()
                                 onUpdateTrigger()
                             },
@@ -1168,9 +1074,21 @@ fun SettingsScreen(
                             smallSubtitle = true,
                             onClick = { showEqualizerTypeDialog = true },
                         )
+                        val eqSubtitle = when {
+                            equalizerType.equals("System Equalizer", ignoreCase = true) ->
+                                "System Equalizer • Tap to open device audio control panel"
+                            !AudioFxManager.isEnabled ->
+                                "Bypassed • Tap to configure 10-band WaveMuzix AudioFX"
+                            else -> {
+                                val bassPct = (AudioFxManager.bassBoostStrength / 10f).roundToInt()
+                                val virtPct = (AudioFxManager.virtualizerStrength / 10f).roundToInt()
+                                val preampTxt = "%+.1f dB".format(AudioFxManager.preampDb)
+                                "${AudioFxManager.currentPreset} • Bass $bassPct% • 3D $virtPct% • Preamp $preampTxt"
+                            }
+                        }
                         WaveSettingItem(
-                            title = "Open Wave AudioFX Equalizer",
-                            subtitle = "Configure 10-band graphic EQ, 22 studio presets, Bass Boost, and Preamp gain",
+                            title = "Open WaveMuzix AudioFX Equalizer",
+                            subtitle = eqSubtitle,
                             smallSubtitle = true,
                             onClick = {
                                 MusicPlayer.openEqualizer(context)
@@ -1198,7 +1116,7 @@ fun SettingsScreen(
                         )
                         WaveSettingItem(
                             title = "Save Last Played",
-                            subtitle = null,
+                            subtitle = "Save last played track and queue across restarts",
                             switch = isSaveLastPlayed to {
                                 isSaveLastPlayed = it
                                 settingsManager.isSaveLastPlayed = it
@@ -1591,8 +1509,13 @@ fun SettingsScreen(
                         accentColor = accentColor,
                     ) {
                         WaveSettingItem(
+                            title = "App Name",
+                            subtitle = "WaveMuzix",
+                            smallSubtitle = true,
+                        )
+                        WaveSettingItem(
                             title = "Version",
-                            subtitle = "v${BuildConfig.VERSION_NAME} (stable) • WaveMuzix Next-Gen Engine",
+                            subtitle = "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • WaveMuzix Next-Gen Engine",
                             smallSubtitle = true,
                         )
                         WaveSettingItem(
@@ -1627,25 +1550,26 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
         }
 
         val settingBarTint = MaterialTheme.colorScheme.background
-        SettingTopBar(
-            onBack = onBack,
+        AnimatedVisibility(
+            visible = showPinnedBar,
+            enter = fadeIn() + slideInVertically(),
+            exit = fadeOut() + slideOutVertically(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .then(
-                    if (atTop) {
-                        Modifier.background(Color.Transparent)
-                    } else {
-                        Modifier.hazeBlur(
-                            input = HazeInput.Sources(hazeState),
-                            style = barBlurStyle(tint = settingBarTint, tintAlpha = 0.62f, blurRadius = 32.dp),
-                        )
-                    }
+                .fillMaxWidth(),
+        ) {
+            SettingTopBar(
+                onBack = onBack,
+                modifier = Modifier.hazeBlur(
+                    input = HazeInput.Sources(hazeState),
+                    style = barBlurStyle(tint = settingBarTint, tintAlpha = 0.35f, blurRadius = 24.dp),
                 ),
-        )
+            )
+        }
 
         if (showSettingsTutorial) {
             TutorialOverlay(
@@ -1733,6 +1657,8 @@ fun SettingsScreen(
                 appIconStyle = selectedIcon
                 settingsManager.appIconStyle = selectedIcon
                 com.tervixa.wavemuzix.utils.IconManager.applySelectedIcon(context, selectedIcon, themeMode)
+                syncSettings()
+                onUpdateTrigger()
                 showAppIconDialog = false
             },
         )
@@ -1857,7 +1783,7 @@ fun SettingsScreen(
     if (showThemeColorSourceDialog) {
         SingleChoiceSettingDialog(
             title = "Theme Colour Source",
-            options = listOf("Default", "Dynamic Wallpaper", "Album Art", "Custom"),
+            options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) listOf("Default", "Dynamic Wallpaper", "Album Art", "Custom") else listOf("Default", "Album Art", "Custom"),
             current = themeColorSource,
             isLiquidGlass = isLiquidGlass,
             onDismiss = { showThemeColorSourceDialog = false },

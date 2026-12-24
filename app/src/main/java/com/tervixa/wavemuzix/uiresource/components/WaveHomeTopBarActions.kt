@@ -101,7 +101,7 @@ fun WaveHomeAccountButton(
             if (!userAvatarUrl.isNullOrBlank()) {
                 WaveUserAvatar(
                     url = userAvatarUrl,
-                    name = userName ?: "WaveMuzix Account",
+                    name = userName ?: "WaveMuzix",
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {

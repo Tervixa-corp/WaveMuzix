@@ -90,7 +90,7 @@ fun SoundCloudPlayerScreen(
             contentDescription = currentSong?.title,
             modifier = Modifier
                 .fillMaxSize()
-                .then(if ((SettingsManager.reactiveBlurPlayerBackground && !com.tervixa.wavemuzix.data.LocalPerformanceConfig.current.isLowSpec)) Modifier.blur(42.dp) else Modifier),
+                .then(if (SettingsManager.reactiveBlurPlayerBackground && !com.tervixa.wavemuzix.data.LocalPerformanceConfig.current.isLowSpec) Modifier.blur(42.dp) else Modifier),
             contentScale = ContentScale.Crop,
         )
 

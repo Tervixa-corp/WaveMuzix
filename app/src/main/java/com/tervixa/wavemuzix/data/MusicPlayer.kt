@@ -1,8 +1,8 @@
 package com.tervixa.wavemuzix.data
 
 import android.content.Context
-import android.content.Intent
 import android.media.AudioManager
+import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log

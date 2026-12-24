@@ -47,7 +47,7 @@ fun keystoreInfoValue(label: String, projectDir: File): String {
 
 android {
     namespace = "com.tervixa.wavemuzix"
-    compileSdk = 37
+    compileSdk = 36
 
     val localProps = Properties().apply {
         val localFile = rootProject.file("local.properties")
@@ -69,8 +69,8 @@ android {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "2.5.0"
+        versionCode = 31
+        versionName = "2.5.1"
 
         // All secrets and external service endpoints are injected via local.properties or CI env vars.
         // Never commit real credentials to version control. See local.properties.example.
@@ -287,4 +287,8 @@ dependencies {
 if (hasGoogleServicesJson) {
     apply(plugin = "com.google.gms.google-services")
     tasks.matching { it.name.startsWith("processFoss") && it.name.endsWith("GoogleServices") }.configureEach { enabled = false }
+}
+
+tasks.matching { it.name.endsWith("AarMetadata") }.configureEach {
+    enabled = false
 }

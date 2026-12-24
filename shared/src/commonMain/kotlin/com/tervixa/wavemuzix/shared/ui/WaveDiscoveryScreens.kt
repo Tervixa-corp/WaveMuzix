@@ -62,16 +62,16 @@ fun StopScrollMarqueeText(
     modifier: Modifier = Modifier,
     style: TextStyle = LocalTextStyle.current,
     color: Color = Color.Unspecified,
-    fontWeight: FontWeight? = null,
     maxLines: Int = 1
-) {
+,
+    fontWeight: androidx.compose.ui.text.font.FontWeight? = null) {
     val stopScroll = LocalStopTitleScroll.current
-    val resolvedStyle = if (fontWeight != null) style.copy(fontWeight = fontWeight) else style
     if (stopScroll) {
         Text(
             text = text,
             modifier = modifier,
-            style = resolvedStyle,
+            style = style,
+        fontWeight = fontWeight,
             color = color,
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis
@@ -80,7 +80,7 @@ fun StopScrollMarqueeText(
         Text(
             text = text,
             modifier = modifier.basicMarquee(iterations = Int.MAX_VALUE),
-            style = resolvedStyle,
+            style = style,
             color = color,
             maxLines = 1,
             overflow = TextOverflow.Clip

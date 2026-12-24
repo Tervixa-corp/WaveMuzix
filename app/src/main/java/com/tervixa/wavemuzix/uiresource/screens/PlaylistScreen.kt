@@ -158,9 +158,10 @@ fun PlaylistScreen(
 
                 if (playlistDetail == null) isError = true
                 else {
-                    playlistDetail?.songs?.take(24)?.map { it.thumbnailUrl }?.let { urls ->
-                        WaveThumbnailPrefetcher.prefetchThumbnails(context, urls)
-                    }
+                    WaveThumbnailPrefetcher.prefetchThumbnails(
+                        context,
+                        playlistDetail!!.songs.take(24).map { it.thumbnailUrl }
+                    )
                 }
             } catch (e: Exception) {
                 isError = true
@@ -176,14 +177,14 @@ fun PlaylistScreen(
         fetchData()
     }
 
-    showPlaylistDialogFor?.let { dialogSong ->
+    if (showPlaylistDialogFor != null) {
         AddToPlaylistDialog(
-            song = dialogSong,
+            song = showPlaylistDialogFor!!,
             playlists = allPlaylists,
             onDismiss = { showPlaylistDialogFor = null },
             onPlaylistSelected = { playlist ->
                 scope.launch {
-                    playlistRepository.addSongToPlaylist(playlist.id, dialogSong)
+                    playlistRepository.addSongToPlaylist(playlist.id, showPlaylistDialogFor!!)
                     Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }
@@ -191,7 +192,7 @@ fun PlaylistScreen(
             onCreatePlaylist = { name ->
                 scope.launch {
                     val id = playlistRepository.createPlaylist(name)
-                    playlistRepository.addSongToPlaylist(id, dialogSong)
+                    playlistRepository.addSongToPlaylist(id, showPlaylistDialogFor!!)
                     Toast.makeText(context, "Created and added to $name", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }
@@ -247,7 +248,7 @@ fun PlaylistScreen(
                     isMoreLoading = true
                     val (nextSongs, nextContinuation) = repository.fetchNextSongs("", browseId, cookieManager.getCookies(), continuationToken)
                     if (nextSongs.isNotEmpty()) {
-                        playlistDetail = playlistDetail?.let { it.copy(songs = it.songs + nextSongs) }
+                        playlistDetail = playlistDetail?.copy(songs = playlistDetail!!.songs + nextSongs)
                         continuationToken = nextContinuation
                     } else {
                         continuationToken = null
@@ -289,32 +290,29 @@ fun PlaylistScreen(
                         flingBehavior = rememberSmoothFlingBehavior(),
                     ) {
                         item(key = "playlist_header") {
-                            val headerDetail = playlistDetail
-                            if (headerDetail != null) {
-                                PlaylistHeader(
-                                    playlist = headerDetail,
-                                    backgroundColor = dynamicBgColor,
-                                    repository = repository,
-                                    scope = scope,
-                                    cookieManager = cookieManager,
-                                    isLiquidGlass = isLiquidGlass,
-                                    onBack = onBack,
-                                    onSearchClick = { isSearchActive = true },
-                                    onTitleBottomYChanged = { playlistTitleBottomPx = it },
-                                    onPlayAll = {
-                                        if (headerDetail.songs.isNotEmpty()) {
-                                            val firstSong = headerDetail.songs.first()
-                                            MusicPlayer.playSong(context, firstSong, headerDetail.songs, cookieManager.getCookies(), isFromFixedList = true)
-                                        }
-                                    },
-                                    onShuffle = {
-                                        if (headerDetail.songs.isNotEmpty()) {
-                                            val shuffled = headerDetail.songs.shuffled()
-                                            MusicPlayer.playSong(context, shuffled.first(), shuffled, cookieManager.getCookies(), isFromFixedList = true)
-                                        }
-                                    },
-                                )
-                            }
+                            PlaylistHeader(
+                                playlist = playlistDetail!!,
+                                backgroundColor = dynamicBgColor,
+                                repository = repository,
+                                scope = scope,
+                                cookieManager = cookieManager,
+                                isLiquidGlass = isLiquidGlass,
+                                onBack = onBack,
+                                onSearchClick = { isSearchActive = true },
+                                onTitleBottomYChanged = { playlistTitleBottomPx = it },
+                                onPlayAll = {
+                                    if (playlistDetail!!.songs.isNotEmpty()) {
+                                        val firstSong = playlistDetail!!.songs.first()
+                                        MusicPlayer.playSong(context, firstSong, playlistDetail!!.songs, cookieManager.getCookies(), isFromFixedList = true)
+                                    }
+                                },
+                                onShuffle = {
+                                    if (playlistDetail!!.songs.isNotEmpty()) {
+                                        val shuffled = playlistDetail!!.songs.shuffled()
+                                        MusicPlayer.playSong(context, shuffled.first(), shuffled, cookieManager.getCookies(), isFromFixedList = true)
+                                    }
+                                },
+                            )
                         }
 
                         val isAlbumOrSoundtrack = playlistDetail?.type == "album" || playlistDetail?.type == "soundtrack"
@@ -335,7 +333,7 @@ fun PlaylistScreen(
                                 isFavoriteOverride = song.videoId in likedIds,
                                 favoriteRepositoryOverride = favoriteRepository,
                                 onClick = {
-                                    MusicPlayer.playSong(context, song, playlistDetail?.songs.orEmpty(), cookieManager.getCookies(), isFromFixedList = true)
+                                    MusicPlayer.playSong(context, song, playlistDetail!!.songs, cookieManager.getCookies(), isFromFixedList = true)
                                 },
                                 onArtistClick = onArtistClick,
                                 onAddToPlaylist = { showPlaylistDialogFor = song },

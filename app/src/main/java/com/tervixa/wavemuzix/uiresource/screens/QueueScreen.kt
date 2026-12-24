@@ -1,5 +1,8 @@
 package com.tervixa.wavemuzix.uiresource.screens
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -8,7 +11,6 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -196,8 +197,8 @@ fun QueueScreen(
     var selectedQueueSongForOptions by remember { mutableStateOf<Pair<Int, Song>?>(null) }
     var artistPickerSong by remember { mutableStateOf<Song?>(null) }
 
-    selectedQueueSongForOptions?.let { selectedItem ->
-        val (qIdx, qSong) = selectedItem
+    if (selectedQueueSongForOptions != null) {
+        val (qIdx, qSong) = selectedQueueSongForOptions!!
         val isFav = likedSongs.any { it.videoId == qSong.videoId }
         val isDown = downloadedSongs.any { it.videoId == qSong.videoId }
         SongOptionsBottomSheet(

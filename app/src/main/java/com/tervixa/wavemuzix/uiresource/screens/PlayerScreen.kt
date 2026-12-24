@@ -1883,7 +1883,7 @@ fun Material3PlayerScreen(
                                             onValueChange = { newValue: Float ->
                                                 if (duration > 0) MusicPlayer.seekTo((newValue * duration).toLong())
                                             },
-                                            modifier = Modifier.fillMaxWidth(),
+                                            modifier = Modifier.fillMaxWidth()
                                         )
                                     }
                                     Row(

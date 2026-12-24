@@ -250,9 +250,9 @@ fun AdminPortalScreen(
     }
 
     // User Detail Bottom Sheet
-    showUserDetail?.let { selectedUser ->
+    if (showUserDetail != null) {
         UserDetailDialog(
-            user = selectedUser,
+            user = showUserDetail!!,
             onDismiss = { showUserDetail = null },
             isLiquidGlass = isLiquidGlass
         )

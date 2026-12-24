@@ -1,5 +1,7 @@
 package com.tervixa.wavemuzix.uiresource.screens
 
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -76,7 +78,6 @@ import com.tervixa.wavemuzix.repository.UnifiedMusicRepository
 import com.tervixa.wavemuzix.uiresource.components.AddToPlaylistDialog
 import com.tervixa.wavemuzix.uiresource.components.AmbientThemeGlow
 import com.tervixa.wavemuzix.uiresource.components.GlassIconButton
-import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 import com.tervixa.wavemuzix.uiresource.components.SongOptionsBottomSheet
 import com.tervixa.wavemuzix.uiresource.components.StandardLoader
 import com.tervixa.wavemuzix.uiresource.components.TutorialOverlay
@@ -101,6 +102,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
 /**
  * WaveMuzix LibraryScreen:
@@ -226,14 +228,14 @@ fun LibraryScreen(
         }
     }
 
-    showPlaylistDialogFor?.let { dialogSong ->
+    if (showPlaylistDialogFor != null) {
         AddToPlaylistDialog(
-            song = dialogSong,
+            song = showPlaylistDialogFor!!,
             playlists = playlists,
             onDismiss = { showPlaylistDialogFor = null },
             onPlaylistSelected = { playlist ->
                 scope.launch {
-                    playlistRepository.addSongToPlaylist(playlist.id, dialogSong)
+                    playlistRepository.addSongToPlaylist(playlist.id, showPlaylistDialogFor!!)
                     Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }
@@ -241,7 +243,7 @@ fun LibraryScreen(
             onCreatePlaylist = { name ->
                 scope.launch {
                     val id = playlistRepository.createPlaylist(name)
-                    playlistRepository.addSongToPlaylist(id, dialogSong)
+                    playlistRepository.addSongToPlaylist(id, showPlaylistDialogFor!!)
                     Toast.makeText(context, "Created and added to $name", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }
