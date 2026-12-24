@@ -1223,8 +1223,8 @@ fun FloatingMiniLyricsPillOverlay(
             onClick = onOpenPlayer,
             shape = CircleShape,
             color = Color(0xFF14141C).copy(alpha = 0.90f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
-            shadowElevation = 10.dp,
+            border = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.14f)),
+            shadowElevation = 0.dp,
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth(0.88f),

@@ -47,7 +47,7 @@ fun keystoreInfoValue(label: String, projectDir: File): String {
 
 android {
     namespace = "com.tervixa.wavemuzix"
-    compileSdk = 37
+    compileSdk = 36
 
     val localProps = Properties().apply {
         val localFile = rootProject.file("local.properties")
@@ -68,9 +68,9 @@ android {
     defaultConfig {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
-        targetSdk = 37
-        versionCode = 24
-        versionName = "1.7.0"
+        targetSdk = 36
+        versionCode = 25
+        versionName = "2.0.0"
 
         // All secrets and external service endpoints are injected via local.properties or CI env vars.
         // Never commit real credentials to version control. See local.properties.example.
@@ -161,6 +161,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
     implementation("androidx.appcompat:appcompat:1.7.0")
 

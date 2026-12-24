@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0] - 2026-12-24 — Compose Multiplatform (Android, iOS, macOS, Windows & Linux)
+
+### Multiplatform Architecture
+- **Compose Multiplatform 1.8.2 + Kotlin 2.1.20 + AGP 8.8.2**: Added `:shared` KMP library (`commonMain`, `androidMain`, `iosMain`, `desktopMain`), `:desktopApp` native JVM Desktop host (macOS DMG, Windows MSI/EXE, Linux DEB/AppImage), and `iosApp/` SwiftUI Xcode host (`AVAudioSession` `.playback`, `OnFocusBehavior.DoNothing`, `120Hz` ProMotion).
+- **100% `expect`/`actual` Platform Isolation**: Decoupled audio engine, EQ/8D FX, Ktor 3.1.0 networking + DoH/proxy, atomic local library store, single-source-of-truth `StateFlow` `WaveSettingsRepository`, fail-closed secure storage, auth/cloud sync, performance tiers, dynamic colors, and motion profiles.
+- **Zero Android Regressions**: Preserved `:app` Android host (`versionCode 25`, `targetSdk 36`), `AdminPortalScreen.kt` (841 lines), and `NotificationPushScreen.kt` (242 lines) 100% intact.
+
+### UI Parity & Polish
+- **Skiko & HWUI Parity**: Density-aware hairline strokes (`0.75.dp` on `>= 2.0x` displays, `1.dp` on `< 2.0x` desktop monitors), Light-only soft ambient elevation, strict `0.dp` Dark drop shadows (fixed `WaveStandoutVisuals.kt` outlier), `CircleShape` pills, and `WaveMotion` springs.
+- **Adaptive Layouts & Shortcuts**: Floating pill `BottomNavBar` (`< 600.dp`), floating `WaveNavigationRail` (`>= 600.dp`), `ExpandedTwoPane` Player (`>= 840.dp`), macOS unified transparent titlebar, and desktop keyboard shortcuts (`Space`, `Ctrl/Cmd+Arrows`, `Ctrl/Cmd+1..4`, `Esc`).
+- **Performance Fix**: Reused `Path()` inside `WavySlider.kt` to eliminate per-frame allocations during playback.
+
+### Distribution, ASO & Technical SEO
+- Added `seo/` multiplatform web landing/download portal (`index.html` with OpenGraph, Twitter Cards, JSON-LD `SoftwareApplication` for all 5 OSes + `FAQPage`, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`).
+- Added 5-OS packaging metadata (`packaging/linux/`, `packaging/homebrew/`, `packaging/winget/`, `desktopApp/macos/`), `DISTRIBUTION_CHECKLIST.md`, and `.github/workflows/multiplatform-release.yml`.
+
 ## [1.7.0] - 2026-12-24
 ### Modern Minimal UI & Expressive Motion Overhaul
 - **Core Design System & Motion Engine (`WaveMotion.kt`, `Theme.kt`, `NeonDesignTokens.kt`, `LiquidGlass.kt`, `GlassComponents.kt`)**:

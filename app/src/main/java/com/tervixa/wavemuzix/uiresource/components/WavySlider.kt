@@ -33,6 +33,7 @@ fun WavySlider(
     val isBrightBackground = luminance > 0.5f
 
     var isDragging by remember { mutableStateOf(false) }
+    val wavePath = remember { Path() }
     val shouldWave = isPlaying && !isDragging && !com.tervixa.wavemuzix.data.SettingsManager.reactiveDisableHeavyAnimations
 
     val amplitudeFactor by animateFloatAsState(
@@ -129,7 +130,8 @@ fun WavySlider(
                         cap = StrokeCap.Round
                     )
                 } else {
-                    val path = Path().apply {
+                    wavePath.reset()
+                    val path = wavePath.apply {
                         moveTo(0f, centerY)
                         val step = 2f
                         var x = 0f

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WaveMuzix
+GenericName=Music Player
+Comment=Native Compose Multiplatform music player with minimal tonal UI
+Exec=wavemuzix %U
+Icon=com.tervixa.wavemuzix
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/mp4;
+StartupNotify=true
+StartupWMClass=WaveMuzix

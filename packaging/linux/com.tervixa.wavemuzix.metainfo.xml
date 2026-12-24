@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.tervixa.wavemuzix</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>WaveMuzix</name>
+  <summary>Native Compose Multiplatform music player</summary>
+  <developer id="com.tervixa">
+    <name>Tervixa</name>
+  </developer>
+  <description>
+    <p>WaveMuzix is a cross-platform music player featuring a modern minimal tonal UI and fluid spring motion across Android, iOS, macOS, Windows, and Linux.</p>
+    <ul>
+      <li>Adaptive desktop navigation rail and two-pane Now Playing experience</li>
+      <li>Built-in 5-band Equalizer, 8D Spatial FX, and Equal-Power Crossfade</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.tervixa.wavemuzix.desktop</launchable>
+  <url type="homepage">https://wavemuzix.example</url>
+  <releases>
+    <release version="2.0.0" date="2026-12-24">
+      <description>
+        <p>WaveMuzix v2.0.0 Compose Multiplatform release supporting Android, iOS, macOS, Windows, and Linux.</p>
+      </description>
+    </release>
+  </releases>
+  <content_rating type="oars-1.1" />
+</component>

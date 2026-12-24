@@ -24,4 +24,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "WaveMuzix"
+include(":shared")
 include(":app")
+include(":desktopApp")
