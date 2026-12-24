@@ -1253,7 +1253,8 @@ fun ClassicPlayerScreen(
                     isLiquidGlass = isLiquidGlass,
                     lyricsStyle = lyricsStyle,
                     onLyricsStyleChange = { newStyle ->
-                        settingsManager.                    },
+                        settingsManager.lyricsStyle = newStyle
+                    },
                     onSeekToMs = { targetMs ->
                         MusicPlayer.seekTo(targetMs)
                     },
@@ -1882,9 +1883,7 @@ fun Material3PlayerScreen(
                                             onValueChange = { newValue: Float ->
                                                 if (duration > 0) MusicPlayer.seekTo((newValue * duration).toLong())
                                             },
-                                            modifier = Modifier.fillMaxWidth(),
-                                            activeColor = color1,
-                                            inactiveColor = color2.copy(alpha = 0.35f)
+                                            modifier = Modifier.fillMaxWidth()
                                         )
                                     }
                                     Row(
@@ -2100,7 +2099,8 @@ fun Material3PlayerScreen(
                     isLiquidGlass = isLiquidGlass,
                     lyricsStyle = lyricsStyle,
                     onLyricsStyleChange = { newStyle ->
-                        settingsManager.                    },
+                        settingsManager.lyricsStyle = newStyle
+                    },
                     onSeekToMs = { targetMs ->
                         MusicPlayer.seekTo(targetMs)
                     },

@@ -47,7 +47,7 @@ fun keystoreInfoValue(label: String, projectDir: File): String {
 
 android {
     namespace = "com.tervixa.wavemuzix"
-    compileSdk = 36
+    compileSdk = 37
 
     val localProps = Properties().apply {
         val localFile = rootProject.file("local.properties")

@@ -34,3 +34,8 @@ keystore-info.txt
 *.apk
 *.aab
 *.zip
+
+# KMP / module build outputs
+/shared/build
+/desktopApp/build
+/.kotlin

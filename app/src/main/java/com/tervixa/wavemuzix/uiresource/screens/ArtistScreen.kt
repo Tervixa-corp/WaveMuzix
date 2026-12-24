@@ -84,7 +84,7 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.BorderStroke
-import com.tervixa.wavemuzix.ui.theme.LocalIsDarkTheme
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
