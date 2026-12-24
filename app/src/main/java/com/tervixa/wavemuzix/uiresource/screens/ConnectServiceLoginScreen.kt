@@ -628,13 +628,13 @@ fun ConnectServiceLoginDialog(
                                             "Spotify" -> {
                                                 if (SPOTIFY_STATUS_URL_REGEX.matches(currentUrl) ||
                                                     currentUrl.contains("/status") ||
-                                                    currentUrl.contains("open.spotify.com")
+                                                    isAllowedHttpsHost(currentUrl, "open.spotify.com")
                                                 ) {
                                                     tryCompleteCookieCapture(currentUrl, showNotReadyToast = false)
                                                 }
                                             }
                                             "YouTube Music" -> {
-                                                if (currentUrl.contains("music.youtube.com")) {
+                                                if (isAllowedHttpsHost(currentUrl, "music.youtube.com")) {
                                                     tryCompleteCookieCapture(currentUrl, showNotReadyToast = false)
                                                 }
                                             }
@@ -648,7 +648,7 @@ fun ConnectServiceLoginDialog(
 
                                         when (service) {
                                             "YouTube Music" -> {
-                                                if (currentUrl.contains("music.youtube.com")) {
+                                                if (isAllowedHttpsHost(currentUrl, "music.youtube.com")) {
                                                     tryCompleteCookieCapture(currentUrl, showNotReadyToast = false)
                                                 }
                                             }
@@ -659,10 +659,10 @@ fun ConnectServiceLoginDialog(
                                                 )
                                                 if (SPOTIFY_STATUS_URL_REGEX.matches(currentUrl) ||
                                                     currentUrl.contains("/status") ||
-                                                    currentUrl.contains("open.spotify.com")
+                                                    isAllowedHttpsHost(currentUrl, "open.spotify.com")
                                                 ) {
                                                     if (!tryCompleteCookieCapture(currentUrl, showNotReadyToast = false) &&
-                                                        !currentUrl.contains("open.spotify.com")
+                                                        !isAllowedHttpsHost(currentUrl, "open.spotify.com")
                                                     ) {
                                                         view?.loadUrl("https://open.spotify.com")
                                                     }

@@ -1,0 +1,120 @@
+name: WaveMuzix
+options:
+  bundleIdPrefix: com.tervixa.wavemuzix
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.4"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    APP_GROUP_ID: group.com.tervixa.wavemuzix
+
+targets:
+  WaveMuzix:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: iosApp
+        excludes:
+          - "**/*.entitlements"
+      - path: SharedBridge
+      - path: iosApp/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    info:
+      path: iosApp/Info.plist
+      properties:
+        CFBundleDisplayName: WaveMuzix
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CADisableMinimumFrameDurationOnPhone: true
+        AppGroupIdentifier: $(APP_GROUP_ID)
+        UIBackgroundModes:
+          - audio
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+            CPTemplateApplicationSceneSessionRoleApplication:
+              - UISceneConfigurationName: CarPlay Configuration
+                UISceneClassName: CPTemplateApplicationScene
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).WaveCarPlaySceneDelegate
+    entitlements:
+      path: iosApp/WaveMuzix.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tervixa.wavemuzix
+        MARKETING_VERSION: "2.4.0"
+        CURRENT_PROJECT_VERSION: "29"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        FRAMEWORK_SEARCH_PATHS:
+          - $(inherited)
+          - "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS:
+          - $(inherited)
+          - "-framework"
+          - "WaveMuzixShared"
+    preBuildScripts:
+      - name: Compile KMP Shared Framework
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$SKIP_FRAMEWORK_BUILD" = "YES" ]; then
+            echo "Skipping KMP framework build (SKIP_FRAMEWORK_BUILD=YES)"
+            exit 0
+          fi
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+    dependencies:
+      - target: WaveWidgetsExtension
+        embed: true
+        codeSign: true
+      - sdk: AVFAudio.framework
+      - sdk: AVFoundation.framework
+      - sdk: MediaPlayer.framework
+      - sdk: CarPlay.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: WidgetKit.framework
+
+  WaveWidgetsExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: WaveWidgetsExtension
+      - path: SharedBridge
+      - path: WaveWidgetsExtension/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    info:
+      path: WaveWidgetsExtension/Info.plist
+      properties:
+        CFBundleDisplayName: WaveMuzix Widgets
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupIdentifier: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: WaveWidgetsExtension/WaveWidgetsExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tervixa.wavemuzix.widgets
+        MARKETING_VERSION: "2.4.0"
+        CURRENT_PROJECT_VERSION: "29"
+        GENERATE_INFOPLIST_FILE: false
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) WIDGET_EXTENSION"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework

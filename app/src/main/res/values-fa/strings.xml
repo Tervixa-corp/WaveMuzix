@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">خانه</string>
+    <string name="nav_search">جستجو</string>
+    <string name="nav_library">کتابخانه</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="listen_together">گوش دادن با هم</string>
+    <string name="equalizer">اکولایزر</string>
+    <string name="now_playing">در حال پخش</string>
+    <string name="favorites">علاقه‌مندی‌ها</string>
+</resources>

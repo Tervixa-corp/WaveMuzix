@@ -2,6 +2,7 @@ package com.tervixa.wavemuzix.shared.platform
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import com.tervixa.wavemuzix.shared.lyrics.MultiScriptRomanizer
 import com.tervixa.wavemuzix.shared.model.AudioFxPreset
 import com.tervixa.wavemuzix.shared.model.DohProvider
 import com.tervixa.wavemuzix.shared.model.ProxyConfig
@@ -142,8 +143,10 @@ actual fun createPlatformAudioEffects(): PlatformAudioEffects = object : Platfor
     override fun release() {}
 }
 
+private const val IOS_APP_GROUP_ID = "group.com.tervixa.wavemuzix"
+
 actual fun createPlatformPreferences(): PlatformPreferences {
-    val defaults = NSUserDefaults.standardUserDefaults
+    val defaults = NSUserDefaults(suiteName = IOS_APP_GROUP_ID) ?: NSUserDefaults.standardUserDefaults
     return object : PlatformPreferences {
         override fun getString(key: String, defaultValue: String): String =
             defaults.stringForKey(key) ?: defaultValue
@@ -226,7 +229,7 @@ actual fun createPlatformActions(): PlatformActions = object : PlatformActions {
     override fun openExternalUrl(url: String) {
         NSURL.URLWithString(url)?.let { UIApplication.sharedApplication.openURL(it) }
     }
-    override fun romanize(text: String): String = text
+    override fun romanize(text: String): String = MultiScriptRomanizer.romanize(text)
     override fun logDebug(tag: String, message: String) { NSLog("[%@] %@", tag, message) }
     override fun logError(tag: String, message: String, throwable: Throwable?) {
         NSLog("[%@] ERROR: %@ (%@)", tag, message, throwable?.message ?: "")

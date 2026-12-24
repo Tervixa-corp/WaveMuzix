@@ -45,7 +45,7 @@ compose.desktop {
             )
 
             packageName = "WaveMuzix"
-            packageVersion = "2.0.0"
+            packageVersion = "2.4.0"
             description = "WaveMuzix — Native Compose Multiplatform Music Player"
             copyright = "© 2026 Tervixa. All rights reserved."
             vendor = "Tervixa"

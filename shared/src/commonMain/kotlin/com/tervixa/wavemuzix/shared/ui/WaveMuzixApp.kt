@@ -62,7 +62,13 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.tervixa.wavemuzix.shared.audio.WaveEqualizerController
 import com.tervixa.wavemuzix.shared.data.AppThemeMode
+import com.tervixa.wavemuzix.shared.data.PlayerVisualStyle
+import com.tervixa.wavemuzix.shared.data.TextSizeScale
+import com.tervixa.wavemuzix.shared.lyrics.WaveLyricsController
+import com.tervixa.wavemuzix.shared.playback.WavePlaybackPolicyController
+import com.tervixa.wavemuzix.shared.social.WaveSocialHubController
 import com.tervixa.wavemuzix.shared.data.AudioFxPresets
 import com.tervixa.wavemuzix.shared.data.AudioQualityPreset
 import com.tervixa.wavemuzix.shared.data.SharedMusicPlayer
@@ -103,12 +109,18 @@ fun WaveMuzixApp(
     var currentDestination by remember { mutableStateOf(WaveDestination.HOME) }
     var isPlayerOpen by remember { mutableStateOf(false) }
     var isAudioFxOpen by remember { mutableStateOf(false) }
+    var activeFeatureSheet by remember { mutableStateOf(WaveFeatureSheet.NONE) }
+    val equalizerController = remember { WaveEqualizerController() }
+    val playbackPolicyController = remember { WavePlaybackPolicyController() }
+    val lyricsController = remember { WaveLyricsController() }
+    val socialHubController = remember { WaveSocialHubController() }
     var searchQuery by remember { mutableStateOf("") }
 
     val activeSong = playback.currentSong ?: queueState.activeSong
 
-    PlatformBackHandler(enabled = isAudioFxOpen || isPlayerOpen) {
+    PlatformBackHandler(enabled = activeFeatureSheet != WaveFeatureSheet.NONE || isAudioFxOpen || isPlayerOpen) {
         when {
+            activeFeatureSheet != WaveFeatureSheet.NONE -> activeFeatureSheet = WaveFeatureSheet.NONE
             isAudioFxOpen -> isAudioFxOpen = false
             isPlayerOpen -> isPlayerOpen = false
         }
@@ -203,7 +215,11 @@ fun WaveMuzixApp(
                         onWaveformSeekbarChange = settingsRepository::setUseWaveformSeekbar,
                         onAudioQualityChange = settingsRepository::setAudioQuality,
                         onCrossfadeToggle = { enabled -> settingsRepository.setCrossfade(enabled) },
-                        onOpenAudioFx = { isAudioFxOpen = true }
+                        onOpenAudioFx = { activeFeatureSheet = WaveFeatureSheet.EQUALIZER_DSP },
+                        onOpenFeatureSheet = { activeFeatureSheet = it },
+                        onTextSizeChange = settingsRepository::setTextSizeScale,
+                        onScrollTitlesChange = settingsRepository::setScrollLongTitles,
+                        onPlayerStyleChange = settingsRepository::setPlayerVisualStyle
                     )
                 }
 
@@ -243,6 +259,24 @@ fun WaveMuzixApp(
                             }
                         )
                     }
+                }
+
+                // Feature Hub Modal (10-Band EQ/AutoEq, Listen Together, Scrobbling/Cast/QR, Lyrics/AI, Wrapped, Playback Policy, App Logs)
+                AnimatedVisibility(
+                    visible = activeFeatureSheet != WaveFeatureSheet.NONE,
+                    enter = WaveMotion.overlayEnter(settings.disableHeavyAnimations),
+                    exit = WaveMotion.overlayExit(settings.disableHeavyAnimations)
+                ) {
+                    WaveFeatureHubModal(
+                        activeSheet = activeFeatureSheet,
+                        equalizerController = equalizerController,
+                        playbackPolicyController = playbackPolicyController,
+                        lyricsController = lyricsController,
+                        socialHubController = socialHubController,
+                        history = library.history,
+                        onToast = actions::showToast,
+                        onDismiss = { activeFeatureSheet = WaveFeatureSheet.NONE }
+                    )
                 }
 
                 // Shared AudioFX Preset Overlay
@@ -565,8 +599,13 @@ private fun SharedSettingsScreen(
     onWaveformSeekbarChange: (Boolean) -> Unit,
     onAudioQualityChange: (AudioQualityPreset) -> Unit,
     onCrossfadeToggle: (Boolean) -> Unit,
-    onOpenAudioFx: () -> Unit
+    onOpenAudioFx: () -> Unit,
+    onOpenFeatureSheet: (WaveFeatureSheet) -> Unit = {},
+    onTextSizeChange: (TextSizeScale) -> Unit = {},
+    onScrollTitlesChange: (Boolean) -> Unit = {},
+    onPlayerStyleChange: (PlayerVisualStyle) -> Unit = {}
 ) {
+    var settingsQuery by remember { mutableStateOf("") }
     val isDark = LocalWaveIsDark.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -576,10 +615,50 @@ private fun SharedSettingsScreen(
         item {
             Text("Settings", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
             Text(
-                text = "WaveMuzix v2.0.0 • $capabilitiesLabel",
+                text = "WaveMuzix v2.4.0 • $capabilitiesLabel",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = settingsQuery,
+                onValueChange = { settingsQuery = it },
+                placeholder = { Text("Search settings, EQ, Cast, Wrapped...") },
+                singleLine = true,
+                shape = WavePillShape,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .waveCardSurface(RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainer, isDark, 4.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("WaveMuzix Studio & Feature Hub", style = MaterialTheme.typography.titleMedium)
+                val hubs = listOf(
+                    "10-Band EQ, AutoEq (8,850) & DSP" to WaveFeatureSheet.EQUALIZER_DSP,
+                    "Listen Together Synced Rooms" to WaveFeatureSheet.LISTEN_TOGETHER,
+                    "Scrobbling (Last.fm / ListenBrainz / Libre.fm) & QR Sync" to WaveFeatureSheet.SCROBBLING_CAST,
+                    "Lyrics Providers (8) & AI Translation (Kilo)" to WaveFeatureSheet.LYRICS_AI,
+                    "Listening Wrapped & Activity Heatmap" to WaveFeatureSheet.WRAPPED_ANALYTICS,
+                    "Media Quality, Sleep Timer, Smart Downloads & AiSList" to WaveFeatureSheet.PLAYBACK_POLICY,
+                    "In-App Diagnostic Log Viewer" to WaveFeatureSheet.APP_LOGS,
+                    "Browse, Charts, Moods & Genres" to WaveFeatureSheet.DISCOVERY_BROWSE,
+                    "Moods & Genres Explorer" to WaveFeatureSheet.DISCOVERY_MOODS,
+                    "Podcasts & Long-Track Auto-Resume" to WaveFeatureSheet.DISCOVERY_PODCASTS,
+                    "Track Credits & Artist Discography" to WaveFeatureSheet.TRACK_CREDITS,
+                    "More Albums (Albums / Singles / EPs)" to WaveFeatureSheet.MORE_ALBUMS,
+                    "Share as Image Card (Song/Album/Artist)" to WaveFeatureSheet.SHARE_CARD_BUILDER,
+                    "Song Recognition History (200 Tracks)" to WaveFeatureSheet.RECOGNITION_HISTORY,
+                    "Android Auto & CarPlay Config" to WaveFeatureSheet.ANDROID_AUTO_CONFIG
+                ).filter { settingsQuery.isBlank() || it.first.contains(settingsQuery, ignoreCase = true) }
+                hubs.forEach { (label, sheet) ->
+                    FilterChip(selected = false, onClick = { onOpenFeatureSheet(sheet) }, label = { Text(label) })
+                }
+            }
         }
         item {
             Column(
@@ -608,6 +687,17 @@ private fun SharedSettingsScreen(
                 SettingToggleRow("Glass Surfaces", settings.enableGlassEffects, onGlassEffectsChange)
                 SettingToggleRow("Reduce Motion", settings.disableHeavyAnimations, onReduceMotionChange)
                 SettingToggleRow("Waveform Seekbar", settings.useWaveformSeekbar, onWaveformSeekbarChange)
+                SettingToggleRow("Scroll Long Titles", settings.scrollLongTitles, onScrollTitlesChange)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextSizeScale.entries.forEach { scale ->
+                        FilterChip(selected = settings.textSizeScale == scale, onClick = { onTextSizeChange(scale) }, label = { Text(scale.label) })
+                    }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(PlayerVisualStyle.entries) { style ->
+                        FilterChip(selected = settings.playerVisualStyle == style, onClick = { onPlayerStyleChange(style) }, label = { Text(style.label) })
+                    }
+                }
             }
         }
         item {

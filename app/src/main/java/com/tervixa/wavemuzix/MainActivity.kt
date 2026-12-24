@@ -1,7 +1,9 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class, androidx.compose.animation.ExperimentalSharedTransitionApi::class, androidx.compose.animation.ExperimentalAnimationApi::class)
 package com.tervixa.wavemuzix
 
+import android.content.Intent
 import android.os.Bundle
+import com.tervixa.wavemuzix.service.SongRecognitionTileService
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -95,6 +97,7 @@ class MainActivity : ComponentActivity() {
     private var googleSignInClient: GoogleSignInClient? = null
     private val loginViewModel: LoginViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
+    private val pendingRecognizeSong = mutableStateOf(false)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -117,11 +120,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == SongRecognitionTileService.ACTION_RECOGNIZE_SONG) {
+            pendingRecognizeSong.value = true
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        if (intent?.action == SongRecognitionTileService.ACTION_RECOGNIZE_SONG) { pendingRecognizeSong.value = true }
 
         googleSignInClient = try {
             val webClientId = runCatching { getString(R.string.default_web_client_id) }.getOrDefault("")
@@ -694,6 +706,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        if (intent?.action == SongRecognitionTileService.ACTION_RECOGNIZE_SONG) { pendingRecognizeSong.value = true }
     }
 
     override fun onPause() {
@@ -709,6 +722,7 @@ class MainActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: android.view.KeyEvent?): Boolean {
         if (keyCode == android.view.KeyEvent.KEYCODE_VOLUME_UP || keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN) {
             volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        if (intent?.action == SongRecognitionTileService.ACTION_RECOGNIZE_SONG) { pendingRecognizeSong.value = true }
         }
         return super.onKeyDown(keyCode, event)
     }

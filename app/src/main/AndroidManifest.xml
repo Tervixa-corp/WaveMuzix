@@ -77,8 +77,8 @@
             android:name=".MainActivityLiquidGlass"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher_round"
+            android:icon="@mipmap/ic_launcher_liquid_glass"
+            android:roundIcon="@mipmap/ic_launcher_liquid_glass"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -91,8 +91,8 @@
             android:name=".MainActivityMinimalLight"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_light"
-            android:roundIcon="@mipmap/ic_launcher_light"
+            android:icon="@mipmap/ic_launcher_minimal_light"
+            android:roundIcon="@mipmap/ic_launcher_minimal_light"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -105,8 +105,8 @@
             android:name=".MainActivityMinimalDark"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_dark"
-            android:roundIcon="@mipmap/ic_launcher_dark"
+            android:icon="@mipmap/ic_launcher_minimal_dark"
+            android:roundIcon="@mipmap/ic_launcher_minimal_dark"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -152,5 +152,70 @@
         <activity
             android:name="com.canhub.cropper.CropImageActivity"
             android:theme="@style/Theme.WaveMuzix.Cropper" />
+
+        <activity-alias
+            android:name=".MainActivityOldSchool"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_old_school"
+            android:roundIcon="@mipmap/ic_launcher_old_school"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".MainActivityPixel"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_pixel"
+            android:roundIcon="@mipmap/ic_launcher_pixel"
+            android:label="@string/app_name"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <receiver
+            android:name=".ui.widget.WaveTurntableWidgetReceiver"
+            android:exported="true"
+            android:label="WaveMuzix Turntable">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_turntable_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.widget.WavePlaylistsWidgetReceiver"
+            android:exported="true"
+            android:label="WaveMuzix Playlists">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_playlists_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.widget.WaveListeningInsightsWidgetReceiver"
+            android:exported="true"
+            android:label="WaveMuzix Listening Insights">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_insights_info" />
+        </receiver>
+
     </application>
 </manifest>

@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
+import com.tervixa.wavemuzix.shared.lyrics.MultiScriptRomanizer
 import com.tervixa.wavemuzix.shared.model.AudioFxPreset
 import com.tervixa.wavemuzix.shared.model.DohProvider
 import com.tervixa.wavemuzix.shared.model.ProxyConfig
@@ -166,7 +167,7 @@ actual fun createPlatformSecureStorage(): PlatformSecureStorage {
         }.getOrNull()
     }
     // Fail-closed MEMORY_ONLY fallback if Android Keystore is unavailable (never write plaintext XML).
-    val memoryFallback = LinkedHashMap<String, String>()
+    val memoryFallback = java.util.concurrent.ConcurrentHashMap<String, String>()
     return object : PlatformSecureStorage {
         override val isHardwareBacked: Boolean = encryptedPrefs != null
         override fun getSecret(key: String): String? =
@@ -249,7 +250,7 @@ actual fun createPlatformActions(): PlatformActions = object : PlatformActions {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { ctx.startActivity(intent) }
     }
-    override fun romanize(text: String): String = text
+    override fun romanize(text: String): String = MultiScriptRomanizer.romanize(text)
     override fun logDebug(tag: String, message: String) { Log.d(tag, message) }
     override fun logError(tag: String, message: String, throwable: Throwable?) { Log.e(tag, message, throwable) }
 }

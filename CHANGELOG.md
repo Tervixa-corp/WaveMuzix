@@ -1,4 +1,36 @@
+## [2.4.0] - 2026-12-24
+### Added (30-Agent 10+10+10 Full Implementation & Hardening Sweep)
+- **Offline Feature Store (`WaveOfflineFeatureStore.kt`)**: Atomic JSON persistence for 8,850-profile AutoEq cache, 300-entry PII-scrubbed AppLog ring buffer, 200-track deduplicated Song Recognition history, 365-day Wrapped buckets, and per-output 10-band EQ curves; iOS App Group `group.com.tervixa.wavemuzix` storage routing for WidgetKit & CarPlay.
+- **Real Ktor Social & Lyrics Network Clients (`WaveSocialNetworkClients.kt`, `WaveLyricsNetworkClient.kt`)**: Hardened `wss://` Listen Together WebSocket client (replay window, nonce cache, per-peer rate limit), persistent oldest-first Last.fm/Libre.fm/ListenBrainz offline scrobble queue, Return YouTube Dislike + InnerTube comments client, live 8-provider lyrics engine (KuGou Base64 decode, BetterLyrics JSON unwrap, `Mutex` LRU cache), and 12-provider AI translation including free no-key Kilo + searchable `/models`.
+- **Persistent Library & Download Controls (`WaveLibraryControlRepository.kt`, `PlaylistImportReport.kt`)**: Smart Downloads (top-N most-played, 24h cycle), Downloaded-Only mode, auto-download new playlist tracks, Pause All/Resume/Retry Failed queue controls, case-normalized Block Songs/Artists, AiSList AI-artist filter, and Spotify/Apple Music unmatched-track report.
+- **Audio DSP, Discovery, Wrapped & Platform Polish**: Smooth cubic Bézier AutoEq curve preview, 52-week `WaveYearlyHeatmapCalendar` with streaks, 28.dp Song/Album/Playlist/Artist/Lyrics Share Cards, `WaveAlbumScreen` & `WaveMixForYouScreen` (all 7 discovery screens), Android `OemCompatHelper` (Vivo/OriginOS/MIUI), `SizeMode.Exact` + live `PlaybackService` Glance widget refresh, `ACTION_RECOGNIZE_SONG` intent routing, RTL/CJK/Indic typography fixes + `values-iw`/`values-in` (31 locale folders), WCAG AA `onPrimary` contrast, Android 13+ `<monochrome>` adaptive icons, and Sentry `auto-init=false` opt-in guard.
+
+## [2.3.0] - 2026-12-24
+### Added & Hardened (30-Agent 10+10+10 Wave Audit)
+- **Full 3-Wave Audit & Sign-Off**: Executed all 30 specialist audits across Waves 1/3, 2/3, and 3/3 and synchronized all targets to **v2.3.0 (Build 28)**.
+- **Security & Privacy Fixes**: Applied `WavePiiScrubber` + removed raw `userEmail` in `AppLogger.kt`, enforced strict HTTPS host checks in `ConnectServiceLoginScreen.kt`, and upgraded `AndroidPlatformActuals.kt` `memoryFallback` to `ConcurrentHashMap`.
+- **5-OS Packaging & AltStore**: Renamed Winget manifest to `Tervixa.WaveMuzix.yaml`, added `packaging/ios/altstore-source.json`, and synced `seo/`, `DISTRIBUTION_CHECKLIST.md`, Homebrew, Flatpak AppStream, and `.github/workflows/ios-build.yml` to `2.3.0`.
+
+## [2.2.0] - 2026-12-24
+### Added
+- **Complete iOS Build & Native Integration**: XcodeGen `iosApp/project.yml` (iOS 16.0+, `WaveMuzix` + `WaveWidgetsExtension` targets, App Group `group.com.tervixa.wavemuzix`), Apple `PrivacyInfo.xcprivacy` manifests, `WaveAudioSessionManager` (AirPlay/BT/background audio), `WaveNowPlayingBridge`, `WaveAudioEngineDSP` (10-band EQ + Reverb + Delay + clipping headroom guard), `WaveCarPlaySceneDelegate`, native WidgetKit `WaveWidgetsBundle`, and `.github/workflows/ios-build.yml` macOS-15 Xcode 16 CI workflow.
+- **Discovery, Utility & Visual Polish Screens**: `WaveBrowseScreen`, `WaveMoodScreen`, `WavePodcastsScreen` (auto-resume ≥10-min episodes), `WaveCreditsScreen`, `WaveMoreAlbumsScreen`, `WaveDualCoverCrossfadeArt`, `WaveAutoEqCurvePreview`, `WaveShareCardBuilderScreen` (Song/Album/Playlist/Artist/Lyrics), `WaveRecognitionHistoryScreen` (200 tracks), `WaveAndroidAutoConfigScreen`, `WaveUnofficialBuildBanner`, and `StopScrollMarqueeText`.
+- **Security, Flavor Isolation & R8 Hardening**: `WaveSecurityAndDi.kt` (`WaveServiceLocator`, `WavePiiScrubber`, `RedactedSecret`, Base32 8-char room codes, 90s TTL QR nonces, `wss://` & deep-link validation), isolated `src/full` vs `src/foss` bootstraps & manifests, F-Droid `dependenciesInfo { includeInApk = false }`, strict R8 Full Mode keep rules, `aboutlibraries.json`, and `ktor-client-websockets`.
+- **Audit Fixes**: Added 8 missing base English fallback keys in `values/strings.xml`, aligned Large `TextSizeScale` to `1.18x`, redacted raw emails in `LoginViewModel.kt`, and upgraded `toMpvAudioFilterChain()` with full DSP filters + `alimiter` headroom protection.
+
 # Changelog
+
+## [2.1.0] - 2026-12-24 — Full Feature Parity Release (Widgets, 10-Band EQ/AutoEq, Listen Together, 28 Languages, Cast & Flavors)
+
+### New Features & Modules
+- **3 Jetpack Glance Home Screen Widgets**: Added `WaveTurntableWidget`, `WavePlaylistsWidget`, and `WaveListeningInsightsWidget` branded for WaveMuzix and registered in `AndroidManifest.xml`.
+- **5 Distinct Adaptive Launcher Icons**: Added distinct vector adaptive icons for `Liquid Glass`, `Old-School`, `Minimal Light`, `Minimal Dark`, and `Pixel`.
+- **28 Languages Localization**: Added localized string packs across Android `res/values-*` and Compose Multiplatform `composeResources/values-*`.
+- **10-Band EQ, 22 Presets, Per-Output Curves, AutoEq & Full DSP**: Added `WaveEqualizerEngine.kt` with per-output curves (Speaker, Wired, Bluetooth, Cast), offline searchable AutoEq catalog + 8,850-profile `INDEX.md` parser, Delay, Reverb, Chorus, Flanger, Distortion, Headphone Crossfeed, Night Mode, Mono, Left/Right Balance, and 8D Spatial.
+- **Social, Casting, Scrobbling & Diagnostics**: Added `WaveSocialHub.kt` (Listen Together synced rooms, Last.fm + ListenBrainz + Libre.fm with offline oldest-first retry queue, QR Login Sync, Google/LAN Cast router, 200-track Song Recognition history, Android Auto config, opt-out crash telemetry, and In-App Diagnostic Log Viewer).
+- **Lyrics & AI Expansion**: Added 8 reorderable lyrics providers (WaveMuzix, LRCLIB, BetterLyrics, KuGou, NetEase, lrc.red, Spotify, YouTube Transcript), Multi-Script Romanizer (Greek, Cyrillic, Georgian, Hindi, Malayalam, Tamil, Bengali, Gujarati, Telugu, Kannada), and 12 AI translation providers including free no-key Kilo.
+- **Playback Policies & Wrapped**: Added resume >=10-min tracks, pause on mute, flexible sleep timer (minutes / N songs / end of queue), separate Wi-Fi/Mobile/Download media quality, Smart Downloads / Downloaded-only mode, Blocklist + AiSList AI-artist filter, Listening Wrapped + 28-day heatmap + Share-as-Image card builder.
+- **Themes & Build Flavors**: Added pure-black `AMOLED` theme, Text Size scale (`Small`/`Default`/`Large`), Stop-Scrolling Titles toggle, 3 Player Styles (`Classic`, `M3 Expressive`, `Apple Music`), Settings Search bar, `full` vs `foss` Gradle product flavors (`isMinifyEnabled = true` and `isShrinkResources = true` preserved), and Desktop `mpv`/FFmpeg process bridge.
 
 ## [2.0.0] - 2026-12-24 — Compose Multiplatform (Android, iOS, macOS, Windows & Linux)
 

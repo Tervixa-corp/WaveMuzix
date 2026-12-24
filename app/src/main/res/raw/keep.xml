@@ -1,3 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@mipmap/ic_launcher*,@drawable/ic_app_icon*,@array/preloaded_fonts,@font/*" />
+    tools:shrinkMode="strict"
+    tools:keep="@xml/file_paths,@xml/widget_*_info,@xml/automotive_app_desc,@drawable/ic_wave_*,@mipmap/ic_launcher_*" />

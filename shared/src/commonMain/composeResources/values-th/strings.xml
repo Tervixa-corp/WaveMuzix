@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">หน้าหลัก</string>
+    <string name="nav_search">ค้นหา</string>
+    <string name="nav_library">คลังเพลง</string>
+    <string name="nav_settings">การตั้งค่า</string>
+    <string name="listen_together">ฟังด้วยกัน</string>
+    <string name="equalizer">อีควอไลเซอร์</string>
+    <string name="now_playing">กำลังเล่น</string>
+    <string name="favorites">รายการโปรด</string>
+</resources>

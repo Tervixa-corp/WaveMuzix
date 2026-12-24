@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">Koti</string>
+    <string name="nav_search">Haku</string>
+    <string name="nav_library">Kirjasto</string>
+    <string name="nav_settings">Asetukset</string>
+    <string name="listen_together">Kuuntele yhdessä</string>
+    <string name="equalizer">Taajuuskorjain</string>
+    <string name="now_playing">Nyt soi</string>
+    <string name="favorites">Suosikit</string>
+</resources>

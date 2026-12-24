@@ -98,7 +98,7 @@ class LoginViewModel : ViewModel() {
                 val user = result.user
                 
                 if (user != null) {
-                    AppLogger.info("User signed in: ${user.email}")
+                    AppLogger.info("User signed in: [redacted]")
                     // Update Firestore with email if it's missing (for Admin Portal visibility)
                     val db = com.google.firebase.ktx.Firebase.firestore
                     db.collection("users").document(user.uid).set(
@@ -154,7 +154,7 @@ class LoginViewModel : ViewModel() {
                 
                 _showOtpScreen.value = true
                 startResendTimer()
-                AppLogger.info("OTP sent for signup: $trimmedEmail")
+                AppLogger.info("OTP sent for signup: [redacted]")
                 android.widget.Toast.makeText(context, "OTP sent to $email", android.widget.Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 _error.value = e.localizedMessage ?: "Failed to send OTP"
@@ -188,8 +188,8 @@ class LoginViewModel : ViewModel() {
                 
                 _showOtpScreen.value = true
                 startResendTimer()
-                AppLogger.info("OTP sent for password reset: $trimmedEmail")
-                android.widget.Toast.makeText(context, "Reset OTP sent to $trimmedEmail", android.widget.Toast.LENGTH_LONG).show()
+                AppLogger.info("OTP sent for password reset: [redacted]")
+                android.widget.Toast.makeText(context, "Reset OTP sent to [redacted]", android.widget.Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 _error.value = e.localizedMessage ?: "Failed to send reset OTP"
             } finally {
@@ -256,7 +256,7 @@ class LoginViewModel : ViewModel() {
                 }
 
                 SettingsManager(context).phoneNumber = data.phoneNumber
-                AppLogger.info("New user registered: ${data.email}")
+                AppLogger.info("New user registered: [redacted]")
                 _showOtpScreen.value = false
                 onSuccess()
             } catch (e: Exception) {
@@ -354,7 +354,7 @@ class LoginViewModel : ViewModel() {
                 
                 // Save/Update user info in Firestore for Admin visibility
                 if (user != null) {
-                    AppLogger.info("Google Sign-In successful: ${user.email}")
+                    AppLogger.info("Google Sign-In successful: [redacted]")
                     val db = Firebase.firestore
                     db.collection("users").document(user.uid).set(
                         mapOf(

@@ -675,7 +675,7 @@ class SettingsManager(context: Context) {
     val textSizeScale: Float
         get() = when (textSizeMode) {
             "Small" -> 0.90f
-            "Large" -> 1.15f
+            "Large" -> 1.18f
             else -> 1.0f
         }
 

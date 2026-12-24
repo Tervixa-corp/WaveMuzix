@@ -1,5 +1,7 @@
 package com.tervixa.wavemuzix.utils
 
+import com.tervixa.wavemuzix.shared.core.WavePiiScrubber
+
 import android.util.Log
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
@@ -20,19 +22,19 @@ object AppLogger {
         if (!com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) return
             val user = com.tervixa.wavemuzix.data.FirebaseGuard.safeCurrentUser()
         val logData = hashMapOf(
-            "message" to message,
+            "message" to WavePiiScrubber.scrubText(message),
             "level" to level.name,
             "timestamp" to System.currentTimeMillis(),
-            "userEmail" to user?.email,
+            "userEmail" to null,
             "userId" to user?.uid
         )
 
         // Log to Logcat
         when (level) {
-            Level.INFO -> Log.i(TAG, message)
-            Level.WARN -> Log.w(TAG, message)
-            Level.ERROR -> Log.e(TAG, message)
-            Level.DEBUG -> Log.d(TAG, message)
+            Level.INFO -> Log.i(TAG, WavePiiScrubber.scrubText(message))
+            Level.WARN -> Log.w(TAG, WavePiiScrubber.scrubText(message))
+            Level.ERROR -> Log.e(TAG, WavePiiScrubber.scrubText(message))
+            Level.DEBUG -> Log.d(TAG, WavePiiScrubber.scrubText(message))
         }
 
         // Log to Firestore (Async)

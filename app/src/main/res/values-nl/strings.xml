@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Zoeken</string>
+    <string name="nav_library">Bibliotheek</string>
+    <string name="nav_settings">Instellingen</string>
+    <string name="listen_together">Samen luisteren</string>
+    <string name="equalizer">Equalizer</string>
+    <string name="now_playing">Nu aan het spelen</string>
+    <string name="favorites">Favorieten</string>
+</resources>

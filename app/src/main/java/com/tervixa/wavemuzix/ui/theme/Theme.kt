@@ -112,7 +112,7 @@ private val AmoledColorScheme = darkColorScheme(
     tertiary = Pink80,
     background = Color.Black,
     surface = Color.Black,
-    surfaceContainer = Color(0xFF0A0A0C),
+    surfaceContainer = Color(0xFF101014),
     surfaceContainerHigh = Color(0xFF141418),
     surfaceContainerHighest = Color(0xFF1E1E24),
     onPrimary = TextPrimary,
@@ -157,7 +157,7 @@ fun WaveMuzixTheme(
         useDynamicWallpaper && amoledTheme -> dynamicDarkColorScheme(context).copy(
             background = Color.Black,
             surface = Color.Black,
-            surfaceContainer = Color(0xFF0A0A0C),
+            surfaceContainer = Color(0xFF101014),
         )
         useDynamicWallpaper && darkTheme -> dynamicDarkColorScheme(context).copy(
             background = DeepBlack,
@@ -173,7 +173,7 @@ fun WaveMuzixTheme(
                 isAlbumArt -> com.tervixa.wavemuzix.data.MusicPlayer.accentColors.firstOrNull() ?: accentColor
                 else -> AccentPrimary
             }
-            val onP = if (isAlbumArt && p.luminance() > 0.55f) Color.Black else AmoledColorScheme.onPrimary
+            val onP = if (p.luminance() > 0.179f) Color.Black else Color.White
             AmoledColorScheme.copy(primary = p, onPrimary = onP)
         }
         darkTheme -> {
@@ -183,7 +183,7 @@ fun WaveMuzixTheme(
                 isAlbumArt -> com.tervixa.wavemuzix.data.MusicPlayer.accentColors.firstOrNull() ?: accentColor
                 else -> AccentPrimary
             }
-            val onP = if (isAlbumArt && p.luminance() > 0.55f) Color.Black else DarkColorScheme.onPrimary
+            val onP = if (p.luminance() > 0.179f) Color.Black else Color.White
             DarkColorScheme.copy(primary = p, onPrimary = onP)
         }
         else -> {
@@ -193,7 +193,7 @@ fun WaveMuzixTheme(
                 isAlbumArt -> com.tervixa.wavemuzix.data.MusicPlayer.accentColors.firstOrNull() ?: accentColor
                 else -> AccentPrimary
             }
-            val onP = if (isAlbumArt && p.luminance() > 0.55f) Color.Black else LightColorScheme.onPrimary
+            val onP = if (p.luminance() > 0.179f) Color.Black else Color.White
             LightColorScheme.copy(primary = p, onPrimary = onP)
         }
     }

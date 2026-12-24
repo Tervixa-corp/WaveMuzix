@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">首頁</string>
+    <string name="nav_search">搜尋</string>
+    <string name="nav_library">音樂庫</string>
+    <string name="nav_settings">設定</string>
+    <string name="listen_together">一起聽</string>
+    <string name="equalizer">等化器</string>
+    <string name="now_playing">正在播放</string>
+    <string name="favorites">我的最愛</string>
+</resources>

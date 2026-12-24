@@ -1,0 +1,21 @@
+{
+  "name": "WaveMuzix Official Source",
+  "identifier": "com.tervixa.wavemuzix.altstore",
+  "sourceURL": "https://wavemuzix.tervixa.in/altstore-source.json",
+  "apps": [
+    {
+      "name": "WaveMuzix",
+      "bundleIdentifier": "com.tervixa.wavemuzix",
+      "developerName": "Tervixa",
+      "versions": [
+        {
+          "version": "2.4.0",
+          "buildVersion": "29",
+          "date": "2026-12-24",
+          "minOSVersion": "16.0",
+          "localizedDescription": "Full Compose Multiplatform release with WidgetKit, CarPlay, 10-band EQ, 8,850 AutoEq profiles, 28 languages, and Listen Together."
+        }
+      ]
+    }
+  ]
+}

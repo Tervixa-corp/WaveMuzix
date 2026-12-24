@@ -2,6 +2,7 @@ package com.tervixa.wavemuzix.shared.platform
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
+import com.tervixa.wavemuzix.shared.lyrics.MultiScriptRomanizer
 import com.tervixa.wavemuzix.shared.model.AudioFxPreset
 import com.tervixa.wavemuzix.shared.model.DohProvider
 import com.tervixa.wavemuzix.shared.model.ProxyConfig
@@ -60,11 +61,39 @@ actual fun currentPerformanceTier(): PlatformPerformanceTier {
 
 actual fun currentEpochMillis(): Long = System.currentTimeMillis()
 
+
+/**
+ * Native Desktop mpv / FFmpeg process bridge for macOS, Windows, and Linux.
+ * Launches `mpv --no-video` with optional `--af` 10-band EQ/DSP filters when `mpv` is installed on PATH.
+ */
+object DesktopMpvBridge {
+    @Volatile
+    private var activeProcess: Process? = null
+
+    fun playUrl(url: String, audioFilters: String = ""): Boolean {
+        stop()
+        if (url.isBlank()) return false
+        return runCatching {
+            val cmd = mutableListOf("mpv", "--no-video", "--really-quiet")
+            if (audioFilters.isNotBlank()) cmd += "--af=$audioFilters"
+            cmd += url
+            activeProcess = ProcessBuilder(cmd).redirectErrorStream(true).start()
+            true
+        }.getOrDefault(false)
+    }
+
+    fun stop() {
+        runCatching { activeProcess?.destroyForcibly() }
+        activeProcess = null
+    }
+}
+
 actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformAudioEngine {
     private val _state = MutableStateFlow(PlaybackStateSnapshot())
     override val playbackState: StateFlow<PlaybackStateSnapshot> = _state.asStateFlow()
 
     override fun prepareAndPlay(song: Song, startPositionMs: Long) {
+        if (song.streamUrl.isNotBlank()) DesktopMpvBridge.playUrl(song.streamUrl)
         _state.update {
             it.copy(
                 currentSong = song,
@@ -82,7 +111,7 @@ actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformA
     override fun seekTo(positionMs: Long) = _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
     override fun setVolume(volume: Float) = _state.update { it.copy(volume = volume.coerceIn(0f, 1f)) }
     override fun setPlaybackParameters(speed: Float, pitch: Float) = _state.update { it.copy(speed = speed, pitch = pitch) }
-    override fun stop() = _state.update { it.copy(isPlaying = false, positionMs = 0L) }
+    override fun stop() { DesktopMpvBridge.stop(); _state.update { it.copy(isPlaying = false, positionMs = 0L) } }
     override fun release() = stop()
 }
 
@@ -208,7 +237,7 @@ actual fun createPlatformActions(): PlatformActions = object : PlatformActions {
             }
         }
     }
-    override fun romanize(text: String): String = text
+    override fun romanize(text: String): String = MultiScriptRomanizer.romanize(text)
     override fun logDebug(tag: String, message: String) { println("D/$tag: $message") }
     override fun logError(tag: String, message: String, throwable: Throwable?) {
         System.err.println("E/$tag: $message ${throwable?.message.orEmpty()}")

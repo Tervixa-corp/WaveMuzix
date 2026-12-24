@@ -1,7 +1,7 @@
 cask "wavemuzix" do
   arch arm: "arm64", intel: "x64"
 
-  version "2.0.0"
+  version "2.4.0"
   sha256 arm:   "<ARM64_DMG_SHA256>",
          intel: "<X64_DMG_SHA256>"
 

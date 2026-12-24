@@ -17,7 +17,9 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import java.util.Locale
 import com.tervixa.wavemuzix.R
 
 /**
@@ -52,18 +54,29 @@ fun buildWaveTypography(
     forceDark: Boolean = LocalForceDarkText.current,
     textScale: Float = com.tervixa.wavemuzix.data.SettingsManager.reactiveTextSizeScale,
 ): Typography {
+    val lang = Locale.getDefault().language.lowercase(Locale.ROOT)
+    val isComplexScript = lang in setOf("hi", "ml", "ja", "ko", "zh", "th", "ar", "fa", "he", "iw")
+    val lineHeightMult = when (lang) {
+        "hi", "ml", "th" -> 1.15f
+        "ja", "ko", "zh", "ar", "fa", "he", "iw" -> 1.10f
+        else -> 1.0f
+    }
+
     fun scaleStyle(style: TextStyle): TextStyle {
-        if (textScale == 1.0f) return style
-        return style.copy(
-            fontSize = style.fontSize * textScale,
-            lineHeight = style.lineHeight * textScale,
-        )
+        val fs = if (style.fontSize.isSpecified) style.fontSize * textScale else style.fontSize
+        val lh = if (style.lineHeight.isSpecified) style.lineHeight * textScale * lineHeightMult else style.lineHeight
+        val ls = if (isComplexScript && style.letterSpacing.isSpecified && style.letterSpacing.value < 0f) {
+            0.sp
+        } else {
+            style.letterSpacing
+        }
+        return style.copy(fontSize = fs, lineHeight = lh, letterSpacing = ls)
     }
     val titleColor = if (forceDark) Color.White else colorScheme.onBackground
     val bodyColor = if (forceDark) Color(0xFFA8A8A8) else colorScheme.onSurfaceVariant
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val textDirection = if (rtl) TextDirection.Content else TextDirection.Unspecified
-    val textAlign = if (rtl) TextAlign.Right else TextAlign.Unspecified
+    val textAlign = TextAlign.Unspecified
     val defaultLineHeightStyle = LineHeightStyle(
         alignment = LineHeightStyle.Alignment.Center,
         trim = LineHeightStyle.Trim.None,
@@ -236,7 +249,7 @@ fun buildWaveTypography(
             lineHeightStyle = defaultLineHeightStyle,
         ),
     )
-    return if (textScale == 1.0f) base else Typography(
+    return if (textScale == 1.0f && !isComplexScript) base else Typography(
         displayLarge = scaleStyle(base.displayLarge),
         displayMedium = scaleStyle(base.displayMedium),
         displaySmall = scaleStyle(base.displaySmall),

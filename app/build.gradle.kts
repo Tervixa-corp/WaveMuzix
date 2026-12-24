@@ -69,8 +69,8 @@ android {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 36
-        versionCode = 25
-        versionName = "2.0.0"
+        versionCode = 29
+        versionName = "2.4.0"
 
         // All secrets and external service endpoints are injected via local.properties or CI env vars.
         // Never commit real credentials to version control. See local.properties.example.
@@ -110,6 +110,31 @@ android {
                     .ifBlank { plainProp("RELEASE_KEY_PASSWORD") }
                     .ifBlank { keystoreInfoValue("Key password", ksDir) }
             }
+        }
+    }
+
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("full") {
+            dimension = "distribution"
+            proguardFile("src/full/proguard-rules.pro")
+            buildConfigField("boolean", "IS_FOSS_BUILD", "false")
+            buildConfigField("boolean", "CAST_ENABLED", "true")
+            buildConfigField("boolean", "CRASH_REPORTING_ENABLED", "true")
+        }
+        create("foss") {
+            dimension = "distribution"
+            applicationIdSuffix = ".foss"
+            versionNameSuffix = "-foss"
+            buildConfigField("boolean", "IS_FOSS_BUILD", "true")
+            buildConfigField("boolean", "CAST_ENABLED", "false")
+            buildConfigField("boolean", "CRASH_REPORTING_ENABLED", "false")
         }
     }
 
@@ -237,6 +262,16 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.canhub.cropper)
 
+
+    // Jetpack Glance Home Screen Widgets
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.glance.material3)
+
+    // Audio Output Routing & Google Cast (Full flavor only; FOSS stays GMS-free)
+    implementation(libs.androidx.mediarouter)
+    "fullImplementation"(libs.play.services.cast)
+    "fullImplementation"(libs.sentry.android)
+
     // Testing
     testImplementation(libs.junit)
     testImplementation(libs.mockito.kotlin)
@@ -251,4 +286,5 @@ dependencies {
 // open-source builds succeed out-of-the-box without committing Firebase credentials.
 if (hasGoogleServicesJson) {
     apply(plugin = "com.google.gms.google-services")
+    tasks.matching { it.name.startsWith("processFoss") && it.name.endsWith("GoogleServices") }.configureEach { enabled = false }
 }

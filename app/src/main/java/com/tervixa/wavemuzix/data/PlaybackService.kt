@@ -9,7 +9,15 @@ import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
+import androidx.glance.appwidget.updateAll
 import androidx.media3.session.MediaSessionService
+import com.tervixa.wavemuzix.ui.widget.WaveListeningInsightsWidget
+import com.tervixa.wavemuzix.ui.widget.WaveTurntableWidget
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.datasource.DataSourceBitmapLoader
@@ -20,6 +28,14 @@ class PlaybackService : MediaSessionService() {
     private lateinit var notificationProvider: MediaPlayerNotification
     private var observedPlayer: androidx.media3.common.Player? = null
     private var activeSessionListener: androidx.media3.common.Player.Listener? = null
+    private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private fun refreshWidgets() {
+        widgetScope.launch {
+            runCatching { WaveTurntableWidget().updateAll(applicationContext) }
+            runCatching { WaveListeningInsightsWidget().updateAll(applicationContext) }
+        }
+    }
 
     private fun wrapPlayer(player: androidx.media3.common.Player): androidx.media3.common.Player {
         return object : ForwardingPlayer(player) {
@@ -74,6 +90,7 @@ class PlaybackService : MediaSessionService() {
         val sessionListener = object : androidx.media3.common.Player.Listener {
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 Log.d("PlaybackService", "onMediaItemTransition: Reason=$reason")
+                refreshWidgets()
                 mediaSession?.let { session ->
                     // Force framework to call onUpdateNotification
                     onUpdateNotification(session, false)
@@ -88,6 +105,7 @@ class PlaybackService : MediaSessionService() {
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                refreshWidgets()
                 if (isPlaying) {
                     mediaSession?.let { session ->
                         runCatching { onUpdateNotification(session, false) }
@@ -241,6 +259,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        widgetScope.cancel()
         activeSessionListener?.let { listener ->
             observedPlayer?.removeListener(listener)
         }

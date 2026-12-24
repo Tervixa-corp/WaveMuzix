@@ -1,0 +1,131 @@
+{
+  "metadata": {
+    "generated": "2026-12-24T00:00:00Z",
+    "app": "WaveMuzix",
+    "version": "2.4.0"
+  },
+  "libraries": [
+    {
+      "uniqueId": "org.jetbrains.compose:compose-multiplatform",
+      "artifactVersion": "1.8.2",
+      "name": "Compose Multiplatform",
+      "description": "Declarative UI framework for Android, iOS, and Desktop JVM.",
+      "website": "https://www.jetbrains.com/compose-multiplatform/",
+      "developers": [
+        {
+          "name": "JetBrains"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "uniqueId": "io.ktor:ktor-client-core",
+      "artifactVersion": "3.1.0",
+      "name": "Ktor Client",
+      "description": "Asynchronous multiplatform HTTP and WebSocket client.",
+      "website": "https://ktor.io",
+      "developers": [
+        {
+          "name": "JetBrains"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "uniqueId": "androidx.media3:media3-exoplayer",
+      "artifactVersion": "1.5.1",
+      "name": "AndroidX Media3 ExoPlayer",
+      "description": "Hardware-accelerated media playback engine for Android.",
+      "website": "https://developer.android.com/media/media3",
+      "developers": [
+        {
+          "name": "The Android Open Source Project"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "uniqueId": "androidx.glance:glance-appwidget",
+      "artifactVersion": "1.1.1",
+      "name": "AndroidX Glance AppWidget",
+      "description": "Compose-style API for Android home screen widgets (CVE-2024-7254 patched).",
+      "website": "https://developer.android.com/jetpack/androidx/releases/glance",
+      "developers": [
+        {
+          "name": "The Android Open Source Project"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "uniqueId": "org.jetbrains.kotlinx:kotlinx-serialization-json",
+      "artifactVersion": "1.8.0",
+      "name": "kotlinx.serialization",
+      "description": "Kotlin multiplatform reflectionless serialization.",
+      "website": "https://github.com/Kotlin/kotlinx.serialization",
+      "developers": [
+        {
+          "name": "JetBrains"
+        }
+      ],
+      "licenses": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "uniqueId": "io.github.jaakkopasanen:autoeq",
+      "artifactVersion": "2026",
+      "name": "AutoEq Headphone Database",
+      "description": "Parametric and graphic EQ frequency response profiles for 8,850 headphones.",
+      "website": "https://github.com/jaakkopasanen/AutoEq",
+      "developers": [
+        {
+          "name": "Jaakko Pasanen"
+        }
+      ],
+      "licenses": [
+        "MIT"
+      ]
+    },
+    {
+      "uniqueId": "mpv-player:mpv",
+      "artifactVersion": "0.39.0",
+      "name": "mpv Media Player (Desktop Bridge)",
+      "description": "External native desktop audio/video player invoked via IPC/process bridge.",
+      "website": "https://mpv.io",
+      "developers": [
+        {
+          "name": "mpv Developers"
+        }
+      ],
+      "licenses": [
+        "GPL-3.0-or-later"
+      ]
+    }
+  ],
+  "licenses": {
+    "Apache-2.0": {
+      "name": "Apache License 2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+      "hash": "Apache-2.0"
+    },
+    "MIT": {
+      "name": "MIT License",
+      "url": "https://opensource.org/licenses/MIT",
+      "hash": "MIT"
+    },
+    "GPL-3.0-or-later": {
+      "name": "GNU General Public License v3.0 or later",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+      "hash": "GPL-3.0-or-later"
+    }
+  }
+}

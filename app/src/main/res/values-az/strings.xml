@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">Ana səhifə</string>
+    <string name="nav_search">Axtarış</string>
+    <string name="nav_library">Kitabxana</string>
+    <string name="nav_settings">Ayarlar</string>
+    <string name="listen_together">Birlikdə dinlə</string>
+    <string name="equalizer">Ekvalayzer</string>
+    <string name="now_playing">İndi oxunur</string>
+    <string name="favorites">Sevimlilər</string>
+</resources>

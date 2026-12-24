@@ -89,6 +89,13 @@ val WaveDarkColorScheme = darkColorScheme(
     outline = WaveColors.DarkOutline
 )
 
+val WaveAmoledColorScheme = WaveDarkColorScheme.copy(
+    background = Color(0xFF000000),
+    surface = Color(0xFF000000),
+    surfaceContainer = Color(0xFF101014),
+    surfaceContainerHigh = Color(0xFF141418)
+)
+
 val WaveLightColorScheme = lightColorScheme(
     primary = WaveColors.LightPrimary,
     onPrimary = WaveColors.LightOnPrimary,
@@ -258,11 +265,16 @@ fun WaveMuzixTheme(
     val isDark = when (themeMode) {
         AppThemeMode.SYSTEM -> systemDark
         AppThemeMode.LIGHT -> false
-        AppThemeMode.DARK -> true
+        AppThemeMode.DARK, AppThemeMode.AMOLED -> true
     }
 
     val dynamicScheme = if (useDynamicColor) platformDynamicColorScheme(isDark) else null
-    val colorScheme = dynamicScheme ?: if (isDark) WaveDarkColorScheme else WaveLightColorScheme
+    val colorScheme = when {
+        themeMode == AppThemeMode.AMOLED -> WaveAmoledColorScheme
+        dynamicScheme != null -> dynamicScheme
+        isDark -> WaveDarkColorScheme
+        else -> WaveLightColorScheme
+    }
 
     ApplyPlatformSystemBars(isDarkTheme = isDark)
 

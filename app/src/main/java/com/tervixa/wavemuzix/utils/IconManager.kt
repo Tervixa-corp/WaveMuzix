@@ -14,18 +14,22 @@ object IconManager {
     val ICON_OPTIONS = listOf(
         "Auto (Follow Theme)",
         "Liquid Glass",
+        "Old School",
         "Classic Light",
         "Classic Dark",
         "Minimalism Light",
         "Minimalism Dark",
+        "Pixel",
     )
 
     private val aliasMap = mapOf(
         "Classic Light" to "MainActivityLight",
         "Classic Dark" to "MainActivityDark",
         "Liquid Glass" to "MainActivityLiquidGlass",
+        "Old School" to "MainActivityOldSchool",
         "Minimalism Light" to "MainActivityMinimalLight",
         "Minimalism Dark" to "MainActivityMinimalDark",
+        "Pixel" to "MainActivityPixel",
     )
 
     fun applySelectedIcon(context: Context, iconStyle: String, themeMode: String = "System") {

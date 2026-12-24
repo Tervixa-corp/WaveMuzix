@@ -83,7 +83,7 @@
 -keep class com.tervixa.wavemuzix.MainActivityLiquidGlass { *; }
 -keep class com.tervixa.wavemuzix.MainActivityMinimalLight { *; }
 -keep class com.tervixa.wavemuzix.MainActivityMinimalDark { *; }
--keep class com.tervixa.wavemuzix.** { *; }
+# Scoped keeps above retain DTOs, Room entities, and entry-points while keeping R8 shrinking active
 -keep class androidx.security.crypto.** { *; }
 -keep class com.google.crypto.tink.** { *; }
 -keep class com.google.protobuf.** { *; }
@@ -102,3 +102,22 @@
 -keep class com.grack.nanojson.** { *; }
 -keep class dev.chrisbanes.haze.** { *; }
 -keep class com.kashif_e.backdrop.** { *; }
+# --- WaveMuzix v2.2.0 R8 Full Mode Hardening ---
+-keep class * implements androidx.glance.appwidget.action.ActionCallback {
+    public <init>();
+}
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver {
+    public <init>();
+}
+-keep class io.ktor.client.engine.** implements io.ktor.client.HttpClientEngineFactory {
+    public <init>();
+}
+-keep class kotlinx.coroutines.internal.MainDispatcherFactory { *; }
+-keep class * extends androidx.core.content.FileProvider {
+    public <init>();
+}
+-keepclassmembers class * extends androidx.media3.exoplayer.source.MediaSource$Factory {
+    public <init>(...);
+}
+-dontwarn io.ktor.util.**
+-dontwarn org.slf4j.**

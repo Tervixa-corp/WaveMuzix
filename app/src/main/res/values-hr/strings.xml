@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WaveMuzix</string>
+    <string name="nav_home">Početna</string>
+    <string name="nav_search">Pretraži</string>
+    <string name="nav_library">Biblioteka</string>
+    <string name="nav_settings">Postavke</string>
+    <string name="listen_together">Slušaj zajedno</string>
+    <string name="equalizer">Ekvilajzer</string>
+    <string name="now_playing">Trenutno svira</string>
+    <string name="favorites">Favoriti</string>
+</resources>

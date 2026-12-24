@@ -18,7 +18,20 @@ import kotlinx.coroutines.flow.update
 enum class AppThemeMode {
     SYSTEM,
     LIGHT,
-    DARK
+    DARK,
+    AMOLED
+}
+
+enum class TextSizeScale(val label: String, val multiplier: Float) {
+    SMALL("Small", 0.9f),
+    DEFAULT("Default", 1.0f),
+    LARGE("Large", 1.15f)
+}
+
+enum class PlayerVisualStyle(val label: String) {
+    CLASSIC("Classic"),
+    MATERIAL_3_EXPRESSIVE("M3 Expressive"),
+    APPLE_MUSIC("Apple Music")
 }
 
 enum class AudioQualityPreset(val label: String, val targetBitrateKbps: Int) {
@@ -34,6 +47,10 @@ data class WaveSettingsState(
     val enableGlassEffects: Boolean = true,
     val disableHeavyAnimations: Boolean = false,
     val useWaveformSeekbar: Boolean = true,
+    val textSizeScale: TextSizeScale = TextSizeScale.DEFAULT,
+    val scrollLongTitles: Boolean = true,
+    val playerVisualStyle: PlayerVisualStyle = PlayerVisualStyle.MATERIAL_3_EXPRESSIVE,
+    val animatedAlbumArt: Boolean = true,
     val audioQuality: AudioQualityPreset = AudioQualityPreset.HIGH,
     val crossfadeEnabled: Boolean = false,
     val crossfadeDurationSec: Int = 5,
@@ -177,6 +194,26 @@ class WaveSettingsRepository(
     }
 
     fun getAiApiKey(): String? = secureStorage.getSecret(SECRET_AI_API_KEY)
+
+    fun setTextSizeScale(scale: TextSizeScale) {
+        prefs.putInt("wave_text_size_scale", scale.ordinal)
+        _state.update { it.copy(textSizeScale = scale) }
+    }
+
+    fun setScrollLongTitles(enabled: Boolean) {
+        prefs.putBoolean("wave_scroll_long_titles", enabled)
+        _state.update { it.copy(scrollLongTitles = enabled) }
+    }
+
+    fun setPlayerVisualStyle(style: PlayerVisualStyle) {
+        prefs.putInt("wave_player_visual_style", style.ordinal)
+        _state.update { it.copy(playerVisualStyle = style) }
+    }
+
+    fun setAnimatedAlbumArt(enabled: Boolean) {
+        prefs.putBoolean("wave_animated_album_art", enabled)
+        _state.update { it.copy(animatedAlbumArt = enabled) }
+    }
 
     fun setDiscordRpcEnabled(enabled: Boolean) {
         prefs.putBoolean(KEY_DISCORD_RPC, enabled)

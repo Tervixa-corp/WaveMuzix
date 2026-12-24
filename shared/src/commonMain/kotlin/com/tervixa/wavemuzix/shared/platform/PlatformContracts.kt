@@ -42,8 +42,8 @@ data class PlatformCapabilities(
     val supportsDiscordRpc: Boolean,
     val supportsHardwareEq: Boolean,
     val supportsDesktopShortcuts: Boolean,
-    val appVersionName: String = "2.0.0",
-    val appVersionCode: Int = 25
+    val appVersionName: String = "2.4.0",
+    val appVersionCode: Int = 29
 )
 
 data class PlaybackStateSnapshot(
