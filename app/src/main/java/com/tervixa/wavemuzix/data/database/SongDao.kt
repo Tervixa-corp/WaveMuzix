@@ -59,7 +59,6 @@ interface SongDao {
     @Query("SELECT * FROM palette_cache WHERE videoId = :videoId")
     suspend fun getPaletteByVideoId(videoId: String): PaletteCacheEntity?
 
-    // Timestamped Play Events for real Analytics
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlayEvent(event: PlayEventEntity)
 
@@ -117,7 +116,6 @@ interface SongDao {
         )
     }
 
-    // Followed Artists
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFollowedArtist(artist: FollowedArtistEntity)
 

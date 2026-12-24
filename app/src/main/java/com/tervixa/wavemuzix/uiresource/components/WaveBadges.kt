@@ -36,9 +36,6 @@ import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.BuildConfig
 import java.util.Calendar
 
-/**
- * Compact "E" explicit badge.
- */
 @Composable
 fun WaveExplicitBadge(modifier: Modifier = Modifier) {
     Box(
@@ -59,9 +56,6 @@ fun WaveExplicitBadge(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Compact red "LIVE" pill badge.
- */
 @Composable
 fun WaveLiveBadge(modifier: Modifier = Modifier) {
     Box(
@@ -83,9 +77,6 @@ fun WaveLiveBadge(modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Dark scrim overlay with live 6-bar equalizer shown on top of the currently active track's thumbnail.
- */
 @Composable
 fun WaveActivePlayingOverlay(
     isPlaying: Boolean,
@@ -103,10 +94,6 @@ fun WaveActivePlayingOverlay(
     }
 }
 
-/**
- * WaveMuzix Recap / Analytics entry banner placed near the bottom of the Home feed
- * (parity with WaveMuzix's WrappedEntryCard, wired to WaveMuzix's AnalyticsScreen).
- */
 @Composable
 fun WaveWrappedEntryCard(
     onClick: () -> Unit,
@@ -202,9 +189,6 @@ fun WaveWrappedEntryCard(
     }
 }
 
-/**
- * Branded WaveMuzix end-of-page footer with MiniPlayer + BottomNav clearance.
- */
 @Composable
 fun WaveEndOfPage(
     modifier: Modifier = Modifier,

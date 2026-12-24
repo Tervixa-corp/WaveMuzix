@@ -61,13 +61,6 @@ import com.tervixa.wavemuzix.uiresource.components.WaveHomeTokens
 import com.tervixa.wavemuzix.uiresource.components.WaveLogoPlaceholderBox
 import com.tervixa.wavemuzix.uiresource.components.waveBouncyClick
 
-/**
- * WaveMuzix Charts section:
- * - "Charts" header + country selector pill (`RoundedCornerShape(40)`)
- * - Top Songs (3-row horizontal snap grid with rank + rank delta)
- * - Top Music Videos (16:9 horizontal carousel)
- * - Top Artists (3-row ranked horizontal grid)
- */
 @Composable
 fun WaveMuzixChartSection(
     chartData: HomeChartResponse?,

@@ -35,10 +35,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Modern Home loading splash screen with animated soundwave equalizer bars
- * and soft ambient glow.
- */
 @Composable
 fun HomeLoadingSplash() {
     val primaryColor = MaterialTheme.colorScheme.primary

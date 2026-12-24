@@ -33,15 +33,12 @@ object DataBackupManager {
                 val gson = Gson()
                 val dir = getBackupDir(context)
 
-                // Backup Favorites
                 val favorites = songDao.getAllFavorites().first()
                 File(dir, FAVORITES_FILE).writeText(gson.toJson(favorites))
 
-                // Backup Playlists
                 val playlists = playlistDao.getAllPlaylists().first()
                 File(dir, PLAYLISTS_FILE).writeText(gson.toJson(playlists))
 
-                // Backup Playlist Songs (Flattened for simplicity)
                 val allPlaylistSongs = mutableListOf<PlaylistSongEntity>()
                 playlists.forEach { playlist ->
                     val songs = playlistDao.getSongsInPlaylist(playlist.id).first()
@@ -49,7 +46,6 @@ object DataBackupManager {
                 }
                 File(dir, PLAYLIST_SONGS_FILE).writeText(gson.toJson(allPlaylistSongs))
 
-                // Backup non-secret WaveMuzix settings (strictly excluding secrets & large feed caches)
                 fun isSafeSettingKey(k: String): Boolean {
                     val lower = k.lowercase()
                     return !lower.contains("token") &&
@@ -72,9 +68,8 @@ object DataBackupManager {
                 settingsTmp.writeText(gson.toJson(safePrefs))
                 settingsTmp.renameTo(File(dir, "settings.json"))
 
-                // Also sync to Firebase if user is logged in
                 FirebaseSyncManager.syncToFirebase(context)
-                
+
                 Log.d("DataBackupManager", "All data backed up successfully to internal storage and Firebase.")
             } catch (e: Exception) {
                 Log.e("DataBackupManager", "Backup failed", e)
@@ -91,7 +86,6 @@ object DataBackupManager {
                 val gson = Gson()
                 val dir = getBackupDir(context)
 
-                // 1. Restore Favorites
                 val favFile = File(dir, FAVORITES_FILE)
                 if (favFile.exists()) {
                     runCatching {
@@ -99,7 +93,6 @@ object DataBackupManager {
                     }
                 }
 
-                // 2. Restore Playlists
                 val pFile = File(dir, PLAYLISTS_FILE)
                 if (pFile.exists()) {
                     runCatching {
@@ -107,7 +100,6 @@ object DataBackupManager {
                     }
                 }
 
-                // 3. Restore Playlist Songs
                 val sFile = File(dir, PLAYLIST_SONGS_FILE)
                 if (sFile.exists()) {
                     runCatching {
@@ -115,7 +107,6 @@ object DataBackupManager {
                     }
                 }
 
-                // 4. Restore Settings & hydrate live Compose states
                 val settingsFile = File(dir, "settings.json")
                 if (settingsFile.exists()) {
                     try {
@@ -153,9 +144,8 @@ object DataBackupManager {
                     }
                 }
 
-                // 5. Restore Downloads (Syncing with files)
                 DownloadManager.syncWithStorage(context)
-                
+
                 Log.d("DataBackupManager", "All data restored from internal storage backup.")
             } catch (e: Exception) {
                 Log.e("DataBackupManager", "Restore failed", e)

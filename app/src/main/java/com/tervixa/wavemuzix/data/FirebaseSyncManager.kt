@@ -235,11 +235,6 @@ object FirebaseSyncManager {
         }
     }
 
-    /**
-     * Full Cloud Backup:
-     * Backs up every setting, analytics summary, search history, liked songs,
-     * custom playlists, most played history, and followed artists to Firebase Firestore.
-     */
     suspend fun syncToFirebase(context: Context) {
         val user = FirebaseGuard.safeCurrentUser() ?: return
         val userId = user.uid
@@ -257,7 +252,6 @@ object FirebaseSyncManager {
                     val totalPlaysCount = mostPlayed.sumOf { it.playCount }.toLong()
                     val estimatedMinutes = totalPlaysCount * 3.45
 
-                    // 1. Sync All User Settings, Search History & Analytics Summary
                     val userDataRef = db.collection(USERS_COLLECTION).document(userId)
                     val userDataMap = mutableMapOf<String, Any?>(
                         "email" to user.email,
@@ -331,7 +325,6 @@ object FirebaseSyncManager {
                     userDataRef.set(userDataMap, com.google.firebase.firestore.SetOptions.merge()).await()
                     AppLogger.debug("User data & analytics synced to cloud")
 
-                    // 2. Sync Favorites (Liked Songs)
                     val favoritesRef = userDataRef.collection(FAVORITES_COLLECTION)
                     favorites.chunked(400).forEach { chunk ->
                         val batch = db.batch()
@@ -344,7 +337,6 @@ object FirebaseSyncManager {
                         batch.commit().await()
                     }
 
-                    // 3. Sync Playlists
                     val playlists = localDb.playlistDao().getAllPlaylists().first()
                     for (playlist in playlists) {
                         val playlistRef = userDataRef.collection(PLAYLISTS_COLLECTION).document(playlist.id.toString())
@@ -367,7 +359,6 @@ object FirebaseSyncManager {
                         }
                     }
 
-                    // 4. Sync Most Played / Listening History & Analytics
                     val mostPlayedRef = userDataRef.collection(MOST_PLAYED_COLLECTION)
                     mostPlayed.chunked(400).forEach { chunk ->
                         val batch = db.batch()
@@ -380,7 +371,6 @@ object FirebaseSyncManager {
                         batch.commit().await()
                     }
 
-                    // 5. Sync Followed Artists
                     val followedRef = userDataRef.collection(FOLLOWED_ARTISTS_COLLECTION)
                     followedArtists.chunked(400).forEach { chunk ->
                         val batch = db.batch()
@@ -507,7 +497,6 @@ object FirebaseSyncManager {
                         withTimeoutOrNull(30.seconds) {
                             val userDoc = db.collection(USERS_COLLECTION).document(userId)
 
-                            // 2. Restore Favorites (Liked Songs)
                             val favoritesSnapshot = userDoc.collection(FAVORITES_COLLECTION).get().await()
                             favoritesSnapshot.documents.forEach { doc ->
                                 val fSong = doc.toObject(FavoriteSongFirestore::class.java)
@@ -520,7 +509,6 @@ object FirebaseSyncManager {
                                 }
                             }
 
-                            // 3. Restore Playlists
                             val playlistsSnapshot = userDoc.collection(PLAYLISTS_COLLECTION).get().await()
                             playlistsSnapshot.documents.forEach { doc ->
                                 val fPlaylist = doc.toObject(PlaylistFirestore::class.java)
@@ -553,7 +541,6 @@ object FirebaseSyncManager {
                                 }
                             }
 
-                            // 4. Restore Most Played / Listening History & Analytics
                             val mostPlayedSnapshot = userDoc.collection(MOST_PLAYED_COLLECTION).get().await()
                             mostPlayedSnapshot.documents.forEach { doc ->
                                 val fSong = doc.toObject(MostPlayedFirestore::class.java)
@@ -566,7 +553,6 @@ object FirebaseSyncManager {
                                 }
                             }
 
-                            // 5. Restore Followed Artists
                             val followedSnapshot = userDoc.collection(FOLLOWED_ARTISTS_COLLECTION).get().await()
                             followedSnapshot.documents.forEach { doc ->
                                 val fArtist = doc.toObject(FollowedArtistFirestore::class.java)
@@ -579,7 +565,6 @@ object FirebaseSyncManager {
                                 }
                             }
 
-                            // Also push any local items that weren't in cloud yet
                             syncToFirebase(context)
                         }
                     } catch (e: Exception) {

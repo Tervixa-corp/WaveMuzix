@@ -54,11 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
 
-/**
- * Leading circular account / brand avatar button on the HomeScreen sticky header.
- * Opens a clean WaveMuzix dropdown menu wired to WaveMuzix's real screens:
- * Account / Sign In, Notifications, Listening Recap (Analytics), Radio Builder, and Settings.
- */
 @Composable
 fun WaveHomeAccountButton(
     isLoggedIn: Boolean,
@@ -211,9 +206,6 @@ fun WaveHomeAccountButton(
     }
 }
 
-/**
- * Trailing 38dp circular Create (+) / Quick Actions pill button on the HomeScreen sticky header.
- */
 @Composable
 fun WaveHomeCreateButton(
     onClick: () -> Unit,
@@ -242,9 +234,6 @@ fun WaveHomeCreateButton(
     }
 }
 
-/**
- * Modal sheet opened from the header Create pill: Create Playlist, Radio Builder, Analytics, Settings.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WaveCreateSheet(

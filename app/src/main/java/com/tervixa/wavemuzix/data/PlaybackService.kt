@@ -73,29 +73,27 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         Log.d("PlaybackService", "onCreate: Service starting")
-        
+
         notificationProvider = MediaPlayerNotification(this)
-        
+
         val player = MusicPlayer.getInstance(this)
 
         val intent = Intent(this, com.tervixa.wavemuzix.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent, 
+            this, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        // Force-refresh listener to keep notification in sync during automatic transitions
         val sessionListener = object : androidx.media3.common.Player.Listener {
             override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
                 Log.d("PlaybackService", "onMediaItemTransition: Reason=$reason")
                 refreshWidgets()
                 mediaSession?.let { session ->
-                    // Force framework to call onUpdateNotification
+
                     onUpdateNotification(session, false)
-                    
-                    // Small trick to 'nudge' the MediaSession UI to broadcast new data
+
                     try {
                         session.setCustomLayout(listOf())
                     } catch (e: Exception) {
@@ -157,7 +155,6 @@ class PlaybackService : MediaSessionService() {
             })
             .build()
 
-        // Sync with MusicPlayer crossfade/player swaps
         MusicPlayer.onPlayerChanged = { newPlayer: ExoPlayer ->
             Log.d("PlaybackService", "onPlayerChanged: Updating session player to $newPlayer")
             if (observedPlayer !== newPlayer) {
@@ -213,7 +210,6 @@ class PlaybackService : MediaSessionService() {
             var artist = metadata.artist?.toString()
             var artUri = metadata.artworkUri?.toString()
 
-            // Fallback to MusicPlayer state if player metadata is temporarily empty (common during transitions)
             if (title.isNullOrEmpty()) {
                 val currentSong = MusicPlayer.currentSong
                 if (currentSong != null) {

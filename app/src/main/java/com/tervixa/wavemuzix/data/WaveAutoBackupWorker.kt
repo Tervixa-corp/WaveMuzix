@@ -9,11 +9,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
-/**
- * Periodic backup worker honoring `SettingsManager.autoBackupEnabled` and
- * `SettingsManager.autoBackupFrequency` ("Daily", "Weekly", "Monthly").
- */
-class AutoBackupWorker(
+class WaveAutoBackupWorker(
     appContext: Context,
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
@@ -35,7 +31,7 @@ class AutoBackupWorker(
     }
 
     companion object {
-        private const val TAG = "AutoBackupWorker"
+        private const val TAG = "WaveAutoBackupWorker"
         private const val WORK_NAME = "wavemuzix_auto_backup_periodic"
 
         fun scheduleOrCancel(context: Context) {
@@ -51,7 +47,7 @@ class AutoBackupWorker(
                 "Monthly" -> 30L
                 else -> 1L
             }
-            val request = PeriodicWorkRequestBuilder<AutoBackupWorker>(intervalDays, TimeUnit.DAYS)
+            val request = PeriodicWorkRequestBuilder<WaveAutoBackupWorker>(intervalDays, TimeUnit.DAYS)
                 .build()
             wm.enqueueUniquePeriodicWork(
                 WORK_NAME,

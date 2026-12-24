@@ -115,25 +115,24 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-// --- CURATED 10-COLOR SYSTEM ---
 val CuratedBaseColors = listOf(
-    Color(0xFFE57373), // Red
-    Color(0xFFF06292), // Pink
-    Color(0xFFBA68C8), // Purple
-    Color(0xFF9575CD), // Deep Purple
-    Color(0xFF7986CB), // Indigo
-    Color(0xFF64B5F6), // Blue
-    Color(0xFF4FC3F7), // Light Blue
-    Color(0xFF4DB6AC), // Teal
-    Color(0xFF81C784), // Green
-    Color(0xFFFFB74D)  // Orange
+    Color(0xFFE57373),
+    Color(0xFFF06292),
+    Color(0xFFBA68C8),
+    Color(0xFF9575CD),
+    Color(0xFF7986CB),
+    Color(0xFF64B5F6),
+    Color(0xFF4FC3F7),
+    Color(0xFF4DB6AC),
+    Color(0xFF81C784),
+    Color(0xFFFFB74D)
 )
 
 data class DerivedShades(
-    val color1: Color, // Base
-    val color2: Color, // Darker
-    val color3: Color, // Much Darker
-    val color4: Color  // Deep Dark
+    val color1: Color,
+    val color2: Color,
+    val color3: Color,
+    val color4: Color
 )
 
 fun deriveShades(base: Color): DerivedShades {
@@ -151,20 +150,6 @@ fun deriveShades(base: Color): DerivedShades {
     )
 }
 
-/**
- * Apple Music Slider with White Active Track and Oval Liquid Thumb at the end of progress:
- * - Active track: pure white (`Color.White.copy(alpha = 0.96f)`).
- * - Inactive track: soft translucent white (`Color.White.copy(alpha = 0.24f)`).
- * - Thumb at the end of the active bar: an oval liquid glass pill (`24.dp x 14.dp`, `RoundedCornerShape(50)`)
- *   with very low blur (`1.8.dp`) and low refraction height & refraction amount (`minDimension / 7.5f`, `minDimension / 5.5f`)
- *   just like Apple's iOS 26 liquid slider.
- */
-/**
- * Hardware-accelerated TextureView Video Surface for ExoPlayer:
- * Uses `TextureView` (`setVideoTextureView`) instead of `SurfaceView` so video frames render
- * directly inside Compose `GraphicsLayer` (`layerBackdrop`), `.clip(RoundedCornerShape(...))`,
- * `LazyColumn`, and `LandscapePlayerOverlay` pinch-to-zoom transforms with zero black-screen issues.
- */
 @Composable
 fun WaveVideoPlayerSurface(
     modifier: Modifier = Modifier,
@@ -214,7 +199,7 @@ fun AppleLiquidSlider(
         animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f),
         label = "appleSliderTrackHeight",
     )
-    // Slightly larger Apple-style oval nib per user request
+
     val thumbWidth by animateDpAsState(
         targetValue = if (isDragging) 34.dp else 28.dp,
         animationSpec = spring(dampingRatio = 0.65f, stiffness = 380f),
@@ -269,20 +254,20 @@ fun AppleLiquidSlider(
             },
         contentAlignment = Alignment.CenterStart,
     ) {
-        // White Apple Track
+
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(trackHeight),
         ) {
             val corner = CornerRadius(size.height / 2f, size.height / 2f)
-            // Inactive track
+
             drawRoundRect(
                 color = Color.White.copy(alpha = 0.24f),
                 size = size,
                 cornerRadius = corner,
             )
-            // Active white track
+
             val activeW = (size.width * activeFraction).coerceIn(0f, size.width)
             if (activeW > 0f) {
                 drawRoundRect(
@@ -293,7 +278,6 @@ fun AppleLiquidSlider(
             }
         }
 
-        // Slightly larger Apple-style oval liquid nib with low blur and medium refraction height & refraction
         val thumbOffsetX = ((sliderWidthPx - thumbWidthPx).coerceAtLeast(0f) * activeFraction).roundToInt()
         Box(
             modifier = Modifier
@@ -357,11 +341,6 @@ fun AppleLiquidSlider(
     }
 }
 
-/**
- * Inline Lyric Strip shown right above the Song Title on `PlayerScreen`:
- * - No leading lyrics icon (removed per user request).
- * - Animates word-by-word with immersive glow (`WaveWordSyncedLyricLine`).
- */
 @Composable
 fun WaveInlineTitleLyricStrip(
     lyrics: String,
@@ -668,7 +647,7 @@ fun ClassicPlayerScreen(
                 .layerBackdrop(playerBackdrop)
                 .background(color4)
         ) {
-            // Background layer respecting blurPlayerBackground setting
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -736,7 +715,7 @@ fun ClassicPlayerScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                // Top Bar with small breathing space from top
+
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -774,7 +753,6 @@ fun ClassicPlayerScreen(
                                     )
                                 }
 
-                                // Reduced 1:1 Artwork / Video Canvas Container (px = 32.dp, adaptive weight)
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -899,7 +877,6 @@ fun ClassicPlayerScreen(
                                     }
                                 }
 
-                                // Word-by-Word Synced Lyric Strip with equal breathing space between thumbnail & title
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -986,7 +963,6 @@ fun ClassicPlayerScreen(
 
                                 Spacer(modifier = Modifier.height(14.dp))
 
-                                // Apple White Slider with Oval Liquid Pill Thumb at the end of progress
                                 val sliderPosition = if (duration > 0) (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
                                 if (SettingsManager.reactiveUseWaveformSeekbar) {
                                     WaveAudioWaveformSeekbar(
@@ -1030,7 +1006,6 @@ fun ClassicPlayerScreen(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                // Transport Row (Container around Previous & Next removed per user request)
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1051,7 +1026,7 @@ fun ClassicPlayerScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(26.dp)
                                     ) {
-                                        // Containerless Previous Button
+
                                         Box(
                                             modifier = Modifier
                                                 .size(52.dp)
@@ -1071,7 +1046,6 @@ fun ClassicPlayerScreen(
                                             )
                                         }
 
-                                        // Play/Pause Button (Containerless clean icon per user request)
                                         Box(
                                             modifier = Modifier
                                                 .size(68.dp)
@@ -1099,7 +1073,6 @@ fun ClassicPlayerScreen(
                                             }
                                         }
 
-                                        // Containerless Next Button
                                         Box(
                                             modifier = Modifier
                                                 .size(52.dp)
@@ -1138,7 +1111,6 @@ fun ClassicPlayerScreen(
 
                                 Spacer(modifier = Modifier.height(14.dp))
 
-                                // Bottom Action Bar
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1152,7 +1124,6 @@ fun ClassicPlayerScreen(
                                     ActionIcon(WaveIcons.Artist, "Artists") { handleArtistTrigger() }
                                 }
 
-                                // Breathing space so only the top header of LyricsPreviewBox peeks into view when scrolled to top
                                 Spacer(modifier = Modifier.height(6.dp))
                                 }
                             }
@@ -1211,7 +1182,6 @@ fun ClassicPlayerScreen(
                             }
                         }
 
-                        // Collapsing Sticky Top Bar with Haze blur effect
                         AnimatedVisibility(
                             visible = isClassicTitleScrolledOff,
                             enter = slideInVertically(initialOffsetY = { -it }, animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f)) + fadeIn(tween(200)),
@@ -1646,7 +1616,7 @@ fun Material3PlayerScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    // Top Bar that scrolls upwards with the screen content
+
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1682,7 +1652,7 @@ fun Material3PlayerScreen(
                                             iconSize = 22.dp,
                                         )
                                     }
-                                        // Reduced 1:1 Rounded Artwork / Video Card
+
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1783,7 +1753,6 @@ fun Material3PlayerScreen(
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    // Word-by-Word Synced Lyric Strip ABOVE Song Title with balanced spacing
                                     WaveInlineTitleLyricStrip(
                                         lyrics = lyricsText,
                                         currentPosition = currentPosition,
@@ -1793,7 +1762,6 @@ fun Material3PlayerScreen(
 
                                     Spacer(modifier = Modifier.height(12.dp))
 
-                                    // Song Info Row
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1898,7 +1866,6 @@ fun Material3PlayerScreen(
 
                                     Spacer(modifier = Modifier.height(14.dp))
 
-                                    // ExpressiveTransportRow
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1971,7 +1938,6 @@ fun Material3PlayerScreen(
 
                                     Spacer(modifier = Modifier.height(14.dp))
 
-                                    // Segmented Connected Utility Group
                                     WaveExpressiveConnectedGroup(
                                         containerColor = color3,
                                         activeContainerColor = color1,
@@ -1998,7 +1964,6 @@ fun Material3PlayerScreen(
                                         onQueueClick = onQueueClick
                                     )
 
-                                    // Breathing space so only the top header of LyricsPreviewBox peeks into view when scrolled to top
                                     Spacer(modifier = Modifier.height(6.dp))
                                     }
                                 }
@@ -2057,7 +2022,6 @@ fun Material3PlayerScreen(
                                 }
                             }
 
-                            // Collapsing Sticky Top Bar with Haze blur effect
                             AnimatedVisibility(
                                 visible = isM3TitleScrolledOff,
                                 enter = slideInVertically(initialOffsetY = { -it }, animationSpec = spring(dampingRatio = 0.75f, stiffness = 380f)) + fadeIn(tween(200)),
@@ -2472,8 +2436,7 @@ private fun ProgressiveArtistBannerCard(
                         ?.firstOrNull()
                         ?.trim()
                 }
-                // Strictly match the photo source: if showing the singer's portrait, show the single singer name;
-                // if showing the uploader channel's avatar, show the uploader channel name!
+
                 val bannerDisplayName = if (isTrueArtistPortrait) {
                     firstArtist
                 } else {
@@ -2521,13 +2484,6 @@ private fun ProgressiveArtistBannerCard(
     }
 }
 
-/**
- * Landscape Video Preview Overlay (`LandscapePlayerOverlay`):
- * - Removes the round container around the Back icon and places the top header higher (`vertical = 8.dp`).
- * - Supports pinch-to-zoom (`1.0f .. 3.5f`) and pan when zoomed in.
- * - Supports double-tap left/right to seek `-5s` / `+5s` with visual feedback badges.
- * - Uses `AppleLiquidSlider` (white track + oval liquid glass thumb with very low blur and low refraction).
- */
 @OptIn(ExperimentalGlideComposeApi::class)
 @UnstableApi
 @Composable
@@ -2555,7 +2511,7 @@ fun LandscapePlayerOverlay(
     var showControls by remember { mutableStateOf(true) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
-    var seekBadgeState by remember { mutableStateOf<Int?>(null) } // -5 or +5
+    var seekBadgeState by remember { mutableStateOf<Int?>(null) }
     var seekBadgeTrigger by remember { mutableIntStateOf(0) }
 
     val performance = LocalPerformanceConfig.current
@@ -2658,7 +2614,6 @@ fun LandscapePlayerOverlay(
             }
         }
 
-        // Double-tap -5s / +5s visual seek feedback overlay
         AnimatedVisibility(
             visible = seekBadgeState == -5,
             enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.85f, animationSpec = tween(120)),
@@ -2714,7 +2669,7 @@ fun LandscapePlayerOverlay(
                     .graphicsLayer { alpha = controlsAlpha }
                     .background(Color.Black.copy(alpha = 0.42f))
             ) {
-                // Top Header placed higher up, with NO round container around the Back icon
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -3055,13 +3010,6 @@ fun SleepTimerBottomSheet(
     }
 }
 
-/**
- * Floating 3D Liquid Glass `PlayerOptionsBottomSheet`:
- * - **Separate Volume Control Container** floating in the air ABOVE the Options Bottom Sheet (`Spacer(12.dp)` air gap).
- * - **Increased vertical height** and generous row padding on the Options Bottom Sheet.
- * - **Increased blur & reduced brightness** (`deepFrostedSheet = true`, `baseAlpha = 0.90f`, `blurScale = 2.65f`).
- * - **Controlled by Enable Liquid Glass setting** (`isLiquidGlass` -> `QueueSolidGrey` when disabled).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerOptionsBottomSheet(
@@ -3093,7 +3041,7 @@ fun PlayerOptionsBottomSheet(
                 .navigationBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
-            // 1. Separate Floating Volume Control Container floating in air ABOVE the options bottom sheet
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -3134,10 +3082,8 @@ fun PlayerOptionsBottomSheet(
                 )
             }
 
-            // Air gap between floating Volume container and floating Options Bottom Sheet
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 2. Main Floating Options Bottom Sheet with increased vertical height, higher blur, and reduced brightness
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -3162,7 +3108,6 @@ fun PlayerOptionsBottomSheet(
                         .background(Color.White.copy(alpha = 0.34f))
                 )
 
-                // Song Header
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -3264,12 +3209,6 @@ fun OptionItem(icon: ImageVector, title: String, tint: Color = Color.White, onCl
     }
 }
 
-/**
- * Tonal Lyrics Preview Card:
- * - Positioned lower so only a small part of its top header peeks into view when scrolled to the top.
- * - Uses extra bold (`FontWeight.Black` / `FontWeight(900)`) words and letters, larger line spacing (`26.dp`),
- *   and word-by-word immersive glow (`Shadow` blur).
- */
 @Composable
 fun LyricsPreviewBox(
     lyrics: String,
@@ -3423,11 +3362,6 @@ fun LyricsPreviewBox(
     }
 }
 
-/**
- * Fullscreen Lyrics Overlay:
- * - Features word-by-word immersive glow (`Shadow` blur), much larger vertical spacing
- *   between lyric lines (`padding(vertical = 22.dp)` + `spacedBy(8.dp)`), and heavy `FontWeight.Black` letters.
- */
 @Composable
 fun LyricsOverlay(
     lyrics: String,
@@ -3719,10 +3653,6 @@ fun LyricsOverlay(
     }
 }
 
-/**
- * Floating 3D Liquid Glass Video & Track Details Menu (`DetailsBottomSheet`):
- * - Uses `deepFrostedSheet = true` (increased blur & reduced brightness) and respects `isLiquidGlass`.
- */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalGlideComposeApi::class)
 @Composable
 fun DetailsBottomSheet(
@@ -3987,9 +3917,6 @@ private fun parseRichLyricWords(
         }
     }
 
-    // Even when a lyric line only has line-level `[mm:ss.xx]` timestamps, synthesize smooth
-    // character-weighted word timings across `[lineStartMs .. lineEndMs]` so word-by-word
-    // immersive glow works on every synced song!
     val cleanLine = rawLine.replace(Regex("<\\d{2}:\\d{2}\\.\\d{2,3}>"), "").trim()
     if (cleanLine.isEmpty() || lineEndMs <= lineStartMs) return emptyList()
     val words = cleanLine.split(Regex("\\s+")).filter { it.isNotBlank() }
@@ -4008,12 +3935,6 @@ private fun parseRichLyricWords(
     }
 }
 
-/**
- * Word-by-Word Synced Lyric Line Renderer with Heavy Bold Typography (`FontWeight.Black`)
- * and Immersive Word-by-Word Glow (`Shadow` blur):
- * - Highlights each sung word in real time with a soft white radial `Shadow` glow.
- * - Uses thick `FontWeight.Black` (`900`) and `FontWeight.ExtraBold` (`800`) letters.
- */
 @Composable
 fun WaveWordSyncedLyricLine(
     rawLineText: String,
@@ -4078,7 +3999,6 @@ fun WaveWordSyncedLyricLine(
                     else -> 0.36f
                 }
 
-                // Subtle editorial highlight on active & sung words (no harsh neon bloom)
                 val glowAlpha = when {
                     isCurrentlySingingWord -> 0.18f + (0.20f * progress)
                     isWordSung -> 0.22f
@@ -4142,7 +4062,7 @@ fun PlayerCollapsingTopBar(
     modifier: Modifier = Modifier,
 ) {
     val progress = if (duration > 0) (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f) else 0f
-    // In PlayerScreen only, use solid color4 without Haze blur per user request
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -4161,7 +4081,6 @@ fun PlayerCollapsingTopBar(
             )
         }
 
-        // Now Playing Mini Card with non-interactive progress bar
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -4189,7 +4108,7 @@ fun PlayerCollapsingTopBar(
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
-            // Non-interactive progress slider bar
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.75f)

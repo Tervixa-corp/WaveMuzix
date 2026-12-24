@@ -20,7 +20,7 @@ WaveMuzix requests specific runtime permissions to enable advanced playback:
 Microphone Access: Used for real-time music visualizers. Audio frequency data is processed locally and is NEVER recorded, stored, or transmitted.
 Notifications & Foreground Service: Required to maintain a Media3 session for lock-screen controls and background playback stability.
 Wake Lock: Used to prevent system sleep during critical background tasks like audio crossfading, prefetching, and downloads.
-Storage / Media Access: 
+Storage / Media Access:
 - READ_MEDIA_AUDIO/IMAGES (Android 13+) and READ_EXTERNAL_STORAGE: Used for profile customization and local library management.
 - WRITE_EXTERNAL_STORAGE: Used to safely export downloaded audio tracks to your device's music folders.
 

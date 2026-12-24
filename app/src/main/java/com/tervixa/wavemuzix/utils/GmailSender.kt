@@ -15,7 +15,7 @@ object GmailSender {
     suspend fun sendOtpEmail(recipientEmail: String, otp: String) {
         withContext(Dispatchers.IO) {
             val senderEmail = com.tervixa.wavemuzix.BuildConfig.GMAIL_SENDER_EMAIL
-            // Clean the app password (remove spaces if any) as Google generates them in 4x4 blocks
+
             val appPassword = com.tervixa.wavemuzix.BuildConfig.GMAIL_APP_PASSWORD.replace(" ", "")
 
             if (appPassword.isEmpty() || senderEmail.isEmpty()) {
@@ -33,7 +33,7 @@ object GmailSender {
                 put("mail.smtp.host", GMAIL_SMTP_HOST)
                 put("mail.smtp.port", GMAIL_SMTP_PORT)
                 put("mail.smtp.ssl.protocols", "TLSv1.2")
-                // Set timeouts to prevent hanging
+
                 put("mail.smtp.connectiontimeout", "10000")
                 put("mail.smtp.timeout", "10000")
             }
@@ -50,22 +50,22 @@ object GmailSender {
                         <h2 style="color: #1a73e8; text-align: center;">Verify Your Identity</h2>
                         <p>Hello,</p>
                         <p>Thank you for choosing <strong>Tervixa-Corp</strong>. We received a request to create an account or sign in using this email address. To ensure the security of your account, please use the following One-Time Password (OTP) to complete your verification:</p>
-                        
+
                         <div style="background-color: #f8f9fa; padding: 20px; text-align: center; font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #202124; border: 1px dashed #1a73e8; border-radius: 8px; margin: 25px 0;">
                             $otp
                         </div>
-                        
+
                         <p><strong>Note:</strong> This code is valid for <strong>10 minutes</strong>. For your protection, please do not share this code with anyone. <strong>Tervixa-Corp</strong> staff will never ask for your password or OTP over the phone or via email.</p>
-                        
+
                         <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
-                        
+
                         <div style="font-size: 12px; color: #70757a; line-height: 1.4;">
                             <p><strong>Why am I receiving this email?</strong><br>
                             This security verification was triggered because someone entered this email address (<strong>$recipientEmail</strong>) on the Tervixa-Corp platform. This step is mandatory to prevent unauthorized account creation and maintain a secure community.</p>
-                            
+
                             <p><strong>Didn't request this code?</strong><br>
                             If you did not initiate this request, you can safely ignore this message. It is possible that another user mistyped their email address. No further action is required from your side, and your account/email remains secure.</p>
-                            
+
                             <p style="text-align: center; margin-top: 20px;">
                                 &copy; ${Calendar.getInstance().get(Calendar.YEAR)} <strong>Tervixa-Corp</strong>. Empowering your digital experience.
                             </p>

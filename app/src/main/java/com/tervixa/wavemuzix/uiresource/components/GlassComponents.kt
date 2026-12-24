@@ -126,7 +126,7 @@ fun WaveGlassBottomSheet(
             openOffset.animateTo(
                 targetValue = 0f,
                 animationSpec = androidx.compose.animation.core.spring(
-                    dampingRatio = 0.68f, // light bouncy feel on reach full sliding top!
+                    dampingRatio = 0.68f,
                     stiffness = 380f,
                 )
             )
@@ -193,11 +193,6 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 val LocalPreferHaze = staticCompositionLocalOf { false }
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 
-/**
- * Exact solid grey color used in the Queue screen background (`Color(0xFF1C1C1E)`).
- * Used for all buttons, search buttons, back buttons, and options bottom sheets when
- * "Enable Liquid Glass" is turned OFF in Settings.
- */
 val QueueSolidGrey = Color(0xFF1C1C1E)
 
 @Composable
@@ -460,11 +455,6 @@ fun Color.rgbFactor(factor: Float): Color =
 
 val AmbientGlowHeight = 380.dp
 
-/**
- * Top-right / top ambient color glow.
- * Only rendered when `showTopRightGlow == true` (enabled strictly on the Home screen and disabled
- * on all other screens per user preference).
- */
 @Composable
 fun AmbientThemeGlow(
     modifier: Modifier = Modifier,
@@ -552,17 +542,6 @@ fun Modifier.liquidGlass(
         )
 }
 
-/**
- * Applies 3D Liquid Glass blur, contrast/saturation/brightness, lens refraction,
- * and sculpted 3D specular border outline to Option Sheets, Artist Selection, Video Details,
- * and floating containers.
- *
- * - Controlled globally by the "Enable Liquid Glass" setting (`rememberIsLiquidGlassEnabled`):
- *   when disabled, replaces the glass background with the exact Queue screen solid grey (`Color(0xFF1C1C1E)`).
- * - When `deepFrostedSheet == true` (Options Bottom Sheet, Artist Selection Sheet, Video Details Sheet),
- *   applies significantly higher blur (`blurScale = 2.65f`, `extraBlurDp = 28.dp`, `blurRadius = 56.dp`)
- *   and reduced brightness (`brightnessOffset = -0.22f`, deep dark surface `Color(0xFF07070B)`).
- */
 @Composable
 fun Modifier.glassContainer(
     shape: Shape,
@@ -607,9 +586,6 @@ fun Modifier.glassContainer(
             )
     }
 
-    // Clear glass for options sheet, video details, volume container, etc.:
-    // NO tint and NO darkness (minScrim = 0f, maxScrim = 0f, brightnessOffset = 0f),
-    // only basic refraction and a medium blur!
     val effectiveBlurScale = if (deepFrostedSheet) 1.25f else blurScale.coerceAtMost(1.35f)
     val extraBlur = if (deepFrostedSheet) 3.dp else 0.dp
     val brightnessAdj = 0f

@@ -23,9 +23,6 @@ object NetworkUtils {
         }
     }
 
-    /**
-     * Cold Flow emitting real-time connectivity changes without leaking ConnectivityManager callbacks.
-     */
     fun observeNetworkAvailability(context: Context): Flow<Boolean> = callbackFlow {
         val appContext = context.applicationContext
         val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager

@@ -34,15 +34,6 @@ data class PersistedWrappedRecord(
     val dailyPlayBuckets: Map<Long, Int> = emptyMap()
 )
 
-/**
- * Atomic JSON offline feature store backed by [PlatformStorage] and [PlatformPreferences].
- * Persists:
- * - AutoEq 8,850-profile offline index cache (`autoeq_index_v1.json`)
- * - 300-entry FIFO in-app diagnostic log ring buffer (`app_logs_ring.json`)
- * - 200-track deduplicated Song Recognition history (`recognition_history.json`)
- * - Wrapped 365-day heatmap & yearly stats (`wrapped_stats.json`)
- * - Per-output-route 10-band EQ curves (`eq_curve_<route>`)
- */
 class WaveOfflineFeatureStore(
     private val storage: PlatformStorage,
     private val prefs: PlatformPreferences
@@ -65,8 +56,6 @@ class WaveOfflineFeatureStore(
         private const val MAX_AUTOEQ_PROFILES = 8_850
     }
 
-    // ── AutoEq Offline Index Cache (up to 8,850 profiles) ──
-
     fun loadAutoEqCache(): CachedAutoEqIndex? {
         val raw = storage.readTextFile(FILE_AUTOEQ_INDEX) ?: return null
         return runCatching { json.decodeFromString<CachedAutoEqIndex>(raw) }.getOrNull()
@@ -83,8 +72,6 @@ class WaveOfflineFeatureStore(
             storage.writeTextFileAtomic(FILE_AUTOEQ_INDEX, json.encodeToString(payload))
         }.getOrDefault(false)
     }
-
-    // ── 300-Entry In-App Log Ring Buffer ──
 
     fun loadLogs(): List<AppLogEntry> {
         val raw = storage.readTextFile(FILE_APP_LOGS) ?: return emptyList()
@@ -111,8 +98,6 @@ class WaveOfflineFeatureStore(
 
     fun clearLogs(): Boolean = storage.deleteFile(FILE_APP_LOGS)
 
-    // ── 200-Track Deduplicated Song Recognition History ──
-
     fun loadRecognitionHistory(): List<RecognizedTrackRecord> {
         val raw = storage.readTextFile(FILE_RECOGNITION_HISTORY) ?: return emptyList()
         return runCatching { json.decodeFromString<List<RecognizedTrackRecord>>(raw) }.getOrDefault(emptyList())
@@ -135,8 +120,6 @@ class WaveOfflineFeatureStore(
 
     fun clearRecognitionHistory(): Boolean = storage.deleteFile(FILE_RECOGNITION_HISTORY)
 
-    // ── Wrapped Stats & 365-Day Heatmap ──
-
     fun loadWrappedRecord(): PersistedWrappedRecord? {
         val raw = storage.readTextFile(FILE_WRAPPED_STATS) ?: return null
         return runCatching { json.decodeFromString<PersistedWrappedRecord>(raw) }.getOrNull()
@@ -154,8 +137,6 @@ class WaveOfflineFeatureStore(
             storage.writeTextFileAtomic(FILE_WRAPPED_STATS, json.encodeToString(record))
         }.getOrDefault(false)
     }
-
-    // ── Per-Output 10-Band EQ Curves ──
 
     fun saveOutputEqCurve(route: AudioOutputRoute, gainsDb: List<Float>) {
         if (gainsDb.size != 10) return

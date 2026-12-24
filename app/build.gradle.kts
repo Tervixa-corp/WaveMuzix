@@ -11,15 +11,10 @@ plugins {
 }
 
 val hasGoogleServicesJson = file("google-services.json").exists()
-// The Google Services plugin generates default_web_client_id only when google-services.json
-// contains a web (client_type 3) OAuth client. Check that before relying on it.
+
 val hasFirebaseWebClient = hasGoogleServicesJson && Regex("\"client_type\"\\s*:\\s*3")
     .containsMatchIn(file("google-services.json").readText())
 
-// Release keystore lookup, in order:
-// 1. WAVE_KEYSTORE_BASE64 env var (CI: the .jks file encoded as base64)
-// 2. WAVE_KEYSTORE_FILE env var / local.properties (a path to the .jks file)
-// 3. wavemuzix-release.jks in the repository root (local builds)
 fun releaseKeystoreFile(): File {
     val encoded = System.getenv("WAVE_KEYSTORE_BASE64")?.trim().orEmpty()
     if (encoded.isNotBlank()) {
@@ -36,7 +31,6 @@ fun releaseKeystoreFile(): File {
     return rootProject.file("wavemuzix-release.jks")
 }
 
-// Reads "Store password: ..." style lines from the local keystore-info.txt file.
 fun keystoreInfoValue(label: String, projectDir: File): String {
     val info = File(projectDir, "keystore-info.txt")
     if (!info.exists()) return ""
@@ -69,11 +63,9 @@ android {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 36
-        versionCode = 31
-        versionName = "2.5.1"
+        versionCode = 32
+        versionName = "2.6.0"
 
-        // All secrets and external service endpoints are injected via local.properties or CI env vars.
-        // Never commit real credentials to version control. See local.properties.example.
         buildConfigField("String", "SENDGRID_API_KEY", "\"${secretProp("SENDGRID_API_KEY")}\"")
         buildConfigField("String", "GMAIL_APP_PASSWORD", "\"${secretProp("GMAIL_APP_PASSWORD")}\"")
         buildConfigField("String", "GMAIL_SENDER_EMAIL", "\"${secretProp("GMAIL_SENDER_EMAIL")}\"")
@@ -82,8 +74,6 @@ android {
         buildConfigField("String", "FIREBASE_RTDB_URL", "\"${secretProp("FIREBASE_RTDB_URL")}\"")
         buildConfigField("String", "REMOTE_CONTROL_ENDPOINT", "\"${secretProp("REMOTE_CONTROL_ENDPOINT")}\"")
 
-        // When there is no google-services.json or no web OAuth client, provide a safe
-        // compile-time placeholder for default_web_client_id so Gradle builds with zero errors.
         if (!hasFirebaseWebClient) {
             resValue("string", "default_web_client_id", "")
         }
@@ -112,7 +102,6 @@ android {
             }
         }
     }
-
 
     dependenciesInfo {
         includeInApk = false
@@ -190,7 +179,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation("androidx.appcompat:appcompat:1.7.0")
 
-    // Jetpack Compose - Version Alignment via BOM
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
@@ -208,7 +196,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-    // Media3
     implementation(libs.androidx.media3.session)
     implementation(libs.androidx.media3.ui)
     implementation(libs.androidx.media3.exoplayer)
@@ -218,7 +205,6 @@ dependencies {
 
     implementation(libs.androidx.security.crypto)
 
-    // Network & Images
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
     implementation("com.github.teamnewpipe:NewPipeExtractor:v0.26.5") {
@@ -229,30 +215,24 @@ dependencies {
     implementation(libs.glide.compose)
     implementation(libs.androidx.palette)
 
-    // UI Libraries
     implementation(libs.haze)
     implementation(libs.haze.blur)
     implementation(libs.haze.glass)
     implementation(libs.liquidglass)
 
-    // Material Motion
     implementation("io.github.fornewid:material-motion-compose-core:2.0.1")
 
-    // Mailing
     implementation(libs.mail.android)
     implementation(libs.activation.android)
 
-    // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Work Manager
     implementation(libs.androidx.work.runtime)
     implementation(libs.mp3agic)
     implementation(libs.androidx.profileinstaller)
 
-    // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
@@ -262,17 +242,13 @@ dependencies {
     implementation(libs.play.services.auth)
     implementation(libs.canhub.cropper)
 
-
-    // Jetpack Glance Home Screen Widgets
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
 
-    // Audio Output Routing & Google Cast (Full flavor only; FOSS stays GMS-free)
     implementation(libs.androidx.mediarouter)
     "fullImplementation"(libs.play.services.cast)
     "fullImplementation"(libs.sentry.android)
 
-    // Testing
     testImplementation(libs.junit)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.mockk)
@@ -282,8 +258,6 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
 }
 
-// Apply Google Services plugin ONLY when app/google-services.json is present so
-// open-source builds succeed out-of-the-box without committing Firebase credentials.
 if (hasGoogleServicesJson) {
     apply(plugin = "com.google.gms.google-services")
     tasks.matching { it.name.startsWith("processFoss") && it.name.endsWith("GoogleServices") }.configureEach { enabled = false }

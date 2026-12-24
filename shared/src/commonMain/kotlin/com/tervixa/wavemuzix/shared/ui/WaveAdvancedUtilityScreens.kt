@@ -63,10 +63,6 @@ data class WaveCrossfadeArtworkState(
     val progress: Float = 0f
 )
 
-/**
- * Dual-cover animated crossfade surface for Now Playing (isolated in graphicsLayer
- * so 60/120Hz frames avoid layout invalidation).
- */
 @Composable
 fun WaveDualCoverCrossfadeArt(
     state: WaveCrossfadeArtworkState,
@@ -115,10 +111,6 @@ fun WaveDualCoverCrossfadeArt(
     }
 }
 
-/**
- * Smooth cubic Bezier 10-band AutoEq curve preview canvas (-12 dB .. +12 dB)
- * with dashed 0 dB reference line and optional comparison target overlay.
- */
 @Composable
 fun WaveAutoEqCurvePreview(
     bandGainsDb: List<Float>,
@@ -133,7 +125,6 @@ fun WaveAutoEqCurvePreview(
         val midY = size.height / 2f
         val maxAmp = size.height * 0.42f
 
-        // Dashed 0 dB reference line
         drawLine(
             color = barColor.copy(alpha = 0.30f),
             start = Offset(0f, midY),
@@ -160,7 +151,6 @@ fun WaveAutoEqCurvePreview(
             return path
         }
 
-        // Optional dashed reference curve overlay
         if (!referenceGainsDb.isNullOrEmpty()) {
             drawPath(
                 path = buildBezierPath(referenceGainsDb.take(10)),
@@ -173,7 +163,6 @@ fun WaveAutoEqCurvePreview(
             )
         }
 
-        // Primary smooth cubic Bezier curve + band anchor dots
         val primaryPath = buildBezierPath(points)
         drawPath(
             path = primaryPath,
@@ -191,9 +180,6 @@ fun WaveAutoEqCurvePreview(
     }
 }
 
-/**
- * 52-week x 7-day yearly listening heatmap calendar for WaveMuzix Wrapped.
- */
 @Composable
 fun WaveYearlyHeatmapCalendar(
     yearlyCounts: List<Int>,

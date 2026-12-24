@@ -10,10 +10,6 @@ import org.json.JSONArray
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * On-device phonetic romanization (`SettingsManager.lyricsRomanization`) and
- * lightweight cached lyric line translation (`SettingsManager.translationLanguage`).
- */
 object LyricsEnhancer {
     @Volatile
     private var anyToLatin: Any? = null

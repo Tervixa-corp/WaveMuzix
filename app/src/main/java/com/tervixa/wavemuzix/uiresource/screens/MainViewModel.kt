@@ -40,7 +40,6 @@ class MainViewModel : ViewModel() {
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing
 
-    // Persistent UI State to prevent transition lag
     val shelves = mutableStateListOf<HomeShelf>()
     val quickPicks = mutableStateListOf<Song>()
     val trending = mutableStateListOf<Song>()
@@ -48,7 +47,6 @@ class MainViewModel : ViewModel() {
     var continuationToken by mutableStateOf<String?>(null)
     var isLoadingMore by mutableStateOf(false)
 
-    // WaveMuzix Home filter chip, Charts, Moods & Error live state
     var selectedHomeFilter by mutableStateOf(HomeFilterChip.ALL)
     var isLoadingFilter by mutableStateOf(false)
     val filteredShelves = mutableStateListOf<HomeShelf>()
@@ -81,21 +79,19 @@ class MainViewModel : ViewModel() {
     var themeColorSource by mutableStateOf("Custom")
     var isOnboardingComplete by mutableStateOf(false)
     var isUpdatingSettings by mutableStateOf(false)
-    
-    // Persistent Metadata state
+
     var userName by mutableStateOf<String?>(null)
     var userAvatarUrl by mutableStateOf<String?>(null)
     private var isFirebaseListenersInitialized = false
-    
+
     private var isInitialized = false
 
     fun initialize(context: Context) {
         if (isInitialized) return
         isInitialized = true
-        
-        // STAGE 1: Immediate UI-critical settings
+
         com.tervixa.wavemuzix.data.NetworkClientProvider.init(context)
-        runCatching { com.tervixa.wavemuzix.data.AutoBackupWorker.scheduleOrCancel(context) }
+        runCatching { com.tervixa.wavemuzix.data.WaveAutoBackupWorker.scheduleOrCancel(context) }
         val settingsManager = SettingsManager(context)
         currentAccentColor = Color(settingsManager.accentColor)
         isLiquidGlass = settingsManager.isLiquidGlass
@@ -110,18 +106,12 @@ class MainViewModel : ViewModel() {
         isOnboardingComplete = settingsManager.isOnboardingComplete
         userLocation = settingsManager.userLocation
 
-        // Never toggle launcher activity-aliases during startup (kills app on MIUI/HyperOS & Android 12+).
-        
-
-        // OFFLINE CACHE: Load previous Home data immediately to eliminate "white screen" lag
         settingsManager.homeFeedCache?.let { cachedJson ->
             viewModelScope.launch(Dispatchers.Default) {
                 try {
                     val gson = Gson()
                     val cachedResponse = gson.fromJson(cachedJson, HomeResponse::class.java) ?: return@launch
-                    
-                    // Critical: When deserializing List<Any>, Gson turns them into Maps.
-                    // We need to keep the UI safe by ensuring the persistent lists are populated correctly.
+
                     val safeQuickPicks = (cachedResponse.quickPicks as List<Song?>?)?.mapNotNull { it?.sanitized() } ?: emptyList()
                     val safeTrending = (cachedResponse.trending as List<Song?>?)?.mapNotNull { it?.sanitized() } ?: emptyList()
                     val fixedShelves = (cachedResponse.shelves ?: emptyList()).map { shelf ->
@@ -162,30 +152,29 @@ class MainViewModel : ViewModel() {
         }
 
         viewModelScope.launch {
-            // STAGE 2: Firebase Auth & Sync (Deferred slightly to prioritize first frame)
+
             kotlinx.coroutines.delay(800)
-            
+
             val currentUser = com.tervixa.wavemuzix.data.FirebaseGuard.safeCurrentUser()
             userName = currentUser?.displayName
             userAvatarUrl = currentUser?.photoUrl?.toString()
 
             if (currentUser != null) {
                 FirebaseSyncManager.syncFromFirebase(context.applicationContext)
-                // Refresh local state after sync
+
                 currentAccentColor = Color(settingsManager.accentColor)
                 isLiquidGlass = settingsManager.isLiquidGlass
                 isAmbientBackgroundEnabled = settingsManager.isAmbientBackgroundEnabled
                 isOnboardingComplete = settingsManager.isOnboardingComplete
                 userLocation = settingsManager.userLocation
-                
+
                 (if (com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) currentUser?.uid?.let { uid -> Firebase.firestore.collection("users").document(uid).get() } else null)
                     ?.addOnSuccessListener { doc ->
                         userName = doc.getString("displayName") ?: currentUser?.displayName
                         userAvatarUrl = doc.getString("photoUrl") ?: currentUser?.photoUrl?.toString()
                     }
             }
-            
-            // STAGE 3: Heavy Listeners (Deferred further)
+
             kotlinx.coroutines.delay(2000)
             initFirebaseListeners(context)
         }
@@ -210,26 +199,21 @@ class MainViewModel : ViewModel() {
         viewModelScope.launch {
             _isLoadingHome.value = true
             try {
-                // STAGE 0: Instant Playback Restoration
-                // We do this immediately to ensure the MiniPlayer is ready as soon as Splash finishes.
+
                 withContext(Dispatchers.IO) {
                     MusicPlayer.restorePlaybackState(context.applicationContext)
                 }
 
-                // Initialize settings first to ensure correct languages and accent colors are used
                 val settingsManager = SettingsManager(context)
                 val cookieManager = CookieManager(context)
-                
-                // Warm up heavy UI-related resources in background
+
                 withContext(Dispatchers.Default) {
-                    // Forces the initialization of heavy singleton components non-blockingly
+
                     val player = MusicPlayer
                     val streamRepo = unifiedRepository.audioStreamRepository
-                    
-                    // Pre-initialize internal states to avoid first-use lag
+
                     player.isLoading
-                    
-                    // Artificial delay to allow the Splash animation to breathe
+
                     kotlinx.coroutines.delay(300)
                 }
 
@@ -240,8 +224,7 @@ class MainViewModel : ViewModel() {
                         userLocation ?: settingsManager.userLocation
                     )
                 }
-                
-                // Update persistent lists directly
+
                 val safeResponse = response ?: return@launch
                 quickPicks.clear()
                 quickPicks.addAll(safeResponse.quickPicks)
@@ -273,16 +256,14 @@ class MainViewModel : ViewModel() {
                     }
                 }
                 continuationToken = response.continuation
-                
+
                 if (userName == null) userName = safeResponse.userName
                 if (userAvatarUrl == null) userAvatarUrl = safeResponse.userAvatarUrl
-                
+
                 _homeData.value = safeResponse
-                
-                // Final Performance Optimization: Pre-load top thumbnails into memory cache
+
                 preloadImages(context, safeResponse)
 
-                // Cache the response to disk for the next startup
                 viewModelScope.launch(Dispatchers.IO) {
                     try {
                         settingsManager.homeFeedCache = Gson().toJson(response)
@@ -291,10 +272,9 @@ class MainViewModel : ViewModel() {
                     }
                 }
 
-                // Signal that we are ready for the transition
                 Log.d("MainViewModel", "Pre-warming complete: ${response.shelves.size} shelves loaded.")
             } catch (e: Exception) {
-                // Handle error or silent fail for pre-warming
+
             } finally {
                 _isLoadingHome.value = false
             }
@@ -308,7 +288,7 @@ class MainViewModel : ViewModel() {
             try {
                 val settingsManager = SettingsManager(context)
                 val cookieManager = CookieManager(context)
-                
+
                 val response = withContext(Dispatchers.IO) {
                     Log.d("MainViewModel", "Fetching home data from Unified Repository...")
                     unifiedRepository.fetchHome(
@@ -317,7 +297,7 @@ class MainViewModel : ViewModel() {
                         userLocation ?: settingsManager.userLocation
                     )
                 }
-                
+
                 val safeResponse = response ?: return@launch
                 quickPicks.clear()
                 quickPicks.addAll(safeResponse.quickPicks)
@@ -328,21 +308,19 @@ class MainViewModel : ViewModel() {
                 shelves.clear()
                 shelves.addAll(safeResponse.shelves)
                 continuationToken = safeResponse.continuation
-                
+
                 if (userName == null) userName = response.userName
                 if (userAvatarUrl == null) userAvatarUrl = response.userAvatarUrl
-                
+
                 Log.d("MainViewModel", "Feed refreshed. Shelves: ${safeResponse.shelves.size}")
                 _homeData.value = safeResponse
 
-                // Refresh memory cache for new thumbnails
                 preloadImages(context, safeResponse)
 
-                // Update Offline Cache
                 viewModelScope.launch(Dispatchers.IO) {
                     try {
                         SettingsManager(context).homeFeedCache = Gson().toJson(response)
-                    } catch (e: Exception) { /* Silent fail for cache */ }
+                    } catch (e: Exception) {  }
                 }
             } catch (e: Exception) {
                 Log.e("MainViewModel", "Refresh failed: ${e.message}", e)
@@ -354,7 +332,7 @@ class MainViewModel : ViewModel() {
 
     fun loadMore(context: Context, repository: UnifiedMusicRepository) {
         if (continuationToken == null || isLoadingMore || _isRefreshing.value) return
-        
+
         viewModelScope.launch {
             isLoadingMore = true
             try {
@@ -385,8 +363,7 @@ class MainViewModel : ViewModel() {
         updateJob?.cancel()
         updateJob = viewModelScope.launch {
             isUpdatingSettings = true
-            
-            // Re-sync reactive states from SettingsManager
+
             val settingsManager = SettingsManager(context)
             currentAccentColor = Color(settingsManager.accentColor)
             isLiquidGlass = settingsManager.isLiquidGlass
@@ -398,8 +375,6 @@ class MainViewModel : ViewModel() {
         SettingsManager.reactiveDisableHeavyAnimations = settingsManager.disableHeavyAnimations
         SettingsManager.reactiveSwipeRightAction = settingsManager.songSwipeRightAction
         SettingsManager.reactiveSwipeLeftAction = settingsManager.songSwipeLeftAction
-
-            // Icon switching is triggered explicitly from Settings -> App Icon.
 
             kotlinx.coroutines.delay(1000)
             isUpdatingSettings = false
@@ -415,7 +390,6 @@ class MainViewModel : ViewModel() {
                 songsToPreload.addAll(shelf.items.filterIsInstance<Song>())
             }
 
-            // Target the top 20 images to ensure the first few scrolls are "butter-smooth"
             songsToPreload.distinctBy { it.videoId }.take(20).forEach { song ->
                 if (song.thumbnailUrl.isNotBlank()) {
                     try {
@@ -423,16 +397,13 @@ class MainViewModel : ViewModel() {
                             .load(song.thumbnailUrl)
                             .preload()
                     } catch (e: Exception) {
-                        // Fail silently if Glide initialization isn't ready
+
                     }
                 }
             }
         }
     }
-    
-    /**
-     * Switches the active HomeScreen mood/category filter chip with LRU cache hit + animated loading state.
-     */
+
     fun selectHomeFilter(
         context: Context,
         repository: UnifiedMusicRepository,
@@ -494,9 +465,6 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    /**
-     * Loads or switches the country-scoped Charts section on HomeScreen.
-     */
     fun selectChartCountry(
         context: Context,
         repository: UnifiedMusicRepository,
@@ -534,7 +502,7 @@ class MainViewModel : ViewModel() {
         filterFetchJob?.cancel()
         chartsFetchJob?.cancel()
         super.onCleared()
-        // Ensure any heavy sync or data fetch is cancelled
+
         FirebaseSyncManager.resetSyncStatus()
     }
 }

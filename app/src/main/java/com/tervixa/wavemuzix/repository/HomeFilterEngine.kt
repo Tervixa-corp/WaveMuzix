@@ -3,11 +3,6 @@ package com.tervixa.wavemuzix.repository
 import com.tervixa.wavemuzix.model.Song
 import java.io.Serializable
 
-/**
- * Exact YouTube Music FEmusic_home mood/category filter chips + WaveMuzix Rain & Ambient chip.
- * Each official chip carries the exact Innertube protobuf `params` string so switching chips
- * fetches authentic personalized YouTube Music home shelves.
- */
 enum class HomeFilterChip(
     val id: String,
     val label: String,
@@ -36,9 +31,6 @@ enum class HomeFilterChip(
     }
 }
 
-/**
- * Mood & Moment card model for the 4-row colored-stripe horizontal grid.
- */
 data class HomeMoodCategory(
     val title: String,
     val browseId: String = "",
@@ -47,19 +39,13 @@ data class HomeMoodCategory(
     val chipMatch: HomeFilterChip? = null,
 ) : Serializable
 
-/**
- * Chart track item (Top Songs / Top Music Videos) with rank and rank delta indicator.
- */
 data class HomeChartTrack(
     val rank: Int,
     val song: Song,
-    val rankDelta: Int = 0, // >0 up, <0 down, 0 steady
+    val rankDelta: Int = 0,
     val viewsText: String? = null,
 ) : Serializable
 
-/**
- * Chart artist item with rank, subscriber text, and browse ID.
- */
 data class HomeChartArtist(
     val rank: Int,
     val name: String,
@@ -69,9 +55,6 @@ data class HomeChartArtist(
     val rankDelta: Int = 0,
 ) : Serializable
 
-/**
- * Aggregated country-scoped Charts response.
- */
 data class HomeChartResponse(
     val countryCode: String,
     val topTracks: List<HomeChartTrack> = emptyList(),
@@ -79,9 +62,6 @@ data class HomeChartResponse(
     val topArtists: List<HomeChartArtist> = emptyList(),
 ) : Serializable
 
-/**
- * Supported chart country entries for the Home Charts dropdown selector.
- */
 data class ChartCountryOption(
     val code: String,
     val label: String,
@@ -112,10 +92,6 @@ object WaveChartCountries {
         options.firstOrNull { it.code.equals(code, ignoreCase = true) }?.label ?: code
 }
 
-/**
- * Thread-safe bounded LRU cache (16 entries, 15-minute TTL) for filtered Home feeds so
- * switching between chips feels instantaneous and avoids redundant Innertube requests.
- */
 class HomeFilterLruCache(
     private val maxEntries: Int = 16,
     private val ttlMillis: Long = 15L * 60L * 1000L,

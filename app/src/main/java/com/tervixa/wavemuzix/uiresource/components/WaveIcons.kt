@@ -9,11 +9,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
-/**
- * Clean, modern custom geometric vector icons crafted for WaveMuzix.
- * Replaces generic Material icons for Home, Library, Analytics, Search, Gear/Settings, Notifications,
- * Video Song toggle, Lyrics, Radio, Queue, and Artist.
- */
 object WaveIcons {
 
     val Home: ImageVector by lazy {
@@ -113,7 +108,7 @@ object WaveIcons {
             viewportWidth = 24f,
             viewportHeight = 24f,
         ).apply {
-            // Analytics pulse + bar chart icon
+
             path(
                 fill = SolidColor(Color.Transparent),
                 stroke = SolidColor(Color.White),

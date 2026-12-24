@@ -27,13 +27,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Modern Material 3 Expressive + OriginOS-inspired harmonic wave-orbit loader.
- * Combines:
- * 1) A breathing scalloped/wavy outer track ring,
- * 2) A sweeping variable-arc comet trail, and
- * 3) A luminous orbiting droplet that accelerates and decelerates smoothly.
- */
 @Composable
 fun ExpressiveLoader(
     modifier: Modifier = Modifier,
@@ -80,7 +73,6 @@ fun ExpressiveLoader(
         val strokeWidth = (diameter * 0.085f).coerceAtLeast(2.5.dp.toPx())
         val baseRadius = (diameter - strokeWidth * 2.2f) / 2f * breathScale
 
-        // 1) Expressive wavy harmonic ring path (8 gentle lobes)
         val waveAmplitude = diameter * 0.032f
         val wavePath = Path()
         val steps = 72
@@ -99,7 +91,6 @@ fun ExpressiveLoader(
             style = Stroke(width = strokeWidth * 0.75f, cap = StrokeCap.Round),
         )
 
-        // 2) Sweeping variable-length arc comet
         val eased = expressiveEasing.transform(orbitProgress)
         val headAngleDeg = eased * 360f - 90f
         val sweepDeg = 75f + 85f * sin(orbitProgress * PI.toFloat())
@@ -121,7 +112,6 @@ fun ExpressiveLoader(
             )
         }
 
-        // 3) Orbiting luminous head droplet
         val headRad = (headAngleDeg * PI / 180.0).toFloat()
         val dotX = center.x + baseRadius * cos(headRad)
         val dotY = center.y + baseRadius * sin(headRad)

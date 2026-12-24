@@ -41,10 +41,6 @@ private val YT_VIDEO_ID_REGEX = Regex("(?:vi|vi_webp)/([a-zA-Z0-9_-]{11})/")
 private val RAW_YT_ID_REGEX = Regex("^[a-zA-Z0-9_-]{11}$")
 private val GOOGLE_SIZE_PARAM_REGEX = Regex("=w(\\d+)-h(\\d+)")
 
-/**
- * Multi-threaded high-bandwidth thumbnail prefetcher so song/playlist/artist thumbnails
- * warm into memory and disk cache immediately in parallel.
- */
 object WaveThumbnailPrefetcher {
     private val executor = Executors.newFixedThreadPool(16) { runnable ->
         Thread(runnable, "WaveThumbPrefetch").apply {
@@ -88,16 +84,6 @@ object WaveThumbnailPrefetcher {
     }
 }
 
-/**
- * Detects whether a thumbnail URL is a rectangular (16:9 / landscape video) thumbnail
- * rather than a 1:1 square album/song/artist cover.
- *
- * When `isVideoHint == false` (audio songs / album tracks), YouTube `i.ytimg.com/vi/...`
- * frames often embed the 1:1 square album cover in the center with colored 16:9 sidebars
- * on the left and right. Returning `false` when `isVideoHint == false` ensures audio songs
- * use `ContentScale.Crop` inside 1:1 containers, cropping away the 16:9 sidebars so the
- * square album art fills the thumbnail cleanly.
- */
 fun isLandscapeThumbnailUrl(url: String?, isVideoHint: Boolean = true): Boolean {
     if (url.isNullOrBlank()) return false
     if (!isVideoHint) return false
@@ -123,22 +109,10 @@ fun isLandscapeThumbnailUrl(url: String?, isVideoHint: Boolean = true): Boolean 
     return false
 }
 
-/**
- * Resolves the appropriate `ContentScale` inside a thumbnail box:
- * - For audio songs / albums (`isVideoHint == false`), ALWAYS use `ContentScale.Crop` so
- *   that 16:9 pillarboxed thumbnails (`i.ytimg.com/vi/...` with accent sidebars on left/right)
- *   have their sidebars cropped off and fill the 1:1 box cleanly.
- * - For explicit video items (`isVideoHint == true`), use `ContentScale.Crop` to fill the
- *   16:9 video card cleanly.
- */
 fun resolveOneToOneThumbnailScale(url: String?, isVideoHint: Boolean = false): ContentScale {
     return ContentScale.Crop
 }
 
-/**
- * Normalizes and upgrades artwork URLs so thumbnails never fail when `maxresdefault.jpg`
- * returns HTTP 404 or when a raw 11-character YouTube videoId is passed.
- */
 fun resolveArtworkUrls(rawUrl: String?, fallbackVideoId: String? = null): Pair<String?, String?> {
     if (rawUrl.isNullOrBlank()) {
         val cleanVid = fallbackVideoId?.trim()?.takeIf { RAW_YT_ID_REGEX.matches(it) }
@@ -200,13 +174,6 @@ fun resolveArtworkUrls(rawUrl: String?, fallbackVideoId: String? = null): Pair<S
     return trimmed to fallbackHq
 }
 
-/**
- * Unified artwork & thumbnail loader for WaveMuzix:
- * - Crops 16:9 and 4:3 letterboxed/pillarboxed bars on audio song / album track thumbnails
- *   (`isVideo == false`) so square song thumbnails never display black top/bottom bars or
- *   colored left/right sidebars.
- * - Uses high-priority multi-threaded Glide loading with a smooth crossfade transition.
- */
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun WaveArtworkImage(

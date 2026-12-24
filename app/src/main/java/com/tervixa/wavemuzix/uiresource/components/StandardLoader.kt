@@ -10,10 +10,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tervixa.wavemuzix.data.LocalPerformanceConfig
 
-/**
- * Standard loader component that delegates to the new modern [ExpressiveLoader].
- * On low-spec devices, it falls back to a standard CircularProgressIndicator.
- */
 @Composable
 fun StandardLoader(
     modifier: Modifier = Modifier,

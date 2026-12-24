@@ -53,7 +53,7 @@ import com.tervixa.wavemuzix.data.DataBackupManager
 import com.tervixa.wavemuzix.data.FirebaseSyncManager
 import com.tervixa.wavemuzix.data.MusicPlayer
 import com.tervixa.wavemuzix.data.SettingsManager
-import com.tervixa.wavemuzix.data.AutoBackupWorker
+import com.tervixa.wavemuzix.data.WaveAutoBackupWorker
 import com.tervixa.wavemuzix.data.NetworkClientProvider
 import com.tervixa.wavemuzix.uiresource.components.AmbientThemeGlow
 import com.tervixa.wavemuzix.uiresource.components.NeonRoundedSectionCard
@@ -68,11 +68,6 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.launch
 
-/**
- * WaveMuzix SettingGroup — Apple-style grouped translucent rounded card
- * with uppercase header, 0.5dp top-edge hairline clipping, and automatic zero-height collapse
- * during live search.
- */
 @Composable
 fun SettingGroup(
     title: String,
@@ -89,10 +84,6 @@ fun SettingGroup(
     )
 }
 
-/**
- * WaveMuzix SettingItem row — modern row anatomy with 0.5dp inset hairline divider,
- * bounded ripple, RenderThread spring press scale (0.985f), subtle haptic feedback, and live search.
- */
 @Composable
 fun WaveSettingItem(
     title: String,
@@ -440,7 +431,7 @@ fun SettingsScreen(
                 ) {
                     item(key = "settings_search_bar") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            // Modern in-list TopAppBar that bleeds across horizontal margins
+
                             SettingTopBar(
                                 onBack = onBack,
                                 windowInsets = WindowInsets(0),
@@ -464,7 +455,6 @@ fun SettingsScreen(
                         }
                     }
 
-                // GROUP 1: USER INTERFACE & APPEARANCE
                 item(key = "group_ui") {
                     SettingGroup(
                         title = "User Interface & Appearance",
@@ -505,7 +495,7 @@ fun SettingsScreen(
                         )
                         WaveSettingItem(
                             title = "Enable Liquid Glass Effect",
-                            subtitle = "3D refractive lens optics, vibrancy saturation, specular borders, and fluid spring motion",
+                            subtitle = "Enable iOS-style liquid glass on navigation bar, mini player, and overlays (Android 13+)",
                             smallSubtitle = true,
                             switch = liquidGlassEnabled to {
                                 liquidGlassEnabled = it
@@ -519,9 +509,12 @@ fun SettingsScreen(
                                 value = liquidGlassIntensity,
                                 onValueChange = {
                                     liquidGlassIntensity = it
-                                    settingsManager.liquidGlassIntensity = it
+                                    com.tervixa.wavemuzix.uiresource.components.LiquidGlassLook.tint = it
                                 },
-                                onValueChangeFinished = { syncSettings() },
+                                onValueChangeFinished = {
+                                    settingsManager.liquidGlassIntensity = liquidGlassIntensity
+                                    syncSettings()
+                                },
                             )
                         }
                         WaveSettingItem(
@@ -645,7 +638,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 1B: 8D SPATIAL AUDIO & MULTI-PROVIDER AI
                 item(key = "group_8d_ai") {
                     val q = settingsSearchQuery.trim()
                     if (q.isEmpty() || listOf("8d", "spatial", "audio", "rotation", "ai", "provider", "gemini", "openrouter", "groq", "deepseek", "anthropic", "model").any { it.contains(q, ignoreCase = true) }) {
@@ -772,7 +764,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 1.5: CONNECT TO WAVE (Real WaveMuzix WebView Login UI + Hidden Spotify Scraper)
                 item(key = "group_connect_to_wave") {
                     SettingGroup(
                         title = "Connect To Wave",
@@ -841,7 +832,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 2: ACCOUNT & CONTENT
                 item(key = "group_content") {
                     SettingGroup(
                         title = "Account & Content",
@@ -1001,7 +991,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 3: NEXT-GEN AUDIO ENGINE (3D Surround Virtualizer removed per user request)
                 item(key = "group_audio") {
                     SettingGroup(
                         title = "Next-Gen Audio Engine",
@@ -1097,7 +1086,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 4: PLAYBACK & CROSSFADE (Audio Visualizer removed per user request)
                 item(key = "group_playback") {
                     SettingGroup(
                         title = "Playback & Crossfade",
@@ -1200,7 +1188,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 5: EXTREME CONTROL (THE COCKPIT) & SPONSORBLOCK
                 item(key = "group_cockpit") {
                     SettingGroup(
                         title = "Extreme Control (The Cockpit) & SponsorBlock",
@@ -1328,7 +1315,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 6: LYRICS & ROMANIZATION
                 item(key = "group_lyrics") {
                     SettingGroup(
                         title = "Lyrics & Translation",
@@ -1393,7 +1379,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 7: STORAGE & CLOUD BACKUP (Local Listening History Tracking toggle removed; permanently ON by default)
                 item(key = "group_storage_backup") {
                     SettingGroup(
                         title = "Storage & Cloud Backup",
@@ -1433,7 +1418,7 @@ fun SettingsScreen(
                             switch = autoBackupEnabled to {
                                 autoBackupEnabled = it
                                 settingsManager.autoBackupEnabled = it
-                                AutoBackupWorker.scheduleOrCancel(context)
+                                WaveAutoBackupWorker.scheduleOrCancel(context)
                                 syncSettings()
                             },
                         )
@@ -1470,7 +1455,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 8: CONTACT US
                 item(key = "group_contact") {
                     SettingGroup(
                         title = "Contact Us",
@@ -1502,7 +1486,6 @@ fun SettingsScreen(
                     }
                 }
 
-                // GROUP 9: ABOUT US
                 item(key = "group_about") {
                     SettingGroup(
                         title = "About Us",
@@ -1583,7 +1566,6 @@ fun SettingsScreen(
         }
     }
 
-    // --- DIALOGS ---
     if (showColorPicker) {
         AccentColorPickerDialog(
             current = accentColor,
@@ -1939,7 +1921,6 @@ fun SettingsScreen(
         )
     }
 
-
     if (showBufferDialog) {
         BufferSelectionDialog(
             current = networkBufferSizeMs,
@@ -2051,7 +2032,7 @@ fun SettingsScreen(
             onSelect = {
                 autoBackupFrequency = it
                 settingsManager.autoBackupFrequency = it
-                AutoBackupWorker.scheduleOrCancel(context)
+                WaveAutoBackupWorker.scheduleOrCancel(context)
                 syncSettings()
                 showBackupFrequencyDialog = false
             },
@@ -2064,7 +2045,6 @@ fun SettingsScreen(
         )
     }
 
-    // Real WaveMuzix WebView Login UI for Connect To Wave (YouTube Music, Spotify, Last.fm, Discord)
     activeConnectDialog?.let { service ->
         val isServiceConnected = when (service) {
             "YouTube Music" -> isYtmConnected

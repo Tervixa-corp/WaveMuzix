@@ -1,9 +1,5 @@
 package com.tervixa.wavemuzix.data
 
-/**
- * Multi-provider AI catalog for lyrics translation and smart music assistance
- * (multi-provider AI support for WaveMuzix).
- */
 data class AiProviderSpec(
     val id: String,
     val displayName: String,

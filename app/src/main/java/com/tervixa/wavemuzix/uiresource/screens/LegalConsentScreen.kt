@@ -49,7 +49,7 @@ fun LegalConsentScreen(
             .navigationBarsPadding()
             .verticalScroll(scrollState)
             .padding(horizontal = 24.dp)
-            .padding(top = 48.dp, bottom = 160.dp), // Increased bottom padding for Nav Bar
+            .padding(top = 48.dp, bottom = 160.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -58,7 +58,7 @@ fun LegalConsentScreen(
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
-        
+
         Text(
             text = "Please review and accept our policies to continue using WaveMuzix.",
             style = MaterialTheme.typography.bodyMedium,
@@ -69,7 +69,6 @@ fun LegalConsentScreen(
 
         Spacer(modifier = Modifier.height(40.dp))
 
-        // Consent Cards
         ConsentItem(
             title = "Terms and Conditions",
             checked = termsAccepted,
@@ -139,11 +138,11 @@ fun ConsentItem(
                     checkmarkColor = Color.White
                 )
             )
-            
+
             Spacer(modifier = Modifier.width(8.dp))
 
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            
+
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(

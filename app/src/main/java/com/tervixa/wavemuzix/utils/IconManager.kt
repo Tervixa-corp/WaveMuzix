@@ -5,11 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import com.tervixa.wavemuzix.data.SettingsManager
 
-/**
- * IconManager handles switching between 5 selectable launcher icons
- * (Liquid Glass, Classic Light, Classic Dark, Minimalism Light, Minimalism Dark)
- * or automatic Light/Dark theme following.
- */
 object IconManager {
     val ICON_OPTIONS = listOf(
         "Auto (Follow Theme)",
@@ -69,7 +64,7 @@ object IconManager {
                 }
             }
         } catch (_: Throwable) {
-            // OEM launchers (MIUI/HyperOS) may reject dynamic alias switches; never crash.
+
         }
     }
 

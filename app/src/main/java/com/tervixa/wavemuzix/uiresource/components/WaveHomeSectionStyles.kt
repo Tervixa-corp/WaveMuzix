@@ -30,10 +30,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * WaveMuzix HomeScreen layout & surface tokens harmonized with WaveMuzix themes
- * (AMOLED Dark, Dark, Light, Dynamic Artwork, and Liquid Glass).
- */
 object WaveHomeTokens {
     val HeaderHeight: Dp = 56.dp
     val HorizontalPadding: Dp = 15.dp
@@ -62,10 +58,6 @@ object WaveSurfaceDarkColors {
     val CardPlaceholderLight = Color(0xFFECEFF4)
 }
 
-/**
- * Section header with optional leading avatar/thumbnail, optional subtitle, title, and trailing
- * pill action button ("Play all" / "More").
- */
 @Composable
 fun WaveHomeSectionHeader(
     title: String,
@@ -134,9 +126,6 @@ fun WaveHomeSectionHeader(
     }
 }
 
-/**
- * Compact outlined pill button used at the trailing edge of Home sections ("Play all", "More").
- */
 @Composable
 fun WaveSectionHeaderButton(
     label: String,
@@ -168,9 +157,6 @@ fun WaveSectionHeaderButton(
     }
 }
 
-/**
- * Top ambient artwork glow extending behind the status bar and sticky header (+140.dp overflow).
- */
 @Composable
 fun WaveHomeAmbientGlow(
     accentColor: Color,

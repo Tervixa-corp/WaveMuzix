@@ -12,17 +12,6 @@ import okhttp3.Request
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-/**
- * Unified Remote Control / Command Center bridge for WaveMuzix.
- *
- * Today: reads updates, notifications, news, and feature flags from Firebase Firestore/RTDB
- * so the built-in AdminPortalScreen & NotificationPushScreen keep working seamlessly.
- *
- * Future Desktop Control Software: set `REMOTE_CONTROL_ENDPOINT` in `local.properties`
- * to your Tervixa Desktop Control Center API URL (returning JSON with `app_update`,
- * `notifications`, `news`, and `feature_flags`) to take full control from one desktop app
- * without rewriting WaveMuzix.
- */
 object RemoteControlRepository {
     private const val TAG = "RemoteControlRepo"
 
@@ -50,10 +39,6 @@ object RemoteControlRepository {
     private fun String.httpsOrNull(): String? =
         trim().takeIf { it.startsWith("https://", ignoreCase = true) }
 
-    /**
-     * Fetches a remote control snapshot from the Tervixa Desktop Control Center endpoint
-     * if configured, or returns null so Firebase listeners remain authoritative.
-     */
     suspend fun fetchFromControlCenter(): RemoteControlSnapshot? = withContext(Dispatchers.IO) {
         val endpoint = BuildConfig.REMOTE_CONTROL_ENDPOINT.trim()
         if (endpoint.isBlank() || !endpoint.startsWith("https://")) return@withContext null
@@ -109,10 +94,6 @@ object RemoteControlRepository {
         }
     }
 
-    /**
-     * Attaches the Firestore live notifications listener (used by both the in-app Admin Console
-     * and the upcoming Tervixa Desktop Control Center when backed by Firestore).
-     */
     fun attachLiveNotificationsListener() {
         if (!FirebaseGuard.isReady()) return
         try {

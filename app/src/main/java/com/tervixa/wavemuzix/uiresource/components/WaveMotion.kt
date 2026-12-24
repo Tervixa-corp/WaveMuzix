@@ -21,24 +21,16 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.tervixa.wavemuzix.data.SettingsManager
 
-/**
- * Unified 2026 Modern Minimal Motion & Elevation System (Material 3 Expressive + Apple-style springs).
- * - Spatial springs allow subtle tactile bounce for scale/position.
- * - Effects springs are critically damped (no overshoot) for opacity/color.
- * - Light theme uses soft ambient shadows; Dark theme strictly uses 0.dp shadow + tonal surface + hairline border.
- */
 object WaveMotion {
     val EmphasizedDecel = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
     val EmphasizedAccel = CubicBezierEasing(0.3f, 0.0f, 0.8f, 0.15f)
     val StandardSmooth = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
 
-    // Critically damped overlay spring — zero rubbery overshoot on full-screen player/queue sheets
     val OverlayEnterSpring = spring<IntOffset>(
         dampingRatio = 0.86f,
         stiffness = 380f,
     )
 
-    // Tactile press-scale spring for cards, pills, and buttons
     val PressSpring = spring<Float>(
         dampingRatio = 0.68f,
         stiffness = 620f,
@@ -55,10 +47,6 @@ object WaveMotion {
     )
 }
 
-/**
- * Reusable tactile press-scale micro-interaction gated on `!SettingsManager.reactiveDisableHeavyAnimations`.
- * Runs in the graphicsLayer draw phase without triggering layout passes.
- */
 fun Modifier.modernPressScale(
     interactionSource: MutableInteractionSource,
     pressedScale: Float = 0.965f,
@@ -79,11 +67,6 @@ fun Modifier.modernPressScale(
     }
 }
 
-/**
- * Theme-aware modern minimal card surface:
- * - Light Theme: soft ambient drop shadow + crisp hairline border
- * - Dark Theme: 0.dp drop shadow (strictly shadow-free) + stepped tonal surface + subtle hairline border
- */
 fun Modifier.modernCardSurface(
     shape: Shape,
     isDark: Boolean,

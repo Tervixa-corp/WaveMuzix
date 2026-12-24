@@ -18,9 +18,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 object CrossfadeCurves {
-    /**
-     * Computes (outgoingGain, incomingGain) for normalized progress t in [0f, 1f].
-     */
+
     fun gains(progress: Float, curve: CrossfadeCurve): Pair<Float, Float> {
         val t = progress.coerceIn(0f, 1f)
         return when (curve) {
@@ -59,10 +57,6 @@ data class SharedQueueState(
     val activeSong: Song? get() = queue.getOrNull(currentIndex)
 }
 
-/**
- * Shared cross-platform playback & queue coordinator delegating audio decoding/output
- * to [PlatformAudioEngine] (Media3 on Android, AVPlayer on iOS, JVM Desktop bridge on macOS/Windows/Linux).
- */
 class SharedMusicPlayer(
     private val engine: PlatformAudioEngine = createPlatformAudioEngine(),
     private val audioEffects: PlatformAudioEffects = createPlatformAudioEffects(),

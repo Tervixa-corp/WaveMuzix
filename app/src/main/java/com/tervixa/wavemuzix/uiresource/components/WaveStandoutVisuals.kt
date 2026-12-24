@@ -109,10 +109,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Category 3B: Beat-Reactive Bass Pulse Mesh Halo rendered behind the player artwork.
- * Subtly pulses multi-lobe radial rings synchronized to playback & bass energy.
- */
 @Composable
 fun BeatReactiveMeshHalo(
     accentColor: Color,
@@ -174,13 +170,6 @@ fun BeatReactiveMeshHalo(
     }
 }
 
-/**
- * Category 1: Tactile Skeuomorphic & Retro Player Themes:
- * - "Vinyl Turntable": Spinning grooved LP record + album center label + interactive tonearm scrub.
- * - "Walkman Cassette": Vintage cassette deck with spinning dual reels that speed up when scrubbing.
- * - "TP-7 Field Recorder": Teenage Engineering TP-7 brushed metallic deck with rotary jog wheel scrub.
- * - "Clover Card": Sculpted 4-leaf clover / tactile stacked card frame.
- */
 @Composable
 fun RetroSkeuomorphicArtworkDeck(
     playerType: String,
@@ -255,7 +244,7 @@ private fun SpinningVinylTurntableDeck(
         label = "vinylSpinAngle",
     )
     val effectiveAngle = if (isPlaying) spinAngle else 18f
-    // Tonearm pivots from 16 deg (outer groove, progress=0) to 38 deg (inner groove, progress=1)
+
     val tonearmAngle by animateFloatAsState(
         targetValue = if (isPlaying) (16f + progress.coerceIn(0f, 1f) * 22f) else 4f,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f),
@@ -282,7 +271,7 @@ private fun SpinningVinylTurntableDeck(
             .padding(14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // Platter & Grooved Vinyl LP Disc
+
         Box(
             modifier = Modifier
                 .fillMaxHeight(0.92f)
@@ -293,11 +282,10 @@ private fun SpinningVinylTurntableDeck(
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val radius = size.minDimension / 2f
-                // Outer aluminum platter rim
+
                 drawCircle(color = Color(0xFF3A3A44), radius = radius)
                 drawCircle(color = Color(0xFF0B0B0E), radius = radius * 0.96f)
 
-                // Concentric micro-grooves
                 for (i in 1..14) {
                     val r = radius * (0.42f + i * 0.036f)
                     drawCircle(
@@ -307,7 +295,6 @@ private fun SpinningVinylTurntableDeck(
                     )
                 }
 
-                // Anisotropic vinyl light reflection sweep
                 drawArc(
                     brush = Brush.sweepGradient(
                         colors = listOf(
@@ -326,7 +313,6 @@ private fun SpinningVinylTurntableDeck(
                 )
             }
 
-            // Center Album Cover Label
             WaveArtworkImage(
                 url = artworkUrl,
                 videoId = song?.videoId,
@@ -338,7 +324,6 @@ private fun SpinningVinylTurntableDeck(
                     .border(2.dp, accentColor.copy(alpha = 0.75f), CircleShape),
             )
 
-            // Center metallic spindle pin
             Box(
                 modifier = Modifier
                     .size(12.dp)
@@ -348,14 +333,13 @@ private fun SpinningVinylTurntableDeck(
             )
         }
 
-        // Interactive Pivoting Tonearm on Right Side
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
         ) {
             val pivotX = size.width * 0.86f
             val pivotY = size.height * 0.18f
-            // Tonearm base turret
+
             drawCircle(
                 color = Color(0xFF2C2C34),
                 radius = 22.dp.toPx(),
@@ -376,7 +360,7 @@ private fun SpinningVinylTurntableDeck(
                     strokeWidth = 5.dp.toPx(),
                     cap = StrokeCap.Round,
                 )
-                // Headshell + stylus cartridge with accent glow
+
                 drawRoundRect(
                     color = accentColor,
                     topLeft = Offset(armEndX - 8.dp.toPx(), armEndY - 4.dp.toPx()),
@@ -386,7 +370,6 @@ private fun SpinningVinylTurntableDeck(
             }
         }
 
-        // RPM / Scrub Hint Pill in Bottom-Right
         Surface(
             color = Color.Black.copy(alpha = 0.58f),
             shape = CircleShape,
@@ -457,7 +440,7 @@ private fun VintageWalkmanCassetteDeck(
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top Cassette Label Strip with A-Side badge & track title
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -513,7 +496,6 @@ private fun VintageWalkmanCassetteDeck(
                 )
             }
 
-            // Orange/Red Retro Stripe + Smoked Acrylic Dual-Reel Window
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -532,11 +514,9 @@ private fun VintageWalkmanCassetteDeck(
                     val leftTapeR = maxTapeR - (maxTapeR - minTapeR) * progress.coerceIn(0f, 1f)
                     val rightTapeR = minTapeR + (maxTapeR - minTapeR) * progress.coerceIn(0f, 1f)
 
-                    // Magnetic tape spools
                     drawCircle(color = Color(0xFF2B211E), radius = leftTapeR, center = leftCenter)
                     drawCircle(color = Color(0xFF2B211E), radius = rightTapeR, center = rightCenter)
 
-                    // Center window scale ticks
                     for (t in 0..10) {
                         val x = size.width * (0.38f + t * 0.024f)
                         drawLine(
@@ -547,7 +527,6 @@ private fun VintageWalkmanCassetteDeck(
                         )
                     }
 
-                    // Spinning 6-tooth hubs
                     for (center in listOf(leftCenter, rightCenter)) {
                         drawCircle(color = Color(0xFFEAECEF), radius = minTapeR * 0.92f, center = center)
                         drawCircle(color = Color(0xFF16161B), radius = minTapeR * 0.55f, center = center)
@@ -571,7 +550,6 @@ private fun VintageWalkmanCassetteDeck(
                 }
             }
 
-            // Bottom trapezoid head shield info
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -647,7 +625,7 @@ private fun TeenageEngineeringTp7Deck(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Top OLED Matrix Readout + Mini Cover
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -687,7 +665,6 @@ private fun TeenageEngineeringTp7Deck(
                 )
             }
 
-            // Center Motorized Brushed-Metal Rotary Jog Wheel (Supports circular drag scrubbing!)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -716,9 +693,9 @@ private fun TeenageEngineeringTp7Deck(
                         .graphicsLayer { rotationZ = totalWheelAngle }
                 ) {
                     val r = size.minDimension / 2f
-                    // Outer dark bezel ring
+
                     drawCircle(color = Color(0xFF22242A), radius = r)
-                    // Brushed aluminum rotor盘
+
                     drawCircle(
                         brush = Brush.sweepGradient(
                             colors = listOf(
@@ -731,7 +708,7 @@ private fun TeenageEngineeringTp7Deck(
                         ),
                         radius = r * 0.90f,
                     )
-                    // Encoder index notch in TE Orange
+
                     drawLine(
                         color = Color(0xFFFF5500),
                         start = Offset(size.width / 2f, size.height * 0.12f),
@@ -754,7 +731,6 @@ private fun TeenageEngineeringTp7Deck(
                 )
             }
 
-            // Bottom Industrial Status Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -835,10 +811,6 @@ private fun CloverCardPlayerDeck(
     }
 }
 
-/**
- * Category 3A: Interactive Audio Waveform Seekbar with amplitude peaks along the progress bar
- * and Liquid Glass oval playhead capsule.
- */
 @Composable
 fun WaveAudioWaveformSeekbar(
     value: Float,
@@ -914,10 +886,6 @@ fun WaveAudioWaveformSeekbar(
     }
 }
 
-/**
- * Category 4A: Live Last.fm Scrobble + Personal Listen Count Badge on PlayerScreen.
- * Displays real-time "Scrobbled ✓" status + personal track listen count (e.g. "42nd listen").
- */
 @Composable
 fun LiveLastFmScrobbleBadge(
     song: Song?,
@@ -973,9 +941,6 @@ fun LiveLastFmScrobbleBadge(
     }
 }
 
-/**
- * Category 2B & 5C: Instagram / WhatsApp Story Lyric Card & Tap-to-Snap Lyric Sticker Studio.
- */
 @Composable
 fun WaveStoryLyricCardDialog(
     song: Song?,
@@ -1016,7 +981,7 @@ fun WaveStoryLyricCardDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // 9:16 Story Lyric Card with Liquid Glass Frame
+
                 Box(
                     modifier = Modifier
                         .width(310.dp)
@@ -1047,7 +1012,7 @@ fun WaveStoryLyricCardDialog(
                         modifier = Modifier.fillMaxSize(),
                         verticalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        // Song Header inside Story Card
+
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             WaveArtworkImage(
                                 url = song?.thumbnailUrl,
@@ -1076,7 +1041,6 @@ fun WaveStoryLyricCardDialog(
                             }
                         }
 
-                        // Highlighted Lyric Lines
                         Column(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.padding(vertical = 12.dp),
@@ -1094,7 +1058,6 @@ fun WaveStoryLyricCardDialog(
                             }
                         }
 
-                        // Liquid Glass Watermark Footer
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1178,9 +1141,6 @@ fun WaveStoryLyricCardDialog(
     }
 }
 
-/**
- * Category 5B: Floating Mini-Lyrics Pill when browsing other screens inside the app.
- */
 @Composable
 fun FloatingMiniLyricsPillOverlay(
     visible: Boolean,
@@ -1256,10 +1216,6 @@ fun FloatingMiniLyricsPillOverlay(
     }
 }
 
-/**
- * Category 4C: Artist Constellation Map in AnalyticsScreen.
- * Connects your top artists in a glowing cosmic star-node network.
- */
 @Composable
 fun ArtistConstellationMapCard(
     topArtists: List<Pair<String, Int>>,
@@ -1321,7 +1277,7 @@ fun ArtistConstellationMapCard(
                     nodes.first().third.x * size.width,
                     nodes.first().third.y * size.height,
                 )
-                // Draw orbital rings & constellation lines
+
                 drawCircle(
                     color = Color.White.copy(alpha = 0.06f),
                     radius = size.minDimension * 0.34f,
@@ -1363,7 +1319,6 @@ fun ArtistConstellationMapCard(
                 }
             }
 
-            // Artist Labels positioned around star nodes
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 nodes.forEachIndexed { idx, (artistName, plays, pos) ->
                     val xDp = maxWidth * pos.x - 48.dp
@@ -1387,9 +1342,6 @@ fun ArtistConstellationMapCard(
     }
 }
 
-/**
- * Category 6: Interactive Turntable & Liquid Glass Home Widgets Preview + Pin Studio in Analytics/Settings.
- */
 @Composable
 fun WaveHomeWidgetsShowcaseCard(
     topTrack: MostPlayedSongEntity?,
@@ -1438,7 +1390,7 @@ fun WaveHomeWidgetsShowcaseCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Widget 1: Frosted Glass Rotating Vinyl + Live 2-Line Lyrics Widget Preview
+
             Column(
                 modifier = Modifier
                     .weight(1.15f)
@@ -1488,7 +1440,6 @@ fun WaveHomeWidgetsShowcaseCard(
                 )
             }
 
-            // Widget 2: 7-Day Listening Streak Heat-Grid Widget Preview
             Column(
                 modifier = Modifier
                     .weight(0.85f)

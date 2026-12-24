@@ -44,11 +44,6 @@ import com.tervixa.wavemuzix.ui.theme.DeepBlack
 import com.tervixa.wavemuzix.uiresource.components.ExpressiveLoader
 import kotlinx.coroutines.delay
 
-/**
- * Modern + minimal Splash Screen with a fast, snappy entry time (~900ms total).
- * Features the minimalist WaveMuzix acoustic wave emblem, clean Poppins typography,
- * and the new ExpressiveLoader.
- */
 @Composable
 fun SplashScreen(
     onFinished: () -> Unit,
@@ -76,9 +71,9 @@ fun SplashScreen(
 
     LaunchedEffect(Unit) {
         entered = true
-        // Trigger home feed preload immediately so Home opens ready
+
         onPreloadTrigger()
-        // Short, snappy minimal entry time (~900ms)
+
         delay(880)
         onFinished()
     }
@@ -91,7 +86,7 @@ fun SplashScreen(
             .background(DeepBlack),
         contentAlignment = Alignment.Center,
     ) {
-        // Subtle ambient center glow
+
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -119,7 +114,7 @@ fun SplashScreen(
                     scaleY = emblemScale
                 },
         ) {
-            // Minimalist rounded squircle emblem with the signature WaveMuzix acoustic wave
+
             Box(
                 modifier = Modifier
                     .size(88.dp)
@@ -197,7 +192,6 @@ fun SplashScreen(
             )
         }
 
-        // Expressive Loader anchored cleanly near bottom
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)

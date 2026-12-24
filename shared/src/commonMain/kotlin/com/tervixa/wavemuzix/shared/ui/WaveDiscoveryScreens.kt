@@ -468,7 +468,6 @@ fun WaveMoreAlbumsScreen(
     }
 }
 
-
 @Composable
 fun WaveAlbumScreen(
     release: WaveDiscographyRelease = WaveDiscographyRelease(

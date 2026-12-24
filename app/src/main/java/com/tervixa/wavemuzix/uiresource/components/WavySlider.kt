@@ -108,7 +108,6 @@ fun WavySlider(
             val amplitude = waveAmplitude.toPx() * amplitudeFactor
             val trackStrokePx = 5.dp.toPx()
 
-            // Draw Inactive Track (Straight Line)
             if (activeWidth < width) {
                 drawLine(
                     color = inactiveTrackColor,
@@ -119,7 +118,6 @@ fun WavySlider(
                 )
             }
 
-            // Draw Active Track (Straight when paused or dragging; Wavy when playing & not dragging)
             if (activeWidth > 1f) {
                 if (amplitude <= 0.15f) {
                     drawLine(
@@ -152,7 +150,6 @@ fun WavySlider(
                 }
             }
 
-            // Draw Thumb
             drawCircle(
                 color = thumbColor,
                 radius = if (isDragging) 11.5.dp.toPx() else 10.5.dp.toPx(),

@@ -166,7 +166,7 @@ actual fun createPlatformPreferences(): PlatformPreferences {
 }
 
 actual fun createPlatformSecureStorage(): PlatformSecureStorage = object : PlatformSecureStorage {
-    // In-memory fail-closed vault with Keychain integration point for Xcode target.
+
     private val memoryVault = LinkedHashMap<String, String>()
     override val isHardwareBacked: Boolean = false
     override fun getSecret(key: String): String? = memoryVault[key]
@@ -245,12 +245,12 @@ actual fun createPlatformHttpClient(proxyConfig: ProxyConfig, dohProvider: DohPr
 
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
-    // Handled natively via iOS interactive edge-swipe back gesture.
+
 }
 
 @Composable
 actual fun ApplyPlatformSystemBars(isDarkTheme: Boolean) {
-    // Managed natively by SwiftUI preferredColorScheme in iosApp.
+
 }
 
 @Composable

@@ -96,10 +96,10 @@ class LoginViewModel : ViewModel() {
             try {
                 val result = firebaseAuth.signInWithEmailAndPassword(trimmedEmail, password).await()
                 val user = result.user
-                
+
                 if (user != null) {
                     AppLogger.info("User signed in: [redacted]")
-                    // Update Firestore with email if it's missing (for Admin Portal visibility)
+
                     val db = com.google.firebase.ktx.Firebase.firestore
                     db.collection("users").document(user.uid).set(
                         mapOf(
@@ -129,7 +129,7 @@ class LoginViewModel : ViewModel() {
             _isLoading.value = true
             _error.value = null
             try {
-                // Phone number validation: must be exactly 10 digits
+
                 if (phoneNumber.length != 10 || !phoneNumber.all { it.isDigit() }) {
                     _error.value = "Please enter a valid 10-digit phone number."
                     return@launch
@@ -139,7 +139,7 @@ class LoginViewModel : ViewModel() {
                     _error.value = "Firebase is not configured in this build."
                     return@launch
                 }
-                // Check if account already exists
+
                 val result = firebaseAuth.fetchSignInMethodsForEmail(trimmedEmail).await()
                 if (!result.signInMethods.isNullOrEmpty()) {
                     _error.value = "An account with this email already exists. Please sign in instead."
@@ -148,10 +148,9 @@ class LoginViewModel : ViewModel() {
 
                 generatedOtp = (100000..999999).random().toString()
                 pendingUserData = PendingUser(trimmedEmail, password, name, phoneNumber)
-                
-                // SEND OTP EMAIL
+
                 sendOtpEmail(trimmedEmail, generatedOtp.orEmpty())
-                
+
                 _showOtpScreen.value = true
                 startResendTimer()
                 AppLogger.info("OTP sent for signup: [redacted]")
@@ -175,17 +174,13 @@ class LoginViewModel : ViewModel() {
             _isLoading.value = true
             _error.value = null
             try {
-                // To bypass security rule restrictions for guests (who can't query the 'users' collection)
-                // and avoid issues with Firebase Auth's Email Enumeration Protection, 
-                // we proceed directly with sending the reset OTP.
-                // The final Firebase password reset call will naturally only work for valid accounts.
-                
+
                 generatedOtp = (100000..999999).random().toString()
                 resetEmail = trimmedEmail
                 _isForgotPasswordMode.value = true
-                
+
                 sendOtpEmail(trimmedEmail, generatedOtp.orEmpty())
-                
+
                 _showOtpScreen.value = true
                 startResendTimer()
                 AppLogger.info("OTP sent for password reset: [redacted]")
@@ -236,12 +231,11 @@ class LoginViewModel : ViewModel() {
             try {
                 val result = firebaseAuth.createUserWithEmailAndPassword(data.email, data.password).await()
                 val user = result.user
-                
+
                 user?.updateProfile(userProfileChangeRequest {
                     displayName = data.name
                 })?.await()
-                
-                // Save metadata to Firestore
+
                 val db = Firebase.firestore
                 user?.uid?.let { uid ->
                     db.collection("users").document(uid).set(
@@ -295,7 +289,7 @@ class LoginViewModel : ViewModel() {
 
     fun resendOtp(context: Context) {
         if (_resendTimer.value > 0) return
-        
+
         val email = if (_isForgotPasswordMode.value) resetEmail else pendingUserData?.email
         if (email == null) return
 
@@ -351,8 +345,7 @@ class LoginViewModel : ViewModel() {
                 val credential = com.google.firebase.auth.GoogleAuthProvider.getCredential(idToken, null)
                 val result = firebaseAuth.signInWithCredential(credential).await()
                 val user = result.user
-                
-                // Save/Update user info in Firestore for Admin visibility
+
                 if (user != null) {
                     AppLogger.info("Google Sign-In successful: [redacted]")
                     val db = Firebase.firestore
@@ -386,8 +379,7 @@ class LoginViewModel : ViewModel() {
 
     fun signOut(context: Context) {
         auth?.signOut()
-        
-        // Also sign out from Google to allow account switching
+
         val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
         GoogleSignIn.getClient(context, gso).signOut()
 

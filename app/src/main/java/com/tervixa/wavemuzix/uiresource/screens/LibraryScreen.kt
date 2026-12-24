@@ -104,14 +104,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
-/**
- * WaveMuzix LibraryScreen:
- * - Features `LibraryTilingBox` at the top:
- *   1) Full-width 132.dp `FavoriteCard` with radial glow, Heart badge, track count, and 3-card tilted `SleeveFan`
- *   2) 2x2 grid of 118.dp `CollectionCard`s (`Followed`, `Most Played`, `Downloaded`, `Playlists`) with 2-card `SleeveFan` / dashed `EmptySleeve`
- * - Tapping any of the top cards (`Favorite`, `Followed`, `Most Played`, `Downloaded`, `Playlists`) opens a dedicated full-screen
- *   `LibraryCategoryDetailScreen` with Back navigation, Play All, Shuffle, and search instead of sorting below!
- */
 @Composable
 fun LibraryScreen(
     unifiedRepository: UnifiedMusicRepository,
@@ -148,7 +140,6 @@ fun LibraryScreen(
     var newPlaylistName by remember { mutableStateOf("") }
     var showPlaylistDialogFor by remember { mutableStateOf<SongModel?>(null) }
 
-    // Full-screen category screen opened when tapping top cards in WaveLibraryTilingBox
     var openedCategoryScreen by remember { mutableStateOf<String?>(null) }
 
     BackHandler(enabled = openedCategoryScreen != null) {
@@ -305,7 +296,6 @@ fun LibraryScreen(
         onScrolling(atTop || isScrollingUp)
     }
 
-    // Combined Recently Added items (Liked + Downloaded + Most Played)
     val recentlyAddedSongs = remember(likedSongs, downloadedSongs, mostPlayedSongs) {
         val list = mutableListOf<SongModel>()
         likedSongs.forEach { s ->
@@ -325,7 +315,7 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // 1. Main Content Area (Haze Source with opaque background so Haze blur works over all song cards!)
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -392,8 +382,7 @@ fun LibraryScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1) LibraryTilingBox (Favorite Hero Card + 2x2 Collection Grid)
-                // Tapping any top card opens a dedicated full-screen view instead of sorting below!
+
                 item(key = "wave_library_tiling_box") {
                     WaveLibraryTilingBox(
                         favoriteThumbs = likedSongs.take(3).map { it.thumbnailUrl },
@@ -411,7 +400,6 @@ fun LibraryScreen(
                     )
                 }
 
-                // 2) Category Filter Chips Row
                 item(key = "wave_library_filter_chips") {
                     val categories = remember {
                         listOf("Recently Added", "Playlists", "Videos")
@@ -436,7 +424,6 @@ fun LibraryScreen(
                     }
                 }
 
-                // 3) Active Category List (flat full-width song/playlist/artist rows)
                 when (activeTab) {
                     "Recently Added" -> {
                         item(key = "recently_added_header") {
@@ -651,7 +638,6 @@ fun LibraryScreen(
             }
         }
 
-        // 2. Sibling Collapsing Haze TopBar
         val barTint = MaterialTheme.colorScheme.background
         Column(
             modifier = Modifier
@@ -742,7 +728,6 @@ fun LibraryScreen(
             }
         }
 
-        // 3. Dedicated Full-Screen Category Screen when tapping Favorite / Followed / Most Played / Downloaded / Playlists cards
         AnimatedVisibility(
             visible = openedCategoryScreen != null,
             enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(260)) + fadeIn(tween(220)),
@@ -884,7 +869,7 @@ private fun LibraryCategoryDetailScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            // Top Header Bar (sibling of categoryBackdrop)
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -956,7 +941,6 @@ private fun LibraryCategoryDetailScreen(
                 }
             }
 
-            // Play All / Shuffle Action Strip for song collections
             if (categoryPlayableSongs.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -1017,7 +1001,6 @@ private fun LibraryCategoryDetailScreen(
                 }
             }
 
-            // Quick Filter Bar
             OutlinedTextField(
                 value = filterQuery,
                 onValueChange = { filterQuery = it },
@@ -1348,9 +1331,6 @@ private fun LibraryCategoryDetailScreen(
     }
 }
 
-/**
- * `LibraryTilingBox` layout
- */
 @Composable
 private fun WaveLibraryTilingBox(
     favoriteThumbs: List<String>,

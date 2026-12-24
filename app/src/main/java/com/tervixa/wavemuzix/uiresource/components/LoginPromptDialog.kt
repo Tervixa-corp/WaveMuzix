@@ -51,7 +51,7 @@ fun LoginPromptDialog(
                     isLiquidGlass = isLiquidGlass,
                     borderWidth = 1.2.dp
                 ),
-            // for refraction contact the glasscomponents.kt
+
             shape = RoundedCornerShape(28.dp),
             colors = CardDefaults.cardColors(
                 containerColor = if (isLiquidGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant
@@ -106,7 +106,7 @@ fun LoginPromptDialog(
                 ) {
                     Checkbox(
                         checked = dontShowAgain,
-                        onCheckedChange = { 
+                        onCheckedChange = {
                             dontShowAgain = it
                             onDontShowAgain(it)
                         },

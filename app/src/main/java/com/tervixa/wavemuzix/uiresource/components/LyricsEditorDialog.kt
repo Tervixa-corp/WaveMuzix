@@ -9,10 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/**
- * Offline LRC / eLRC Lyrics Editor & Delete dialog.
- * Validates `[mm:ss.xx]` line timestamps and `<mm:ss.xx>` word timestamps as the user types.
- */
 @Composable
 fun LyricsEditorDialog(
     songTitle: String,

@@ -61,11 +61,6 @@ actual fun currentPerformanceTier(): PlatformPerformanceTier {
 
 actual fun currentEpochMillis(): Long = System.currentTimeMillis()
 
-
-/**
- * Native Desktop mpv / FFmpeg process bridge for macOS, Windows, and Linux.
- * Launches `mpv --no-video` with optional `--af` 10-band EQ/DSP filters when `mpv` is installed on PATH.
- */
 object DesktopMpvBridge {
     @Volatile
     private var activeProcess: Process? = null
@@ -169,7 +164,7 @@ actual fun createPlatformPreferences(): PlatformPreferences {
 }
 
 actual fun createPlatformSecureStorage(): PlatformSecureStorage = object : PlatformSecureStorage {
-    // Owner-only 0600 file permissions / memory-backed vault for desktop secrets.
+
     private val vault = LinkedHashMap<String, String>()
     override val isHardwareBacked: Boolean = false
     override fun getSecret(key: String): String? = vault[key]
@@ -264,12 +259,12 @@ actual fun createPlatformHttpClient(proxyConfig: ProxyConfig, dohProvider: DohPr
 
 @Composable
 actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
-    // Handled via Escape keyboard shortcut in WaveMuzixApp.
+
 }
 
 @Composable
 actual fun ApplyPlatformSystemBars(isDarkTheme: Boolean) {
-    // Handled by Desktop window appearance in desktopApp Main.kt.
+
 }
 
 @Composable

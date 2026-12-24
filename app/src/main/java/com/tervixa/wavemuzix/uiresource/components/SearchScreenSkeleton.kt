@@ -12,9 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
-/**
- * Skeleton UI for Search Screen results.
- */
 @Composable
 fun SearchScreenSkeleton() {
     LazyColumn(
@@ -29,7 +26,7 @@ fun SearchScreenSkeleton() {
         userScrollEnabled = false,
         flingBehavior = rememberSmoothFlingBehavior()
     ) {
-        // Artists Section
+
         item {
             Column {
                 Box(modifier = Modifier.size(width = 80.dp, height = 20.dp).clip(RoundedCornerShape(4.dp)).shimmerEffect())
@@ -56,7 +53,6 @@ fun SearchScreenSkeleton() {
             }
         }
 
-        // Playlists Section
         item {
             Column {
                 Box(modifier = Modifier.size(width = 100.dp, height = 20.dp).clip(RoundedCornerShape(4.dp)).shimmerEffect())
@@ -80,7 +76,6 @@ fun SearchScreenSkeleton() {
             }
         }
 
-        // Songs Section
         item {
             Box(modifier = Modifier.size(width = 70.dp, height = 20.dp).clip(RoundedCornerShape(4.dp)).shimmerEffect())
         }

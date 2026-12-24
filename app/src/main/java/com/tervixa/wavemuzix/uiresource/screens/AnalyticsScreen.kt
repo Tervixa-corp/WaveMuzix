@@ -81,7 +81,6 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Distinct uniform subtext color used across the entire Analytics Screen (not white) */
 val AnalyticsSubtextColor = Color(0xFFA0A5B5)
 
 private enum class AnalyticsDayRange(val label: String, val days: Int?) {
@@ -134,26 +133,6 @@ private data class TimelineBucket(
     val listenedSeconds: Long,
 )
 
-/**
- * WaveMuzix Minimal & Semi-Modern Listening Analytics Screen:
- * - Features a Haze-blurred Top Bar with Day Range Pill selector and Receipt button.
- * - Avoids boring box containers everywhere — uses WaveMuzix's open, minimal typography,
- *   dynamic palette background (`rememberImmersivePaletteColors`), and clean divider hairlines.
- * - Includes ALL WaveMuzix Analytics features, charts, and visualizations:
- *   1. Edge-to-edge #1 Top Song Hero Header (`AnalyticsHeader`) with smooth gradient scrim
- *   2. Period Step Navigator (`< DD MMM – DD MMM >`) & Headline Plays Count with `%` delta
- *   3. Interactive Receiptify Listening Receipt (`ReceiptEntryCard` + `ShareReceiptSheet`)
- *   4. Minimal 2x2 Quick Facts (`Total listened time`, `Average per day`, `Most active day`, `Artists`)
- *   5. Recently Played Songs with relative timestamps & Liquid Glass `SongOptionsBottomSheet`
- *   6. Top Artists `FiveImagesComponent` 5-Tile Mosaic (2:1 hero banner + 2x2 grid) + expandable list
- *   7. Top Albums/Collections `FiveImagesComponent` 5-Tile Mosaic + expandable list
- *   8. Most Played Tracks Leaderboard (play counts + listened duration + Liquid Glass `SongOptionsBottomSheet`)
- *   9. `MusicRatioChart` (3 concentric rounded arcs for Songs, Albums, and Artists)
- *   10. `FingerprintChart` (5-axis pentagon radar chart for Consistency, Discovery, Diversity, Concentration, Replay)
- *   11. `ListeningClockChart` (24-hour radial annulus clock with Busiest Hour readout)
- *   12. `DecadeChart` (Horizontal proportional pill bars by release era + coverage %)
- *   13. Activity Timeline Chart (Day / Week / Month segmented horizontal bar chart)
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnalyticsScreen(
@@ -175,7 +154,7 @@ fun AnalyticsScreen(
     val downloadsAll by songDao.getAllDownloads().collectAsState(initial = emptyList())
 
     var selectedRange by remember { mutableStateOf(AnalyticsDayRange.DAYS_30) }
-    var periodOffset by remember(selectedRange) { mutableIntStateOf(0) } // 0 = current window, 1 = 1 window back, etc.
+    var periodOffset by remember(selectedRange) { mutableIntStateOf(0) }
     var timelineGranularity by remember { mutableStateOf(TimelineGranularity.DAY) }
 
     var showReceiptSheet by remember { mutableStateOf(false) }
@@ -221,7 +200,6 @@ fun AnalyticsScreen(
         }
     }
 
-    // Average track duration ~208 seconds (3m 28s)
     val avgSongDurationSec = 208L
 
     val filteredEvents = remember(playEventsAll, windowStartMs, windowEndMs, selectedRange) {
@@ -331,7 +309,6 @@ fun AnalyticsScreen(
     }
     val sectionColor = palette.sectionCardColor
 
-    // 24-hour distribution
     val hourlyCounts = remember(filteredPlayed) {
         val counts = IntArray(24)
         val cal = Calendar.getInstance()
@@ -339,7 +316,7 @@ fun AnalyticsScreen(
             cal.timeInMillis = entity.lastPlayedTimestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
             val h = cal.get(Calendar.HOUR_OF_DAY).coerceIn(0, 23)
             counts[h] += entity.playCount
-            // Spread multi-play tracks across neighboring active hours for realistic clock density
+
             if (entity.playCount > 2) {
                 counts[(h + 23) % 24] += (entity.playCount / 3)
                 counts[(h + 1) % 24] += (entity.playCount / 4)
@@ -355,7 +332,6 @@ fun AnalyticsScreen(
         hourlyCounts.getOrNull(busiestHour) ?: 0
     }
 
-    // Most active day of week
     val (mostActiveDayLabel, mostActiveDayPlays) = remember(filteredPlayed) {
         if (filteredPlayed.isEmpty()) {
             "Sunday" to 0
@@ -373,7 +349,6 @@ fun AnalyticsScreen(
         }
     }
 
-    // 5-Axis Listening Fingerprint metrics
     val fingerprintMetrics = remember(filteredPlayed, rankedArtists, totalPlays, activeDaysCount) {
         if (filteredPlayed.isEmpty() || totalPlays <= 0) {
             listOf(
@@ -407,7 +382,6 @@ fun AnalyticsScreen(
         }
     }
 
-    // Decade buckets
     val decadeBuckets = remember(filteredPlayed, totalPlays) {
         if (filteredPlayed.isEmpty()) {
             listOf("2020s" to 12, "2010s" to 8, "2000s" to 4, "1990s" to 2)
@@ -437,7 +411,6 @@ fun AnalyticsScreen(
         }
     }
 
-    // Activity timeline buckets (Day / Week / Month)
     val timelineBuckets = remember(filteredPlayed, timelineGranularity) {
         val cal = Calendar.getInstance()
         when (timelineGranularity) {
@@ -490,7 +463,6 @@ fun AnalyticsScreen(
         onScrolling(atTop || isScrollingUp)
     }
 
-    // Song Options Bottom Sheet (Liquid Glass)
     selectedSongForOptions?.let { song ->
         val isFav = remember(favoritesAll, song.videoId) { favoritesAll.any { it.videoId == song.videoId } }
         val isDown = remember(downloadsAll, song.videoId) { downloadsAll.any { it.videoId == song.videoId } }
@@ -640,7 +612,7 @@ fun AnalyticsScreen(
             contentPadding = PaddingValues(bottom = 195.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            // 1. Edge-to-Edge WaveMuzix Hero Top Song Header
+
             item(key = "wave_analytics_hero_header") {
                 WaveAnalyticsHeroHeader(
                     topSong = topSongEntity,
@@ -664,7 +636,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 2. Period Step Navigator + Headline Plays Count + Receipt Entry Row
             item(key = "wave_analytics_period_and_headline") {
                 Column(
                     modifier = Modifier
@@ -697,7 +668,6 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 3. Minimal Borderless 2x2 Quick Facts Grid (No boring box containers!)
             item(key = "wave_quick_facts") {
                 WaveQuickFactsSection(
                     totalListenedSec = totalListenedSec,
@@ -711,7 +681,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 4. Recently Played Section (Flat minimal rows + More toggle)
             if (recentlyPlayedSongs.isNotEmpty()) {
                 item(key = "wave_recently_played") {
                     WaveRecentlyPlayedSection(
@@ -738,7 +707,6 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 5. Top Artists Section (WaveMuzix FiveImagesComponent 5-tile mosaic + expandable list)
             if (rankedArtists.isNotEmpty()) {
                 item(key = "wave_top_artists") {
                     WaveTopArtistsSection(
@@ -756,7 +724,6 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 6. Top Albums / Collections Section (WaveMuzix FiveImagesComponent 5-tile mosaic)
             if (rankedAlbums.isNotEmpty()) {
                 item(key = "wave_top_albums") {
                     WaveTopAlbumsSection(
@@ -772,7 +739,6 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 7. Most Played / Top Tracks Section (Flat minimal rows + play count + listened duration)
             if (filteredPlayed.isNotEmpty()) {
                 item(key = "wave_top_tracks") {
                     WaveTopTracksSection(
@@ -800,7 +766,6 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 8. Music Ratio Concentric Arcs Section (Songs / Albums / Artists)
             item(key = "wave_music_ratio") {
                 WaveMuzixRatioSection(
                     songsCount = filteredPlayed.size,
@@ -811,7 +776,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 9. Listening Fingerprint 5-Axis Pentagon Radar Chart
             item(key = "wave_fingerprint_radar") {
                 WaveFingerprintSection(
                     metrics = fingerprintMetrics,
@@ -820,7 +784,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 10. 24-Hour Listening Clock Radial Annulus Chart
             item(key = "wave_listening_clock") {
                 WaveListeningClockSection(
                     hourlyCounts = hourlyCounts,
@@ -831,7 +794,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 11. By Release Decade Horizontal Pill Bars
             item(key = "wave_decade_chart") {
                 WaveDecadeSection(
                     decadeBuckets = decadeBuckets,
@@ -841,7 +803,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 12. Activity Timeline by Day / Week / Month
             item(key = "wave_date_range_timeline") {
                 WaveDateRangeTimelineSection(
                     buckets = timelineBuckets,
@@ -852,7 +813,6 @@ fun AnalyticsScreen(
                 )
             }
 
-            // 13. Artist Constellation Map (Category 4C)
             if (rankedArtists.isNotEmpty()) {
                 item(key = "wave_artist_constellation") {
                     ArtistConstellationMapCard(
@@ -862,7 +822,6 @@ fun AnalyticsScreen(
                 }
             }
 
-            // 14. Liquid Glass Home Widgets Showcase (Category 6)
             item(key = "wave_home_widgets_showcase") {
                 WaveHomeWidgetsShowcaseCard(
                     topTrack = topSongEntity,
@@ -872,7 +831,6 @@ fun AnalyticsScreen(
             }
         }
 
-        // Floating Collapsing Top Bar in Analytics Screen (sibling of analyticsBackdrop)
         CompositionLocalProvider(LocalBackdrop provides analyticsBackdrop) {
             WaveAnalyticsTopBar(
                 selectedRange = selectedRange,
@@ -1056,7 +1014,6 @@ private fun WaveAnalyticsHeroHeader(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Smooth top and bottom scrim into the dynamic background color
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1228,9 +1185,6 @@ private fun WaveReceiptEntryCard(
     }
 }
 
-/**
- * Minimal borderless 2x2 Quick Facts Grid (WaveMuzix `QuickFactsSection` style — no box containers).
- */
 @Composable
 private fun WaveQuickFactsSection(
     totalListenedSec: Long,
@@ -1411,11 +1365,6 @@ private fun WaveRecentlyPlayedSection(
     }
 }
 
-/**
- * WaveMuzix `FiveImagesComponent` 5-Tile Flush Mosaic:
- * - Tile #1 spans a 2:1 wide banner on top.
- * - Tiles #2–#5 form a 2x2 grid of 1:1 squares below (`4.dp` gap, `24.dp` outer clip).
- */
 @Composable
 private fun WaveFiveImagesMosaic(
     tiles: List<FiveImageTileData>,
@@ -1438,7 +1387,7 @@ private fun WaveFiveImagesMosaic(
             .clip(RoundedCornerShape(24.dp)),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        // #1 Hero 2:1 Tile
+
         val hero = padded[0]
         Box(
             modifier = Modifier
@@ -1484,7 +1433,6 @@ private fun WaveFiveImagesMosaic(
             }
         }
 
-        // #2 & #3 Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1500,7 +1448,6 @@ private fun WaveFiveImagesMosaic(
             }
         }
 
-        // #4 & #5 Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1796,10 +1743,6 @@ private fun WaveTopTracksSection(
     }
 }
 
-/**
- * WaveMuzix `MusicRatioChart`:
- * 3 concentric rounded-cap arcs on the left + 3-row metric legend on the right.
- */
 @Composable
 private fun WaveMuzixRatioSection(
     songsCount: Int,
@@ -1813,11 +1756,10 @@ private fun WaveMuzixRatioSection(
     val albumRatio = (albumsCount / maxCount).coerceIn(0.15f, 0.92f)
     val artistRatio = (artistsCount / maxCount).coerceIn(0.12f, 0.86f)
 
-    // Distinct non-identical vibrant colors: Blue (Songs), Green (Albums), Coral Red (Artists)
     val ringColors = listOf(
-        Color(0xFF2979FF), // Vibrant Blue for Songs
-        Color(0xFF00E676), // Vibrant Emerald Green for Albums
-        Color(0xFFFF3D71), // Vibrant Coral Red for Artists
+        Color(0xFF2979FF),
+        Color(0xFF00E676),
+        Color(0xFFFF3D71),
     )
 
     Column(
@@ -1910,11 +1852,6 @@ private fun RatioLegendRow(
     }
 }
 
-/**
- * WaveMuzix `FingerprintChart` 5-Axis Pentagon Radar Chart:
- * Renders 4 concentric pentagon rings, 5 radial spokes, previous-period stroked pentagon,
- * and current-period filled + stroked pentagon with vertex dots and labels.
- */
 @Composable
 private fun WaveFingerprintSection(
     metrics: List<FingerprintMetric>,
@@ -1949,7 +1886,7 @@ private fun WaveFingerprintSection(
                 val cx = size.width / 2f
                 val cy = size.height / 2f
                 val maxRadius = min(size.width, size.height) * 0.34f
-                val gridColor = Color(0xFF3F465C) // Distinct visible slate grid (never bg color)
+                val gridColor = Color(0xFF3F465C)
 
                 fun vertex(i: Int, fraction: Float): Offset {
                     val angle = -PI / 2.0 + 2.0 * PI * i / n
@@ -1960,7 +1897,6 @@ private fun WaveFingerprintSection(
                     )
                 }
 
-                // 4 concentric pentagons
                 for (ring in 1..4) {
                     val f = ring / 4f
                     val ringPath = Path().apply {
@@ -1973,7 +1909,6 @@ private fun WaveFingerprintSection(
                     drawPath(ringPath, color = gridColor, style = Stroke(width = 1.dp.toPx()))
                 }
 
-                // 5 spokes + axis labels
                 for (i in 0 until n) {
                     val end = vertex(i, 1f)
                     drawLine(gridColor, Offset(cx, cy), end, strokeWidth = 1.dp.toPx())
@@ -1989,7 +1924,6 @@ private fun WaveFingerprintSection(
                     )
                 }
 
-                // Previous period polygon
                 val prevPath = Path().apply {
                     metrics.forEachIndexed { i, m ->
                         val pt = vertex(i, m.previousScore.coerceIn(0.1f, 1f))
@@ -1999,11 +1933,10 @@ private fun WaveFingerprintSection(
                 }
                 drawPath(
                     path = prevPath,
-                    color = Color(0xFFF59E0B).copy(alpha = 0.85f), // Distinct amber for previous period
+                    color = Color(0xFFF59E0B).copy(alpha = 0.85f),
                     style = Stroke(width = 1.8.dp.toPx()),
                 )
 
-                // Current period polygon
                 val currPath = Path().apply {
                     metrics.forEachIndexed { i, m ->
                         val pt = vertex(i, m.currentScore.coerceIn(0.1f, 1f))
@@ -2017,12 +1950,11 @@ private fun WaveFingerprintSection(
 
                 metrics.forEachIndexed { i, m ->
                     val pt = vertex(i, m.currentScore.coerceIn(0.1f, 1f))
-                    drawCircle(color = Color(0xFF06B6D4), radius = 4.5.dp.toPx(), center = pt) // Bright cyan vertex nodes
+                    drawCircle(color = Color(0xFF06B6D4), radius = 4.5.dp.toPx(), center = pt)
                 }
             }
         }
 
-        // Minimal 2-column score breakdown
         val pairs = remember(metrics) { metrics.chunked(2) }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             pairs.forEach { rowItems ->
@@ -2057,11 +1989,6 @@ private fun WaveFingerprintSection(
     }
 }
 
-/**
- * WaveMuzix `ListeningClockChart` 24-Hour Radial Annulus Clock:
- * Renders 24 radial wedges around an inner ring with ticks at `0`, `6`, `12`, `18`
- * and a center readout, paired with Busiest Hour stats.
- */
 @Composable
 private fun WaveListeningClockSection(
     hourlyCounts: List<Int>,
@@ -2122,7 +2049,6 @@ private fun WaveListeningClockSection(
                     )
                 }
 
-                // Ticks at 0, 6, 12, 18
                 listOf(0 to "00:00", 6 to "06:00", 12 to "12:00", 18 to "18:00").forEach { (h, label) ->
                     val rad = (-90.0 + h * 15.0) * PI / 180.0
                     val labelR = outerMaxR + 18.dp.toPx()
@@ -2200,9 +2126,6 @@ private fun buildAnnulusWedge(
     return path
 }
 
-/**
- * WaveMuzix `DecadeChart` Horizontal Proportional Pill Bars by Release Era.
- */
 @Composable
 private fun WaveDecadeSection(
     decadeBuckets: List<Pair<String, Int>>,
@@ -2267,9 +2190,6 @@ private fun WaveDecadeSection(
     }
 }
 
-/**
- * WaveMuzix `DateRangeSection` Horizontal Activity Bars by Day / Week / Month.
- */
 @Composable
 private fun WaveDateRangeTimelineSection(
     buckets: List<TimelineBucket>,
@@ -2418,11 +2338,6 @@ private fun WaveSectionHeader(
     }
 }
 
-/**
- * WaveMuzix Interactive `ShareReceiptSheet` (`ListeningReceipt.kt` port):
- * Crinkled paper receipt card (`#F6F1E7`), monospace typography, `ORDER #`, `QTY / ITEM / AMT`,
- * `ITEM COUNT`, `TOTAL`, barcode, and Share button.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ShareReceiptModalSheet(
@@ -2434,7 +2349,7 @@ private fun ShareReceiptModalSheet(
     onDismiss: () -> Unit,
     onShareReceiptText: () -> Unit,
 ) {
-    var receiptTheme by remember { mutableIntStateOf(0) } // 0 = Thermal Paper, 1 = Midnight Carbon, 2 = Holo Foil
+    var receiptTheme by remember { mutableIntStateOf(0) }
     val paperBase = when (receiptTheme) {
         1 -> Color(0xFF15161C)
         2 -> Color(0xFFEAF2FA)
@@ -2470,7 +2385,7 @@ private fun ShareReceiptModalSheet(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Theme Switcher Pills
+
             Row(
                 modifier = Modifier
                     .padding(bottom = 14.dp)
@@ -2497,10 +2412,8 @@ private fun ShareReceiptModalSheet(
                 }
             }
 
-            // Top Torn-Edge Sawtooth Shader
             TornReceiptSawtoothEdge(color = paperBase, isTop = true)
 
-            // Crinkled Thermal / Holo Receipt Body
             Column(
                 modifier = Modifier
                     .widthIn(max = 360.dp)
@@ -2643,7 +2556,6 @@ private fun ShareReceiptModalSheet(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Holographic Foil Stamp for Top 1% Artist
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -2688,7 +2600,6 @@ private fun ShareReceiptModalSheet(
                 )
                 Spacer(Modifier.height(12.dp))
 
-                // Barcode + Scannable QR Matrix Row
                 Row(
                     modifier = Modifier.fillMaxWidth(0.92f),
                     verticalAlignment = Alignment.CenterVertically,
@@ -2710,7 +2621,6 @@ private fun ShareReceiptModalSheet(
                         }
                     }
 
-                    // Mini QR Matrix
                     Canvas(modifier = Modifier.size(42.dp)) {
                         val cells = 7
                         val cellSize = size.width / cells
@@ -2736,7 +2646,6 @@ private fun ShareReceiptModalSheet(
                 )
             }
 
-            // Bottom Torn-Edge Sawtooth Shader
             TornReceiptSawtoothEdge(color = paperBase, isTop = false)
 
             Spacer(Modifier.height(18.dp))

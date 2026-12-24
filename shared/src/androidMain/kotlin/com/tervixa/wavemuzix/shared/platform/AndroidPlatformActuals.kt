@@ -166,7 +166,7 @@ actual fun createPlatformSecureStorage(): PlatformSecureStorage {
             )
         }.getOrNull()
     }
-    // Fail-closed MEMORY_ONLY fallback if Android Keystore is unavailable (never write plaintext XML).
+
     val memoryFallback = java.util.concurrent.ConcurrentHashMap<String, String>()
     return object : PlatformSecureStorage {
         override val isHardwareBacked: Boolean = encryptedPrefs != null

@@ -68,11 +68,6 @@ data class WaveSettingsState(
     val lastFmScrobbleEnabled: Boolean = false
 )
 
-/**
- * Single-source-of-truth reactive settings store across Android, iOS, macOS, Windows, and Linux.
- * Eliminates the legacy Android-only `reactive*` mutableState desync by emitting every mutation
- * atomically via [StateFlow] while persisting to [PlatformPreferences] and [PlatformSecureStorage].
- */
 class WaveSettingsRepository(
     private val prefs: PlatformPreferences = createPlatformPreferences(),
     private val secureStorage: PlatformSecureStorage = createPlatformSecureStorage()

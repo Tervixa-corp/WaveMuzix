@@ -49,11 +49,6 @@ enum class WaveDestination(val route: String, val label: String, val icon: Image
     SETTINGS("settings", "Settings", Icons.Rounded.Settings)
 }
 
-/**
- * Adaptive multiplatform navigation shell:
- * - Compact (< 600.dp: Android/iOS phones): Floating pill BottomNavBar + MiniPlayerPill
- * - Medium/Expanded (>= 600.dp: tablets, foldables, macOS, Windows, Linux): Floating WaveNavigationRail + docked bottom MiniPlayerPill
- */
 @Composable
 fun AdaptiveNavigationScaffold(
     currentDestination: WaveDestination,

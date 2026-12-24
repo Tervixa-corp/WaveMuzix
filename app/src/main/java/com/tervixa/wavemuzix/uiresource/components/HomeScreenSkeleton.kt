@@ -13,19 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
-/**
- * Skeleton UI for Home Screen.
- * Matches exact dimensions, paddings and structure of HomeScreen content to prevent layout jumps.
- */
 @Composable
 fun HomeScreenSkeleton() {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 190.dp), // Exact match with HomeScreen LazyColumn
+        contentPadding = PaddingValues(top = 8.dp, bottom = 190.dp),
         userScrollEnabled = false,
         flingBehavior = rememberSmoothFlingBehavior()
     ) {
-        // 1. Welcome Section Placeholder (1:1 with UserWelcomeSection)
+
         item {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)) {
                 Box(modifier = Modifier.size(width = 80.dp, height = 16.dp).clip(RoundedCornerShape(4.dp)).shimmerEffect())
@@ -38,10 +34,9 @@ fun HomeScreenSkeleton() {
             }
         }
 
-        // 2. Quick Picks Section Placeholder (matches SectionHeader + SongHorizontalGrid)
         item {
             Column(modifier = Modifier.padding(vertical = 12.dp)) {
-                // Section Header
+
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -54,7 +49,6 @@ fun HomeScreenSkeleton() {
                     }
                 }
 
-                // Song Grid (Column of 4 items x 2 groups)
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -86,10 +80,9 @@ fun HomeScreenSkeleton() {
             }
         }
 
-        // 3. Shelf Sections (matches PlaylistShelfRow / PlaylistCard)
         items(2) {
             Column(modifier = Modifier.padding(vertical = 12.dp)) {
-                // Section Header
+
                 Box(
                     modifier = Modifier
                         .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -98,7 +91,6 @@ fun HomeScreenSkeleton() {
                         .shimmerEffect()
                 )
 
-                // Playlist Row
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -106,7 +98,7 @@ fun HomeScreenSkeleton() {
                     flingBehavior = rememberSmoothFlingBehavior()
                 ) {
                     items(4) {
-                        // Matching PlaylistCard size and internal padding (8dp)
+
                         Column(modifier = Modifier.fillParentMaxWidth(0.65f).padding(8.dp)) {
                             Box(
                                 modifier = Modifier
@@ -124,8 +116,7 @@ fun HomeScreenSkeleton() {
                 }
             }
         }
-        
-        // 4. Feature Cards (Matching request for 16dp corners and side-by-side layout)
+
         item {
              Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),

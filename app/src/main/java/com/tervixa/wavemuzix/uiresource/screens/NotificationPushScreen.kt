@@ -59,7 +59,7 @@ fun NotificationPushScreen(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         selectedImageUri = uri
-        if (uri != null) externalImageUrl = "" // Clear URL if file is picked
+        if (uri != null) externalImageUrl = ""
     }
 
     Scaffold(
@@ -119,9 +119,9 @@ fun NotificationPushScreen(
 
             OutlinedTextField(
                 value = externalImageUrl,
-                onValueChange = { 
+                onValueChange = {
                     externalImageUrl = it
-                    if (it.isNotBlank()) selectedImageUri = null // Clear file if URL is entered
+                    if (it.isNotBlank()) selectedImageUri = null
                 },
                 label = { Text("External Image URL (e.g. https://...)", color = Color.White.copy(alpha = 0.6f)) },
                 modifier = Modifier.fillMaxWidth(),
@@ -191,7 +191,6 @@ fun NotificationPushScreen(
                         try {
                             var finalImageUrl = trimmedExternalUrl
 
-                            // EXTREME COMPRESSION & BASE64 (Option 1)
                             if (selectedImageUri != null) {
                                 val base64String = selectedImageUri?.let { ImageUtils.compressAndEncodeToBase64(context, it) }
                                 if (base64String != null) {

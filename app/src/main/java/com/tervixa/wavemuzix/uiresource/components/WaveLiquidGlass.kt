@@ -13,38 +13,81 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFirstOrNull
 import androidx.compose.ui.util.lerp
-import androidx.core.graphics.ColorUtils
 import com.kashif_e.backdrop.backdrops.LayerBackdrop
+import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
 import com.kashif_e.backdrop.drawBackdrop
 import com.kashif_e.backdrop.effects.blur
 import com.kashif_e.backdrop.effects.colorControls
 import com.kashif_e.backdrop.effects.lens
 import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.highlight.Highlight
+import com.kashif_e.backdrop.shadow.InnerShadow
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sign
 
-/**
- * Press/hold state holder for a single liquid-glass surface.
- */
+object LiquidGlassLook {
+    const val DEFAULT = 0.5f
+
+    var tint by mutableFloatStateOf(DEFAULT)
+
+    internal val clearing: Float
+        get() = ((DEFAULT - tint) / DEFAULT).coerceIn(0f, 1f)
+
+    internal val frosting: Float
+        get() = ((tint - DEFAULT) / (1f - DEFAULT)).coerceIn(0f, 1f)
+
+    val blurFactor: Float
+        get() = lerp(1f, 0.25f, clearing) * lerp(1f, 4f, frosting)
+}
+
+private const val TINTED_LIGHT_ALPHA = 0.85f
+private const val TINTED_DARK_ALPHA = 0.3f
+private val TintedDarkVeil = Color(0xFF666666)
+
+internal fun DrawScope.drawGlassVeil(
+    isDark: Boolean,
+    base: Float,
+    color: Color = if (isDark) Color.Black else Color.White,
+) {
+    val clear = base * lerp(1f, 0.3f, LiquidGlassLook.clearing)
+    val frost = LiquidGlassLook.frosting
+    if (!isDark && color == Color.White) {
+        drawRect(color.copy(alpha = lerp(clear, maxOf(base, TINTED_LIGHT_ALPHA), frost)))
+        return
+    }
+    drawRect(color.copy(alpha = clear * (1f - frost)))
+    if (frost > 0f) {
+        drawRect(
+            if (isDark) {
+                TintedDarkVeil.copy(alpha = TINTED_DARK_ALPHA * frost)
+            } else {
+                Color.White.copy(alpha = TINTED_LIGHT_ALPHA * frost)
+            },
+        )
+    }
+}
+
+@Composable
+fun rememberBackdrop(backgroundColor: Color): LayerBackdrop =
+    rememberLayerBackdrop {
+        drawRect(backgroundColor)
+        drawContent()
+    }
+
 class GlassInteraction(
     private val animationScope: CoroutineScope,
 ) {
@@ -78,23 +121,6 @@ fun rememberGlassInteraction(): GlassInteraction {
 }
 
 @Composable
-fun rememberGlassLuminance(
-    layer: GraphicsLayer,
-    enabled: Boolean = true,
-): State<Float> {
-    // Universal zero-stall luminance state: eliminates synchronous layer.toImageBitmap() GPU-to-CPU
-    // readbacks and 10Hz polling recompositions while preserving 100% of Liquid Glass shader visuals.
-    val isDark = LocalIsDarkTheme.current
-    return rememberUpdatedState(if (isDark) 0.22f else 0.78f)
-}
-
-/**
- * 3D Liquid Glass surface with multi-stop specular 3D rim border/outline.
- * Supports `brightnessOffset` and `extraBlurDp` so Options Bottom Sheets, Artist Selection,
- * and Video Details can use higher blur and reduced brightness while standard controls keep
- * crisp refraction.
- */
-@Composable
 fun Modifier.drawInteractiveGlass(
     isDark: Boolean,
     backdrop: LayerBackdrop,
@@ -102,22 +128,23 @@ fun Modifier.drawInteractiveGlass(
     luminance: () -> Float,
     shape: Shape,
     interaction: GlassInteraction?,
-    pressedScale: Float = 1.10f,
-    blurScale: Float = 1.35f,
+    pressedScale: Float = 1.12f,
+    highlight: Highlight = Highlight.Default,
+    blurScale: Float = 1f,
     extraBlurDp: Dp = 0.dp,
     brightnessOffset: Float = 0f,
-    refractionHeightFactor: Float = 3.4f,
-    refractionAmountFactor: Float = 1.80f,
-    minScrim: Float = 0.16f,
-    maxScrim: Float = 0.54f,
+    refractionHeightFactor: Float = 4f,
+    refractionAmountFactor: Float = 2f,
+    minScrim: Float = 0.12f,
+    maxScrim: Float = 0.5f,
+    lensHeight: Dp? = null,
+    lensAmount: Dp? = null,
+    innerShadow: InnerShadow? = null,
     accentColor: Color = Color.Transparent,
     outlineAlpha: Float = 0.34f,
     showBorder: Boolean = true,
     borderWidth: Dp = 1.15.dp,
 ): Modifier {
-    val density = LocalDensity.current
-    val layoutDirection = LocalLayoutDirection.current
-
     return this
         .drawBackdrop(
             backdrop = backdrop,
@@ -125,124 +152,57 @@ fun Modifier.drawInteractiveGlass(
             effects = {
                 val l = (luminance() * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
-                val isClearSheet = minScrim <= 0.01f && maxScrim <= 0.01f
-                if (!isClearSheet) {
-                    vibrancy()
-                    colorControls(
-                        brightness = (if (isDark) -0.01f else 0.06f) + brightnessOffset,
-                        contrast = 1.06f,
-                        saturation = 1.25f,
-                    )
-                }
-                val baseBlurPx = if (isClearSheet) {
-                    9.dp.toPx()
-                } else if (l > 0f) {
-                    lerp(4.5f.dp.toPx(), 8.5f.dp.toPx(), l)
+                vibrancy()
+                colorControls(
+                    brightness = 0.05f + brightnessOffset,
+                    contrast = 1f,
+                    saturation = 1.5f,
+                )
+                val lumBlurPx = if (l > 0f) {
+                    lerp(8f.dp.toPx(), 16f.dp.toPx(), l)
                 } else {
-                    lerp(4.5f.dp.toPx(), 3.5f.dp.toPx(), -l)
+                    lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)
                 }
-                val glassScale = com.tervixa.wavemuzix.data.SettingsManager.reactiveLiquidGlassIntensity.coerceIn(0f, 1f)
-                val effectiveBlurPx = (baseBlurPx * blurScale + extraBlurDp.toPx() + 3f.dp.toPx() * press) * glassScale
-                if (effectiveBlurPx > 0.5f) {
-                    blur(radius = effectiveBlurPx)
-                }
-                if (glassScale > 0.01f) {
-                    if (isClearSheet) {
-                        lens(
-                            refractionHeight = 6.dp.toPx() * glassScale,
-                            refractionAmount = 12.dp.toPx() * glassScale,
-                            depthEffect = false,
-                        )
-                    } else {
-                        lens(
-                            refractionHeight = (size.minDimension / (refractionHeightFactor * 1.95f) + 1.2f.dp.toPx() * press) * 0.48f * glassScale,
-                            refractionAmount = size.minDimension / refractionAmountFactor * 0.72f * glassScale,
-                            depthEffect = true,
-                        )
-                    }
-                }
+                blur(
+                    radius = lumBlurPx * blurScale * LiquidGlassLook.blurFactor +
+                        extraBlurDp.toPx() +
+                        2f.dp.toPx() * press,
+                )
+                lens(
+                    refractionHeight = lensHeight?.toPx()
+                        ?: (size.minDimension / refractionHeightFactor + 2f.dp.toPx() * press),
+                    refractionAmount = lensAmount?.toPx()
+                        ?: (size.minDimension / refractionAmountFactor),
+                    depthEffect = false,
+                    chromaticAberration = false,
+                )
             },
+            highlight = { if (showBorder) highlight else null },
+            innerShadow = { innerShadow },
             onDrawBackdrop = { drawBackdrop ->
-                drawBackdrop()
+                if (layer != null) {
+                    layer.record { drawBackdrop() }
+                    drawLayer(layer)
+                } else {
+                    drawBackdrop()
+                }
             },
             onDrawSurface = {
-                val isClearSheet = minScrim <= 0.01f && maxScrim <= 0.01f
-                val lum = luminance()
-                val lumNorm = ((lum - 0.25f) / 0.5f).coerceIn(0f, 1f)
-                val darken = lerp(minScrim, maxScrim, lumNorm).coerceIn(0f, 1f)
-                val hasCustomAccentTint = accentColor != Color.Transparent && accentColor != Color.White && accentColor != Color.Black
-
-                if (!isClearSheet) {
-                    if (hasCustomAccentTint) {
-                        // Medium alpha tint of the screen's dynamic background color
-                        val baseDarkAlpha = (darken * 0.45f).coerceIn(0.06f, 0.20f)
-                        drawRect(Color(0xFF0A0A0E).copy(alpha = baseDarkAlpha))
-                        drawRect(accentColor.copy(alpha = accentColor.alpha.coerceIn(0.24f, 0.36f)))
-                    } else if (darken > 0f) {
-                        val baseScrimColor = if (isDark) Color(0xFF0A0A0E) else Color.White
-                        drawRect(baseScrimColor.copy(alpha = darken))
-                    }
-
-                    // Modern subtle top-to-bottom specular sheen (no heavy white tint)
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = if (isDark) 0.04f else 0.08f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = if (isDark) 0.06f else 0.02f),
-                            ),
-                        ),
-                    )
-                } else {
-                    // Pure clear glass: NO tint and NO darkness, only a whisper-light top edge highlight
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.05f),
-                                Color.Transparent,
-                            ),
-                        ),
-                    )
-                }
+                val base = lerp(minScrim, maxScrim, ((luminance() - 0.3f) / 0.5f).coerceIn(0f, 1f))
+                drawGlassVeil(isDark, base)
 
                 val press = interaction?.pressProgress ?: 0f
                 if (press > 0f) {
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = (if (isDark) 0.08f else 0.12f) * press),
+                                Color.White.copy(alpha = 0.18f * press),
                                 Color.Transparent,
                             ),
-                            center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
-                            radius = (size.minDimension * 1.25f).coerceAtLeast(1f),
+                            center = interaction?.touchPosition ?: center,
+                            radius = (size.minDimension * 1.2f).coerceAtLeast(1f),
                         ),
-                        blendMode = BlendMode.SrcOver,
-                    )
-                }
-
-                if (showBorder) {
-                    val strokeWidth = borderWidth.toPx()
-                    val rimColor = if (isDark) Color.White else Color.Black
-                    // Soften border outline to modern subtle alpha (no harsh white border tint)
-                    val rimAlphaStart = (outlineAlpha * 0.92f + 0.08f * press).coerceIn(0f, 0.38f)
-                    val rimAlphaUpperMid = (outlineAlpha * 0.50f).coerceIn(0f, 0.24f)
-                    val rimAlphaMid = (outlineAlpha * 0.18f).coerceIn(0f, 0.15f)
-                    val rimAlphaEnd = (outlineAlpha * 0.72f + 0.06f * press).coerceIn(0f, 0.30f)
-                    val outline = shape.createOutline(size, layoutDirection, density)
-
-                    drawOutline(
-                        outline = outline,
-                        brush = Brush.linearGradient(
-                            colors = listOf(
-                                rimColor.copy(alpha = rimAlphaStart),
-                                rimColor.copy(alpha = rimAlphaUpperMid),
-                                rimColor.copy(alpha = rimAlphaMid),
-                                rimColor.copy(alpha = rimAlphaEnd),
-                            ),
-                            start = Offset.Zero,
-                            end = Offset(size.width, size.height),
-                        ),
-                        style = Stroke(width = strokeWidth),
+                        blendMode = BlendMode.Plus,
                     )
                 }
             },
@@ -271,13 +231,13 @@ fun Modifier.stableLiquidGlass(
     luminance: Float,
     shape: Shape,
     interaction: GlassInteraction?,
-    pressedScale: Float = 1.08f,
-    minScrim: Float = 0.16f,
-    maxScrim: Float = 0.54f,
-    blurScale: Float = 1.35f,
+    pressedScale: Float = 1.04f,
+    minScrim: Float = 0.12f,
+    maxScrim: Float = 0.5f,
+    blurScale: Float = 1f,
     extraBlurDp: Dp = 0.dp,
     brightnessOffset: Float = 0f,
-    accentColor: Color = Color.Black,
+    accentColor: Color = Color.Transparent,
     outlineAlpha: Float = 0.34f,
     showBorder: Boolean = true,
     borderWidth: Dp = 1.15.dp,
@@ -317,11 +277,11 @@ class DampedDragAnimation(
     val onDragStopped: DampedDragAnimation.() -> Unit = {},
     val onDrag: DampedDragAnimation.(size: IntSize, dragAmount: Offset) -> Unit = { _, _ -> },
 ) {
-    private val valueAnimationSpec = spring<Float>(0.65f, 380f, visibilityThreshold)
-    private val velocityAnimationSpec = spring<Float>(0.55f, 320f, visibilityThreshold * 10f)
-    private val pressProgressAnimationSpec = spring<Float>(0.60f, 400f, 0.001f)
-    private val scaleXAnimationSpec = spring<Float>(0.65f, 380f, 0.001f)
-    private val scaleYAnimationSpec = spring<Float>(0.65f, 380f, 0.001f)
+    private val valueAnimationSpec = spring<Float>(1f, 1000f, visibilityThreshold)
+    private val velocityAnimationSpec = spring<Float>(0.5f, 300f, visibilityThreshold * 10f)
+    private val pressProgressAnimationSpec = spring<Float>(1f, 1000f, 0.001f)
+    private val scaleXAnimationSpec = spring<Float>(0.6f, 250f, 0.001f)
+    private val scaleYAnimationSpec = spring<Float>(0.7f, 250f, 0.001f)
 
     private val valueAnimation = Animatable(initialValue, visibilityThreshold)
     private val velocityAnimation = Animatable(0f, 5f)
@@ -452,42 +412,25 @@ private suspend fun AwaitPointerEventScope.drag(
     }
 }
 
-private suspend fun AwaitPointerEventScope.awaitDragOrUp(pointerId: PointerId): PointerInputChange? {
+private suspend fun AwaitPointerEventScope.awaitDragOrUp(
+    pointerId: PointerId,
+): PointerInputChange? {
     var pointer = pointerId
     while (true) {
         val event = awaitPointerEvent()
         val dragEvent = event.changes.fastFirstOrNull { it.id == pointer } ?: return null
         if (dragEvent.changedToUpIgnoreConsumed()) {
             val otherDown = event.changes.fastFirstOrNull { it.pressed }
-            if (otherDown == null) return dragEvent else pointer = otherDown.id
+            if (otherDown == null) {
+                return dragEvent
+            } else {
+                pointer = otherDown.id
+            }
         } else {
-            if (dragEvent.previousPosition != dragEvent.position) return dragEvent
-        }
-    }
-}
-
-suspend fun GraphicsLayer.calculateAverageLuminance(): Float {
-    return try {
-        val imageBitmap = this.toImageBitmap()
-        withContext(Dispatchers.Default) {
-            val bitmap = imageBitmap.asAndroidBitmap()
-            val width = bitmap.width
-            val height = bitmap.height
-            if (width <= 0 || height <= 0) return@withContext 0.25f
-            val thumbnail = android.graphics.Bitmap.createScaledBitmap(bitmap, 5, 5, true)
-            var totalLuminance = 0.0
-            for (x in 0 until 5) {
-                for (y in 0 until 5) {
-                    val pixel = thumbnail.getPixel(x, y)
-                    totalLuminance += ColorUtils.calculateLuminance(pixel)
-                }
+            val hasDragged = dragEvent.previousPosition != dragEvent.position
+            if (hasDragged) {
+                return dragEvent
             }
-            if (thumbnail !== bitmap) {
-                thumbnail.recycle()
-            }
-            (totalLuminance / 25.0).toFloat()
         }
-    } catch (e: Exception) {
-        0.25f
     }
 }

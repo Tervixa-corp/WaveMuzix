@@ -13,11 +13,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/**
- * Pure-Kotlin multiplatform local library store with atomic JSON persistence.
- * Mirrors WaveMuzix's favorites, downloads, playlists, listening history, and custom lyrics
- * across Android, iOS, macOS, Windows, and Linux with zero Android Room coupling.
- */
 class WaveLocalStore(
     private val storage: PlatformStorage = createPlatformStorage()
 ) {

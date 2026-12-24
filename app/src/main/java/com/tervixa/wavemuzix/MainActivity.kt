@@ -193,9 +193,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            val backdrop = rememberLayerBackdrop()
             val hazeState = remember { HazeState() }
             val rootSheetPortal = remember { WaveBottomSheetPortalState() }
+
+            val liquidGlassLookTint = SettingsManager.reactiveLiquidGlassIntensity
+            LaunchedEffect(liquidGlassLookTint) {
+                com.tervixa.wavemuzix.uiresource.components.LiquidGlassLook.tint = liquidGlassLookTint
+            }
 
             val amoledTheme = mainViewModel.themeMode == "AMOLED"
             val darkTheme = when (mainViewModel.themeMode) {
@@ -204,17 +208,18 @@ class MainActivity : ComponentActivity() {
                 else -> androidx.compose.foundation.isSystemInDarkTheme()
             }
 
-            CompositionLocalProvider(
-                LocalBackdrop provides backdrop,
-                LocalBottomSheetPortal provides rootSheetPortal,
-                LocalHazeState provides hazeState,
-                LocalPerformanceConfig provides performanceConfig
+            WaveMuzixTheme(
+                darkTheme = darkTheme,
+                amoledTheme = amoledTheme,
+                accentColor = mainViewModel.currentAccentColor,
+                themeColorSource = mainViewModel.themeColorSource
             ) {
-                WaveMuzixTheme(
-                    darkTheme = darkTheme,
-                    amoledTheme = amoledTheme,
-                    accentColor = mainViewModel.currentAccentColor,
-                    themeColorSource = mainViewModel.themeColorSource
+                val backdrop = com.tervixa.wavemuzix.uiresource.components.rememberBackdrop(MaterialTheme.colorScheme.background)
+                CompositionLocalProvider(
+                    LocalBackdrop provides backdrop,
+                    LocalBottomSheetPortal provides rootSheetPortal,
+                    LocalHazeState provides hazeState,
+                    LocalPerformanceConfig provides performanceConfig
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
@@ -230,7 +235,6 @@ class MainActivity : ComponentActivity() {
                         ) { isShowingSplash ->
                             if (isShowingSplash) {
                                 Box(modifier = Modifier.fillMaxSize()) {
-
 
                                     SplashScreen(
                                         onFinished = { showSplash = false },
@@ -346,7 +350,6 @@ class MainActivity : ComponentActivity() {
                                         ) {
                                             val tabs = listOf("home", "library", "analytics", "search", "settings")
 
-                                            // Modern M3 Expressive transitions: subtle peer-tab fade+scale vs directional depth slide
                                             NavHost(
                                                 navController = navController,
                                                 startDestination = "home",
@@ -649,8 +652,8 @@ class MainActivity : ComponentActivity() {
                                                 currentRoute != "manage_account" &&
                                                 currentRoute != "admin_portal" &&
                                                 currentRoute != "notification_push",
-                                        enter = fadeIn(tween(320, easing = FastOutSlowInEasing)) + slideInVertically(initialOffsetY = { it / 2 }, animationSpec = tween(320, easing = FastOutSlowInEasing)),
-                                        exit = fadeOut(tween(240, easing = FastOutSlowInEasing)) + slideOutVertically(targetOffsetY = { it / 2 }, animationSpec = tween(240, easing = FastOutSlowInEasing)),
+                                        enter = fadeIn() + slideInHorizontally(),
+                                        exit = fadeOut(),
                                         modifier = Modifier
                                             .align(Alignment.BottomCenter)
                                             .navigationBarsPadding()

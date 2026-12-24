@@ -28,7 +28,7 @@ data class OutputEqCurve(
 data class TenBandPreset(
     val id: String,
     val name: String,
-    /** 10 bands: 31Hz, 62Hz, 125Hz, 250Hz, 500Hz, 1kHz, 2kHz, 4kHz, 8kHz, 16kHz in [-12f, +12f] dB */
+
     val gainsDb: List<Float>,
     val preampDb: Float = 0f
 )
@@ -59,7 +59,7 @@ data class WaveDspEffectsState(
     val headphoneCrossfeed: Boolean = false,
     val nightMode: Boolean = false,
     val monoAudio: Boolean = false,
-    /** -1f (Full Left) .. 0f (Center) .. +1f (Full Right) */
+
     val leftRightBalance: Float = 0f,
     val spatial8DEnabled: Boolean = false,
     val spatial8DSpeedHz: Float = 0.16f
@@ -95,10 +95,6 @@ object WaveTenBandPresets {
     )
 }
 
-/**
- * Offline searchable AutoEq headphone catalog + remote INDEX.md & GraphicEQ.txt parser
- * supporting all 8,850 AutoEq headphone target curves.
- */
 object WaveAutoEqCatalog {
     val builtInProfiles: List<AutoEqProfile> = listOf(
         AutoEqProfile("Sony WH-1000XM5", "oratory1990", listOf(-2.4f, -3.2f, -4.1f, -2.0f, 0.8f, 1.9f, 2.4f, 1.5f, -0.6f, 1.2f), -2.5f),
@@ -138,9 +134,6 @@ object WaveAutoEqCatalog {
             .distinct()
             .sorted()
 
-    /**
-     * Parses AutoEq `results/INDEX.md` rows (`- [Model Name](url) by Source`) for full 8,850-profile discovery.
-     */
     fun importIndexMarkdown(markdown: String): Int {
         val regex = Regex("""-\s+\[(.+?)]\((.+?)\)\s+by\s+(.+)""")
         var count = 0
@@ -156,10 +149,6 @@ object WaveAutoEqCatalog {
         return count
     }
 
-    /**
-     * Parses an AutoEq `GraphicEQ:` string (`GraphicEQ: 25 2.1; 32 1.8; ...`) and linearly
-     * interpolates it onto WaveMuzix's 10-band octave centers (31Hz .. 16kHz).
-     */
     fun parseGraphicEqToTenBands(graphicEqText: String): List<Float> {
         val body = graphicEqText.substringAfter("GraphicEQ:", graphicEqText)
         val points = body.split(";")
@@ -287,9 +276,6 @@ class WaveEqualizerController(
         _state.update(transform)
     }
 
-    /**
-     * Generates an mpv/FFmpeg audio-filter (`--af`) chain string for Desktop parity.
-     */
     fun toMpvAudioFilterChain(): String {
         val s = _state.value
         val filters = mutableListOf<String>()

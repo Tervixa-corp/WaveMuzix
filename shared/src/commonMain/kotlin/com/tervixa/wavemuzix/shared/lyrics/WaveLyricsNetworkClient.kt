@@ -43,9 +43,6 @@ data class LyricsCandidate(
     val languageCode: String = "und"
 )
 
-/**
- * Pure-Kotlin bounded LRU cache for commonMain (Android, iOS, Desktop).
- */
 class LruCacheMap<K, V>(private val maxEntries: Int) {
     private val mutex = Mutex()
     private val map = LinkedHashMap<K, V>()
@@ -69,11 +66,6 @@ class LruCacheMap<K, V>(private val maxEntries: Int) {
     suspend fun size(): Int = mutex.withLock { map.size }
 }
 
-/**
- * Live Ktor multi-provider lyrics engine (8 providers with reorderable priority,
- * word-by-word sync ranking, Find Other Lyrics picker, pin/downvote) and
- * 12-provider AI lyrics translation client including free no-key Kilo + searchable `/models`.
- */
 class WaveLyricsNetworkClient(
     private val httpClient: HttpClient
 ) {
@@ -272,8 +264,6 @@ class WaveLyricsNetworkClient(
         if (body.isBlank()) return null
         return LyricsCandidate(LyricsSourceProvider.YOUTUBE_TRANSCRIPT, title, artist, body, LyricsSyncLevel.LINE_SYNCED)
     }
-
-    // ── Live 12-Provider AI Translation & Searchable Model Directory ──
 
     fun providerEndpoint(provider: ExtendedAiProvider): String = when (provider) {
         ExtendedAiProvider.KILO -> KILO_BASE_URL

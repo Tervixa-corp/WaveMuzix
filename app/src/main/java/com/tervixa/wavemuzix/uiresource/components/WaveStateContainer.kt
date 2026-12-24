@@ -60,7 +60,7 @@ fun WaveStateContainer(
             }
             else -> {
                 content()
-                
+
                 if (isRefreshing && showRefreshingIndicator) {
                     Box(
                         modifier = Modifier
@@ -89,7 +89,7 @@ private fun LoadingScreen(message: String?) {
             verticalArrangement = Arrangement.Center
         ) {
             MaterialLoadingIndicator()
-            
+
             message?.let {
                 Spacer(modifier = Modifier.height(4.dp))
                 TypewriterText(
@@ -157,9 +157,9 @@ private fun ErrorScreen(
                 tint = Color.White,
                 modifier = Modifier.size(80.dp)
             )
-            
+
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             Text(
                 text = message,
                 color = Color.White,
@@ -167,9 +167,9 @@ private fun ErrorScreen(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
-            
+
             Spacer(modifier = Modifier.height(32.dp))
-            
+
             Button(
                 onClick = onRetry,
                 colors = ButtonDefaults.buttonColors(

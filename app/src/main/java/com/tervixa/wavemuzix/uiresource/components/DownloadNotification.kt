@@ -38,12 +38,6 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * Apple iOS-style Center-Opening Liquid Glass Notification Banner:
- * - Uses the exact same Liquid Glass blur & reduced refraction height as `MiniPlayerBar` and `BottomNavBar`.
- * - Caches `displayedNotification` during dismissal so both the center-opening enter animation AND
- *   the smooth spring collapse exit animation play completely.
- */
 @Composable
 fun DownloadNotificationOverlay(onClick: () -> Unit) {
     val latestNotification by DownloadManager.latestNotification

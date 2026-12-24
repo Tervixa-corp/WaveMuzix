@@ -12,14 +12,12 @@ kotlin {
     androidTarget {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
-            freeCompilerArgs.add("-Xskip-metadata-version-check")
         }
     }
 
     jvm("desktop") {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
-            freeCompilerArgs.add("-Xskip-metadata-version-check")
         }
     }
 
@@ -28,9 +26,6 @@ kotlin {
         iosArm64(),
         iosSimulatorArm64()
     ).forEach { iosTarget ->
-        iosTarget.compilerOptions {
-            freeCompilerArgs.add("-Xskip-metadata-version-check")
-        }
         iosTarget.binaries.framework {
             baseName = "WaveMuzixShared"
             isStatic = true
@@ -115,3 +110,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().con
     }
 }
 
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name.startsWith("kotlin-stdlib")) {
+            useVersion("2.1.20")
+        }
+    }
+}

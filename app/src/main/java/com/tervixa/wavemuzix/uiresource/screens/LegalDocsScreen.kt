@@ -65,7 +65,7 @@ fun LegalDocsScreen(
                     )
                 )
         ) {
-            // Tab Selection
+
             TabRow(
                 selectedTabIndex = selectedTabIndex,
                 containerColor = Color.Transparent,
@@ -97,7 +97,6 @@ fun LegalDocsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Content Container with Haze
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -114,7 +113,7 @@ fun LegalDocsScreen(
                         start = 20.dp,
                         top = 20.dp,
                         end = 20.dp,
-                        bottom = 160.dp // Clear space for MiniPlayer + NavBar
+                        bottom = 160.dp
                     )
                 ) {
                     item {

@@ -67,9 +67,6 @@ import com.tervixa.wavemuzix.data.SettingsManager
 import kotlin.math.PI
 import kotlin.math.sin
 
-/**
- * Motion constants matching the tactile spring feel of the redesigned HomeScreen.
- */
 object WaveHomeMotion {
     val PressSpring = spring<Float>(
         dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -84,10 +81,6 @@ object WaveHomeMotion {
     const val CARD_ENTRANCE_MS = 260
 }
 
-/**
- * Bouncy tactile press + optional long-click modifier with haptic feedback.
- * Honors `SettingsManager.reactiveDisableHeavyAnimations` for reduced-motion accessibility.
- */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.waveBouncyClick(
     pressedScale: Float = 0.96f,
@@ -128,10 +121,6 @@ fun Modifier.waveBouncyClick(
         )
 }
 
-/**
- * Tracks pointer hover state for desktop/tablet/chromebook cards and returns both
- * the hover boolean and the hoverable modifier.
- */
 @Composable
 fun rememberWaveCardHover(): Pair<Boolean, Modifier> {
     val interactionSource = remember { MutableInteractionSource() }
@@ -139,9 +128,6 @@ fun rememberWaveCardHover(): Pair<Boolean, Modifier> {
     return isHovered to Modifier.hoverable(interactionSource)
 }
 
-/**
- * Subtle artwork zoom on hover (1.0f -> 1.05f).
- */
 fun Modifier.waveHoverZoom(isHovered: Boolean, targetScale: Float = 1.05f): Modifier = composed {
     val disableHeavy = SettingsManager.reactiveDisableHeavyAnimations
     val scale by animateFloatAsState(
@@ -155,9 +141,6 @@ fun Modifier.waveHoverZoom(isHovered: Boolean, targetScale: Float = 1.05f): Modi
     }
 }
 
-/**
- * Floating circular Play button that fades & scales in on hover or active state.
- */
 @Composable
 fun WaveHoverPlayButton(
     visible: Boolean,
@@ -191,9 +174,6 @@ fun WaveHoverPlayButton(
     }
 }
 
-/**
- * Smooth entrance fade + slight vertical slide for Home cards when switching filter chips.
- */
 fun Modifier.waveCardEntrance(index: Int): Modifier = composed {
     val disableHeavy = SettingsManager.reactiveDisableHeavyAnimations
     if (disableHeavy) return@composed this
@@ -216,9 +196,6 @@ fun Modifier.waveCardEntrance(index: Int): Modifier = composed {
     }
 }
 
-/**
- * Circular tactile icon button with spring press feedback.
- */
 @Composable
 fun WaveRippleIconButton(
     icon: ImageVector,
@@ -255,9 +232,6 @@ fun WaveRippleIconButton(
     }
 }
 
-/**
- * Play/Pause animated toggle button.
- */
 @Composable
 fun WavePlayPauseButton(
     isPlaying: Boolean,
@@ -284,9 +258,6 @@ fun WavePlayPauseButton(
     }
 }
 
-/**
- * Rotating sweep-gradient border ring used on active loading filter chips and featured cards.
- */
 @Composable
 fun WaveInfiniteBorderAnimationView(
     isAnimating: Boolean,
@@ -337,9 +308,6 @@ fun WaveInfiniteBorderAnimationView(
     )
 }
 
-/**
- * 6-bar Canvas live audio equalizer indicator displayed over the currently playing song's artwork.
- */
 @Composable
 fun WaveAudioPlayingIndicator(
     isPlaying: Boolean,
@@ -383,9 +351,6 @@ fun WaveAudioPlayingIndicator(
     }
 }
 
-/**
- * Mirrored dual-arc downloading progress indicator.
- */
 @Composable
 fun WaveDownloadingIndicator(
     modifier: Modifier = Modifier,
@@ -423,10 +388,6 @@ fun WaveDownloadingIndicator(
     }
 }
 
-/**
- * 24-step smoothstep horizontal edge fade mask for the top filter chip strip
- * (reproduces WaveMuzix's smooth feathering on left/right edges when scrollable).
- */
 fun Modifier.waveChipStripEdgeFades(
     showStartFade: Boolean,
     showEndFade: Boolean,

@@ -139,16 +139,6 @@ private enum class WaveSearchScreenState {
     SEARCH_RESULTS,
 }
 
-/**
- * WaveMuzix SearchScreen:
- * 1) When first opened (`EMPTY_TRENDING`), displays Most Searches / Trending Videos & Songs.
- * 2) When the user **taps the search box** (`SEARCH_HISTORY`), displays their persisted
- *    **Search History** with per-item fill/delete and `"Clear search history"`.
- * 3) While typing (`TYPING_SUGGESTIONS`), fetches live entity suggestions + autocomplete queries.
- * 4) When the user presses **Enter / Search** on the keyboard (`SEARCH_RESULTS`), displays
- *    categorized full-width results layout (`All`, `Songs`, `Videos`, `Albums`, `Artists`, `Playlists`,
- *    `Featured Playlists`) with 1:1 thumbnail fill/fit rules.
- */
 @Composable
 fun SearchScreen(
     unifiedRepository: UnifiedMusicRepository,
@@ -187,7 +177,6 @@ fun SearchScreen(
         searchHistoryList.addAll(settingsManager.searchHistory)
     }
 
-    // High-performance in-memory instant search cache for millisecond retrieval
     val instantSearchCache = remember { java.util.concurrent.ConcurrentHashMap<String, Pair<List<SearchSuggestionItem>, List<String>>>() }
     var lastSearchLetterHash by remember { mutableStateOf("") }
 
@@ -203,7 +192,6 @@ fun SearchScreen(
         }
         if (isSubmittedSearch) return@LaunchedEffect
 
-        // Check in-memory instant cache for sub-millisecond instant display
         val cached = instantSearchCache[trimmed.lowercase()]
         if (cached != null) {
             val newHash = cached.first.joinToString(",") { it.id } + cached.second.joinToString(",")
@@ -219,7 +207,7 @@ fun SearchScreen(
         }
 
         isSuggestionLoading = true
-        delay(15) // Instant millisecond response
+        delay(15)
         try {
             val response = unifiedRepository.getSearchSuggestionsWithItems(trimmed, cookies)
             instantSearchCache[trimmed.lowercase()] = Pair(response.recommendedItems, response.queries)
@@ -780,9 +768,7 @@ fun SearchScreen(
                     }
 
                     WaveSearchScreenState.SEARCH_RESULTS -> {
-                        // Enter-Key Submitted Search Results Layout:
-                        // Filter chips (`All`, `Songs`, `Videos`, `Albums`, `Artists`, `Playlists`, `Featured Playlists`)
-                        // + vertical full-width categorized sections
+
                         Crossfade(
                             targetState = selectedCategory,
                             animationSpec = tween(durationMillis = 200),
@@ -868,8 +854,7 @@ fun SearchScreen(
                                     }
 
                                     else -> {
-                                        // "All" Tab after pressing Enter:
-                                        // 1. Top Result (Prominent Artist or Top Song Card)
+
                                         val qLower = searchQuery.trim().lowercase()
                                         val matchingTopArtists = artistResults.filter {
                                             val n = it.name.lowercase()
@@ -894,7 +879,6 @@ fun SearchScreen(
                                             }
                                         }
 
-                                        // 2. Songs Section (Full-width rows with "More" chip)
                                         if (songResults.isNotEmpty()) {
                                             item(key = "all_songs_header") {
                                                 WaveSearchSectionHeader(
@@ -914,7 +898,6 @@ fun SearchScreen(
                                             }
                                         }
 
-                                        // 3. Videos Section
                                         if (videoResults.isNotEmpty()) {
                                             item(key = "all_videos_header") {
                                                 WaveSearchSectionHeader(
@@ -944,7 +927,6 @@ fun SearchScreen(
                                             }
                                         }
 
-                                        // 4. Albums & Playlists (Full-width rows)
                                         val albumsList = playlistResults.filter { it.type == "album" }
                                         val playlistsList = playlistResults.filter { it.type != "album" }
 
@@ -984,7 +966,6 @@ fun SearchScreen(
                                             }
                                         }
 
-                                        // 5. Artists Section
                                         if (artistResults.isNotEmpty()) {
                                             item(key = "all_artists_header") {
                                                 WaveSearchSectionHeader(
@@ -1011,7 +992,6 @@ fun SearchScreen(
             }
         }
 
-        // Collapsing Haze TopBar for SearchScreen
         val barTint = MaterialTheme.colorScheme.background
         Column(
             modifier = Modifier
@@ -1063,7 +1043,6 @@ fun SearchScreen(
                 }
             }
 
-            // Pinned Pill Search Bar (Light-only ambient shadow, calm tonal border)
             val isDarkSearch = LocalIsDarkTheme.current
             Box(
                 modifier = Modifier
@@ -1166,7 +1145,7 @@ fun SearchScreen(
             }
 
             val categories = remember { listOf("All", "Songs", "Videos", "Albums", "Artists", "Playlists", "Featured Playlists") }
-            // Only show the top category filter list ("All", "Songs", etc.) when the user taps Enter to search all!
+
             AnimatedVisibility(
                 visible = isSubmittedSearch && searchQuery.isNotBlank(),
                 enter = expandVertically(expandFrom = Alignment.Top, animationSpec = tween(220)) + fadeIn(tween(180)),
@@ -1517,11 +1496,6 @@ fun SearchArtistRowItem(
     }
 }
 
-/**
- * `SongFullWidthItems` card for SearchScreen:
- * Uses a 52.dp 1:1 square box (`isVideo = false`) so square thumbnails fill the 1:1 box
- * and rectangular thumbnails fit cleanly inside the 1:1 box.
- */
 @Composable
 fun SearchSongCard(
     song: Song,

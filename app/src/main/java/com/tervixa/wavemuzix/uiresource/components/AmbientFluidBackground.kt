@@ -28,7 +28,6 @@ fun AmbientFluidBackground(
 ) {
     val performance = LocalPerformanceConfig.current
 
-    // VSYNC-driven precise phase accumulator to ensure zero flickering during active media playback
     val phaseState = remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(playbackSpeed) {
@@ -37,16 +36,13 @@ fun AmbientFluidBackground(
             withFrameNanos { now ->
                 val delta = (now - lastTime) / 1_000_000_000f
                 lastTime = now
-                
-                // Desired precise speed of 20.4f
+
                 val motionSpeed = 20.4f
                 phaseState.floatValue += delta * motionSpeed * playbackSpeed
             }
         }
     }
 
-    // Smooth color transitions for the background and accents across tracks
-    // Using a long duration and FastOutSlowInEasing for a deep liquid morphing feel
     val animatedBase by animateColorAsState(
         targetValue = baseColor,
         animationSpec = tween(3000, easing = FastOutSlowInEasing),
@@ -59,7 +55,6 @@ fun AmbientFluidBackground(
         label = "AccentColor"
     )
 
-    // Configuration for the fluid fields
     val blobConfigs = remember(performance.isLowSpec) {
         if (performance.isLowSpec) {
             listOf(
@@ -85,14 +80,13 @@ fun AmbientFluidBackground(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val width = size.width
             val height = size.height
-            
-            // Draw the base solid atmospheric background
+
             drawRect(animatedBase)
 
             val t = phaseState.floatValue
 
             blobConfigs.forEachIndexed { index, config ->
-                // Superposition of prime and non-rational frequencies
+
                 val freqX1 = 0.05f + (index * 0.013f)
                 val freqX2 = 0.023f + (index * 0.007f)
                 val freqX3 = 0.011f + (index * 0.003f)
@@ -123,8 +117,7 @@ fun AmbientFluidBackground(
                     color = animatedAccent.copy(alpha = config.alpha)
                 )
             }
-            
-            // Vignette overlay
+
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.35f)),

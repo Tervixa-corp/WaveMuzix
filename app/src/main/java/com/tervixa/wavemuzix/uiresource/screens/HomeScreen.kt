@@ -198,7 +198,6 @@ fun HomeScreen(
         onScrolling(atTop)
     }
 
-    // Trigger initial Home + Charts fetch
     LaunchedEffect(Unit) {
         if (shelves.isEmpty() && quickPicks.isEmpty() && isOnline && !isDownloadedOnly) {
             viewModel?.preWarmHomeData(context, repository)
@@ -208,7 +207,6 @@ fun HomeScreen(
         }
     }
 
-    // Load continuation when reaching near bottom of main feed
     val shouldLoadMore by remember {
         derivedStateOf {
             val total = listState.layoutInfo.totalItemsCount
@@ -264,7 +262,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        // 1. Top Ambient Artwork Glow (+140.dp overflow behind sticky header)
+
         WaveHomeAmbientGlow(
             accentColor = primaryGlow,
             secondaryColor = secondaryGlow,
@@ -272,7 +270,6 @@ fun HomeScreen(
             modifier = Modifier.align(Alignment.TopCenter),
         )
 
-        // 2. Pull-to-refresh main feed body
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = {
@@ -334,7 +331,6 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Section 1: Quick Picks 4-row snap grid
                             if (activeQuickPicks.isNotEmpty()) {
                                 item(key = "quick_picks_${selectedFilter.id}") {
                                     WaveQuickPicksSection(
@@ -366,7 +362,6 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Section 2: Dynamic HomeShelf carousels
                             itemsIndexed(
                                 items = activeShelves,
                                 key = { idx, shelf -> "shelf_${selectedFilter.id}_${shelf.title}_$idx" },
@@ -382,7 +377,6 @@ fun HomeScreen(
                                 )
                             }
 
-                            // Section 3: Pagination loader
                             if (isLoadingMore && selectedFilter == HomeFilterChip.ALL) {
                                 item(key = "home_pagination_loader") {
                                     Box(
@@ -400,7 +394,6 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Section 4: Moods & Moments 4-row colored-stripe grid (shown on All feed)
                             if (selectedFilter == HomeFilterChip.ALL) {
                                 item(key = "moods_and_moments") {
                                     WaveMoodsAndMomentsSection(
@@ -413,7 +406,6 @@ fun HomeScreen(
                                     )
                                 }
 
-                                // Section 5: Charts with Country Selector Dropdown
                                 item(key = "home_charts") {
                                     WaveMuzixChartSection(
                                         chartData = homeCharts,
@@ -430,13 +422,11 @@ fun HomeScreen(
                                     )
                                 }
 
-                                // Section 6: WaveMuzix Recap / Analytics Entry Card
                                 item(key = "wrapped_entry_card") {
                                     WaveWrappedEntryCard(onClick = onAnalyticsClick)
                                 }
                             }
 
-                            // Section 7: Branded WaveMuzix EndOfPage Footer
                             item(key = "end_of_page") {
                                 WaveEndOfPage()
                             }
@@ -446,7 +436,6 @@ fun HomeScreen(
             }
         }
 
-        // 3. Single 56dp Sticky Header with AnimatedContent Transparent <-> Haze 2.0.1 Glass Blur
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -519,7 +508,6 @@ fun HomeScreen(
         }
     }
 
-    // 4. Create & Explore Modal Bottom Sheet
     if (showCreateSheet) {
         WaveCreateSheet(
             onDismiss = { showCreateSheet = false },
@@ -535,7 +523,6 @@ fun HomeScreen(
         )
     }
 
-    // 5. Add to Playlist Dialog
     showPlaylistDialogFor?.let { targetSong ->
         AddToPlaylistDialog(
             song = targetSong,
@@ -559,7 +546,6 @@ fun HomeScreen(
         )
     }
 
-    // 6. Login Prompt Dialog
     if (showLoginPrompt) {
         LoginPromptDialog(
             onDismiss = { showLoginPrompt = false },
@@ -569,7 +555,6 @@ fun HomeScreen(
         )
     }
 
-    // 7. Update Dialog
     val currentUpdateInfo = updateInfo
     if (showUpdateDialog && currentUpdateInfo != null) {
         val versionNameStr = (currentUpdateInfo["versionName"] as? String).orEmpty()
@@ -602,7 +587,6 @@ fun HomeScreen(
         )
     }
 
-    // 8. Song Options Bottom Sheet (all 11 required params + isLiquidGlass + dismiss on share)
     selectedSongForOptions?.let { song ->
         val isDownloaded = downloadedSongs.any { it.videoId == song.videoId }
         val isFavorite = likedSongs.any { it.videoId == song.videoId }

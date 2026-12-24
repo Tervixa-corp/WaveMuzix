@@ -7,10 +7,6 @@ import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
 import com.tervixa.wavemuzix.MainActivity
 
-/**
- * Android Quick Settings tile ("Recognize song") that launches WaveMuzix directly
- * into Song Recognition mode from anywhere.
- */
 @RequiresApi(Build.VERSION_CODES.N)
 class SongRecognitionTileService : TileService() {
 

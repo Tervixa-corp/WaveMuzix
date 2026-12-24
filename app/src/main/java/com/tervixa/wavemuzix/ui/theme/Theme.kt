@@ -237,10 +237,6 @@ fun WaveMuzixTheme(
     }
 }
 
-/**
- * Forces dark typography/icon tokens on immersive artwork-backed screens
- * (PlayerScreen, QueueScreen, PlaylistScreen, ArtistScreen) even when the app is in Light Mode.
- */
 @Composable
 fun ForceDarkContent(
     accentColor: Color = MaterialTheme.colorScheme.primary,

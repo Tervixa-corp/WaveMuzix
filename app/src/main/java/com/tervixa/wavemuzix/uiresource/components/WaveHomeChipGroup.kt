@@ -44,13 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.repository.HomeFilterChip
 
-/**
- * WaveMuzix top HomeScreen filter chip strip with:
- * - Animated selected/unselected color transitions
- * - Sweep-gradient loading border (`WaveInfiniteBorderAnimationView`) while fetching a chip
- * - Expandable active mood chip showing an animated close button to return to "All"
- * - 24-step smoothstep horizontal edge fades (`waveChipStripEdgeFades`)
- */
 @Composable
 fun WaveHomeFilterLazyRow(
     selectedChip: HomeFilterChip,
@@ -67,7 +60,6 @@ fun WaveHomeFilterLazyRow(
         derivedStateOf { listState.canScrollForward }
     }
 
-    // Scroll smoothly to keep the active chip visible when selected from Moods & Moments
     LaunchedEffect(selectedChip) {
         val index = chips.indexOf(selectedChip)
         if (index >= 0) {
@@ -114,9 +106,6 @@ fun WaveHomeFilterLazyRow(
     }
 }
 
-/**
- * Standard Home filter chip pill with animated background/text transition and optional loading ring.
- */
 @Composable
 fun WaveHomeChip(
     label: String,
@@ -184,10 +173,6 @@ fun WaveHomeChip(
     }
 }
 
-/**
- * Mood filter chip that expands smoothly when active to reveal a dismiss (`×`) icon,
- * matching WaveMuzix's chip switching interaction.
- */
 @Composable
 fun WaveExpandableHomeChip(
     label: String,

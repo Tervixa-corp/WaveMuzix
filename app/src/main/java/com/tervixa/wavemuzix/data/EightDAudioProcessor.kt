@@ -9,11 +9,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * Real-time 8D spatial audio DSP processor for Media3 ExoPlayer.
- * Rotates stereo audio around the listener's head using equal-power sinusoidal panning
- * with configurable revolution period (3–30 seconds) and rotation direction.
- */
 @UnstableApi
 class EightDAudioProcessor : BaseAudioProcessor() {
 
@@ -56,13 +51,11 @@ class EightDAudioProcessor : BaseAudioProcessor() {
             val leftSample = inputBuffer.short.toDouble()
             val rightSample = inputBuffer.short.toDouble()
 
-            // Map sin(phase) in [-1, 1] -> pan in [0.15, 0.85] so neither ear drops to dead silence
             val pan = 0.5 + 0.35 * sin(phaseRadians)
             val angle = pan * (PI / 2.0)
             val leftGain = cos(angle)
             val rightGain = sin(angle)
 
-            // Cross-blend mono center + stereo width so vocals stay centered while orbiting
             val mono = (leftSample + rightSample) * 0.5
             val outLeft = (leftSample * 0.45 + mono * 0.55) * leftGain * 1.02
             val outRight = (rightSample * 0.45 + mono * 0.55) * rightGain * 1.02

@@ -44,18 +44,6 @@ private const val DISCORD_TOKEN_JS_SNIPPET =
 private val SPOTIFY_STATUS_URL_REGEX =
     Regex("https://accounts\\.spotify\\.com/([a-z]{2}(-[a-zA-Z]{2,4})?/)?status(\\?.*)?")
 
-/**
- * Native WebView login & cookie bridge for Spotify, Discord, and YouTube Music,
- * and `LastfmLoginScreen.kt`:
- * - **YouTube Music**: Captures `SAPISID` / `SID` cookies from `music.youtube.com` and scrapes account handle.
- * - **Spotify**: Matches `SPOTIFY_STATUS_URL_REGEX` across all regional locales (e.g. `/en/status`,
- *   `/en-IN/status`, `/status`), captures `sp_dc` from `.spotify.com` / `accounts.spotify.com` / `open.spotify.com`,
- *   scrapes `<script id="session">`, and provides a Cookie Bottom Sheet for direct `sp_dc` entry.
- * - **Discord**: Intercepts `/app` and `/channels/@me` in `shouldOverrideUrlLoading`, `doUpdateVisitedHistory`,
- *   and `onPageFinished`, executes `DISCORD_TOKEN_JS_SNIPPET` + webpack/localStorage token hook, and captures
- *   the token via `onJsAlert` or JS bridge.
- * - **Last.fm**: Supports 2-step Web Auth (`last.fm/api/auth`) + direct username verification.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -512,8 +500,7 @@ fun ConnectServiceLoginDialog(
                                     mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                     useWideViewPort = true
                                     loadWithOverviewMode = true
-                                    // Clean standard WebView User-Agent
-                                    // so Discord & Spotify never redirect to Play Store / native app deep links!
+
                                     userAgentString = settings.userAgentString
                                         .replace("; wv", "")
                                 }
@@ -587,7 +574,7 @@ fun ConnectServiceLoginDialog(
                                         if (!nextUrl.startsWith("https://", ignoreCase = true)) {
                                             return true
                                         }
-                                        // Discord token interception (strictly discord.com over HTTPS):
+
                                         if (service == "Discord" && isAllowedHttpsHost(nextUrl, "discord.com") && (nextUrl.endsWith("/app") || nextUrl.contains("/channels/"))) {
                                             view?.stopLoading()
                                             view?.loadUrl(DISCORD_TOKEN_JS_SNIPPET)

@@ -44,7 +44,7 @@ class YouTubeRepositoryTest {
 
     @Test
     fun `searchSongs returns list of songs on success`() = runBlocking {
-        // Given
+
         val query = "test query"
         val mockResponseMap = mapOf(
             "contents" to mapOf(
@@ -92,13 +92,11 @@ class YouTubeRepositoryTest {
                 )
             )
         )
-        
+
         coEvery { apiService.searchSongs(any(), any(), any(), any(), any(), any(), any()) } returns Response.success(mockResponseMap)
 
-        // When
         val result = repository.searchSongs(query, null)
 
-        // Then
         assertNotNull(result)
         assertEquals(1, result.size)
         assertEquals("Song Title", result[0].title)
@@ -109,19 +107,17 @@ class YouTubeRepositoryTest {
 
     @Test
     fun `searchSongs returns empty list on API error`() = runBlocking {
-        // Given
+
         coEvery { apiService.searchSongs(any(), any(), any(), any(), any(), any(), any()) } returns Response.error(500, okhttp3.ResponseBody.create(null, ""))
 
-        // When
         val result = repository.searchSongs("query", null)
 
-        // Then
         assertTrue(result.isEmpty())
     }
 
     @Test
     fun `fetchHome returns HomeResponse on success`() = runBlocking {
-        // Given
+
         val mockResponseMap = mapOf(
             "contents" to mapOf(
                 "singleColumnBrowseResultsRenderer" to mapOf(
@@ -161,13 +157,11 @@ class YouTubeRepositoryTest {
                 )
             )
         )
-        
+
         coEvery { apiService.getHomeData(any(), any(), any(), any(), any(), any(), any()) } returns Response.success(mockResponseMap)
 
-        // When
         val result = repository.fetchHome(null)
 
-        // Then
         assertNotNull(result)
         assertEquals(1, result.quickPicks.size)
         assertEquals("Home Song", result.quickPicks[0].title)
@@ -175,7 +169,7 @@ class YouTubeRepositoryTest {
 
     @Test
     fun `getStreamingUrl returns url on success`() = runBlocking {
-        // Given
+
         val videoId = "test_video"
         val mockResponseMap = mapOf(
             "playabilityStatus" to mapOf("status" to "OK"),
@@ -185,13 +179,11 @@ class YouTubeRepositoryTest {
                 )
             )
         )
-        
+
         coEvery { apiService.getPlayerData(any(), any(), any(), any(), any(), any(), any(), any(), any()) } returns Response.success(mockResponseMap)
 
-        // When
         val result = repository.getStreamingUrl(videoId, null, emptyList())
 
-        // Then
         assertNotNull(result)
         assertTrue(result?.url?.startsWith("http://stream.url") == true)
     }

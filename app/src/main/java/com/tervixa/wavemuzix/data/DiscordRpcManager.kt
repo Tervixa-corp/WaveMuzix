@@ -14,10 +14,6 @@ import okhttp3.WebSocketListener
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Lightweight Discord Gateway Rich Presence manager honoring
- * `SettingsManager.isDiscordConnected` and `SettingsManager.discordToken`.
- */
 object DiscordRpcManager {
     private const val TAG = "DiscordRpcManager"
     private const val GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json"
@@ -54,7 +50,7 @@ object DiscordRpcManager {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
                         val activity = JSONObject().apply {
                             put("name", "WaveMuzix")
-                            put("type", 2) // Listening
+                            put("type", 2)
                             put("details", song.title.take(120))
                             put("state", "by ${song.displayArtists.ifBlank { song.artist }}".take(120))
                         }

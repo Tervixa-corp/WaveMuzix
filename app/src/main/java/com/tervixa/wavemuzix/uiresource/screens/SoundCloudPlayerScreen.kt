@@ -40,11 +40,6 @@ import kotlin.math.sin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 
-/**
- * SoundCloud-inspired Now Playing style:
- * Full-bleed artwork card, interactive scrolling waveform seekbar,
- * timestamped comment markers overlaid on the waveform, and quick-reaction chips.
- */
 @Composable
 fun SoundCloudPlayerScreen(
     onBack: () -> Unit,
@@ -84,7 +79,7 @@ fun SoundCloudPlayerScreen(
             .fillMaxSize()
             .background(Color.Black),
     ) {
-        // Full-bleed artwork card
+
         WaveArtworkImage(
             url = currentSong?.thumbnailUrl.orEmpty(),
             contentDescription = currentSong?.title,
@@ -94,7 +89,6 @@ fun SoundCloudPlayerScreen(
             contentScale = ContentScale.Crop,
         )
 
-        // Atmospheric top & bottom scrims
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -116,7 +110,7 @@ fun SoundCloudPlayerScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top bar with SoundCloud-style title badge
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -167,7 +161,6 @@ fun SoundCloudPlayerScreen(
                 }
             }
 
-            // Center Play/Pause + Skip controls
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -200,7 +193,6 @@ fun SoundCloudPlayerScreen(
                 }
             }
 
-            // Bottom Waveform Seekbar + Timestamped Comment Overlay + Quick Reactions
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (activeComment != null) {
                     Surface(
@@ -217,7 +209,6 @@ fun SoundCloudPlayerScreen(
                     }
                 }
 
-                // Interactive waveform seekbar
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -257,7 +248,6 @@ fun SoundCloudPlayerScreen(
                         )
                     }
 
-                    // Draw timestamped comment pins
                     reactionFeed.forEach { (pinFrac, _) ->
                         drawCircle(
                             color = Color.White,
@@ -267,7 +257,6 @@ fun SoundCloudPlayerScreen(
                     }
                 }
 
-                // Quick reaction chips bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

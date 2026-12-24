@@ -36,8 +36,7 @@ data class DownloadProgress(
 object DownloadManager {
     val activeDownloads = mutableStateListOf<DownloadProgress>()
     val latestNotification = mutableStateOf<DownloadProgress?>(null)
-    
-    // For the Notifications screen history/active list
+
     val downloadHistory = mutableStateListOf<DownloadProgress>()
     val ignoredNotifications = mutableSetOf<String>()
 
@@ -45,8 +44,7 @@ object DownloadManager {
         if (ignoredNotifications.contains(videoId)) return
 
         val update = DownloadProgress(videoId, title, progress)
-        
-        // Update active list
+
         val existingIndex = activeDownloads.indexOfFirst { it.videoId == videoId }
         if (existingIndex != -1) {
             activeDownloads[existingIndex] = update
@@ -54,7 +52,6 @@ object DownloadManager {
             activeDownloads.add(update)
         }
 
-        // Update latest notification if it's the same song or if nothing is showing
         if (latestNotification.value == null || latestNotification.value?.videoId == videoId) {
             latestNotification.value = update
         }
@@ -63,14 +60,14 @@ object DownloadManager {
     fun finishDownload(videoId: String, title: String) {
         activeDownloads.removeIf { it.videoId == videoId }
         val finished = DownloadProgress(videoId, title, 100, isFinished = true)
-        
+
         if (!ignoredNotifications.contains(videoId)) {
             latestNotification.value = finished
         }
-        
+
         downloadHistory.add(0, finished)
     }
-    
+
     fun ignoreNotification(videoId: String) {
         ignoredNotifications.add(videoId)
         if (latestNotification.value?.videoId == videoId) {
@@ -81,13 +78,13 @@ object DownloadManager {
     fun startNewDownload(videoId: String) {
         ignoredNotifications.remove(videoId)
     }
-    
+
     fun cancelDownload(context: Context, videoId: String) {
         activeDownloads.removeIf { it.videoId == videoId }
         if (latestNotification.value?.videoId == videoId) {
             latestNotification.value = null
         }
-        // Actually cancel the WorkManager job
+
         androidx.work.WorkManager.getInstance(context).cancelAllWorkByTag(videoId)
     }
 
@@ -96,8 +93,7 @@ object DownloadManager {
         latestNotification.value = null
         androidx.work.WorkManager.getInstance(context).cancelAllWorkByTag("wavemuzix_download")
     }
-    
-    /** Removes a completed or in-progress download immediately. */
+
     suspend fun removeDownload(context: Context, videoId: String) {
         cancelDownload(context, videoId)
         withContext(Dispatchers.IO) {
@@ -118,7 +114,6 @@ object DownloadManager {
         }
     }
 
-    /** Multi-select batch removal of downloaded tracks. */
     suspend fun removeDownloadsBatch(context: Context, videoIds: Collection<String>) {
         videoIds.forEach { removeDownload(context, it) }
     }
@@ -182,7 +177,7 @@ object DownloadManager {
                     val existing = dao.getDownloadByVideoId(videoId)
                     if (existing == null) {
                         val metadata = Gson().fromJson(jsonFile.readText(), DownloadedSongEntity::class.java)
-                        // Verify the mp3 still exists before restoring
+
                         val mp3File = File(downloadsDir, "$videoId.mp3")
                         if (mp3File.exists()) {
                             dao.insertDownload(metadata)
@@ -202,11 +197,9 @@ object DownloadManager {
             return false
         }
 
-        // Determine actual format. If it's not MP3, we shouldn't use mp3agic.
         val resolver = context.contentResolver
         val fileName = "${song.title} - ${song.artist}".replace(Regex("[\\\\/:*?\"<>|]"), "_")
-        
-        // Use provided mimeType or infer from file extension
+
         val finalMimeType = mimeType ?: when (sourceFile.extension.lowercase()) {
             "mp3" -> "audio/mpeg"
             "m4a" -> "audio/mp4"
@@ -238,7 +231,7 @@ object DownloadManager {
             resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, audioContentValues)
         } catch (e: IllegalArgumentException) {
             android.util.Log.w("Export", "MIME type $finalMimeType rejected by MediaStore. Falling back to audio/mpeg.")
-            // Fallback for unsupported MIME types (like audio/webm on some devices)
+
             audioContentValues.put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
             try {
                 resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, audioContentValues)
@@ -258,7 +251,7 @@ object DownloadManager {
 
         return try {
             withContext(Dispatchers.IO) {
-                // Try tagging only if it's an MP3. mp3agic is strict and will fail on AAC/Opus.
+
                 var exportedSuccessfully = false
                 if (finalMimeType == "audio/mpeg") {
                     val safeId = song.id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(64)
@@ -266,17 +259,17 @@ object DownloadManager {
                     try {
                         val mp3file = Mp3File(sourceFile.absolutePath)
                         val id3v2Tag = if (mp3file.hasId3v2Tag()) mp3file.id3v2Tag else ID3v23Tag()
-                        
+
                         id3v2Tag.title = song.title
                         id3v2Tag.artist = song.artist
                         id3v2Tag.album = "WaveMuzix"
-                        
+
                         var imageData: ByteArray? = null
                         song.thumbnailPath?.let { path ->
                             val file = File(path)
                             if (file.exists()) imageData = file.readBytes()
                         }
-                        
+
                         if (imageData == null && song.thumbnailUrl.startsWith("https://", ignoreCase = true)) {
                             try {
                                 val req = okhttp3.Request.Builder().url(song.thumbnailUrl).get().build()
@@ -296,7 +289,7 @@ object DownloadManager {
                         if (imageData != null) {
                             id3v2Tag.setAlbumImage(imageData, "image/jpeg")
                         }
-                        
+
                         mp3file.id3v2Tag = id3v2Tag
                         mp3file.save(tempFile.absolutePath)
 
@@ -307,24 +300,23 @@ object DownloadManager {
                         exportedSuccessfully = true
                     } catch (e: Exception) {
                         android.util.Log.w("Export", "Tagging failed for ${song.title}, falling back to simple copy: ${e.message}")
-                        // Fallback to simple copy if mp3agic fails (e.g. "No mpegs frames found")
+
                     }
                 }
 
-                // If tagging failed or it's not an MP3, do a direct copy
                 if (!exportedSuccessfully) {
                     resolver.openOutputStream(audioUri)?.use { outputStream ->
                         Files.copy(sourceFile.toPath(), outputStream)
                     }
                 }
-                
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     audioContentValues.clear()
                     audioContentValues.put(MediaStore.Audio.Media.IS_PENDING, 0)
                     resolver.update(audioUri, audioContentValues, null, null)
                 }
             }
-            
+
             if (showToast) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, "Export completed to Music folder: ${song.title}", Toast.LENGTH_SHORT).show()

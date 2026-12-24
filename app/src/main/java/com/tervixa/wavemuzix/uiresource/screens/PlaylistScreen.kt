@@ -118,7 +118,6 @@ fun PlaylistScreen(
     val favoriteRepository = remember { FavoriteRepository(db.songDao(), context) }
     val allPlaylists by playlistRepository.allPlaylists.collectAsState(initial = emptyList())
 
-    // Hoisted Room flows: collected ONCE at screen level instead of inside every song row item!
     val downloadedSongs by db.songDao().getAllDownloads().collectAsState(initial = emptyList())
     val likedSongs by db.songDao().getAllFavorites().collectAsState(initial = emptyList())
     val downloadedIds = remember(downloadedSongs) { downloadedSongs.map { it.videoId }.toHashSet() }

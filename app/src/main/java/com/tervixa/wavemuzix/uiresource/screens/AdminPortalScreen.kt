@@ -104,17 +104,15 @@ fun AdminPortalScreen(
             isLoading = false
             return@LaunchedEffect
         }
-        
-        // Measure Latency
+
         val startTime = System.currentTimeMillis()
         db.collection("users").limit(1).get().addOnCompleteListener {
             firestoreLatency = System.currentTimeMillis() - startTime
         }
 
-        // Fetch Users - Listening to the 'users' collection
         db.collection("users").addSnapshotListener { snapshot, error ->
             if (error != null) {
-                // Handle error
+
                 return@addSnapshotListener
             }
             users = snapshot?.documents?.map { doc ->
@@ -133,7 +131,6 @@ fun AdminPortalScreen(
             } ?: emptyList()
         }
 
-        // Fetch Logs
         db.collection("notifications")
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, _ ->
@@ -149,7 +146,6 @@ fun AdminPortalScreen(
                 isLoading = false
             }
 
-        // Fetch Server Logs
         db.collection("server_logs")
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .limit(100)
@@ -204,12 +200,12 @@ fun AdminPortalScreen(
                         Tab(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
-                            text = { 
+                            text = {
                                 Text(
-                                    title, 
+                                    title,
                                     color = if (selectedTab == index) Color.White else TextSecondary,
                                     fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
-                                ) 
+                                )
                             }
                         )
                     }
@@ -249,7 +245,6 @@ fun AdminPortalScreen(
         }
     }
 
-    // User Detail Bottom Sheet
     if (showUserDetail != null) {
         UserDetailDialog(
             user = showUserDetail!!,
@@ -268,7 +263,7 @@ fun AdminPortalScreen(
                 TextButton(
                     onClick = {
                         showClearAllMessagesDialog = false
-                        // Batch delete all notifications
+
                         val firestore = db ?: return@TextButton
                         val collectionRef = firestore.collection("notifications")
                         collectionRef.get().addOnSuccessListener { snapshot ->
@@ -343,25 +338,25 @@ fun UserDetailDialog(
                     Icon(Icons.Default.Person, null, tint = Color.White, modifier = Modifier.size(50.dp))
                 }
             }
-            
+
             Spacer(Modifier.height(16.dp))
             Text(user.displayName, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Text(user.email, color = TextSecondary, fontSize = 14.sp)
-            
+
             Spacer(Modifier.height(24.dp))
-            
+
             DetailRow("Phone", user.phoneNumber.ifBlank { "Not provided" }, Icons.Default.Phone)
             DetailRow("User ID", user.id, Icons.Default.Fingerprint)
-            
+
             if (user.createdAt > 0) {
                 DetailRow("Account Created", dateFormat.format(Date(user.createdAt)), Icons.Default.CalendarToday)
             }
             if (user.lastLogin > 0) {
                 DetailRow("Last Login", dateFormat.format(Date(user.lastLogin)), Icons.AutoMirrored.Filled.Login)
             }
-            
+
             DetailRow("Status", if (user.disabled) "Disabled" else "Active", if (user.disabled) Icons.Default.Block else Icons.Default.CheckCircle)
-            
+
             if (user.settings.isNotEmpty()) {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = Color.White.copy(alpha = 0.1f))
                 Text("Settings", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Start))
@@ -393,8 +388,8 @@ fun DetailRow(label: String, value: String, icon: ImageVector) {
 
 @Composable
 fun AdminOverview(
-    userCount: Int, 
-    logCount: Int, 
+    userCount: Int,
+    logCount: Int,
     serverLogs: List<ServerLog>,
     firestoreLatency: Long,
     isLiquidGlass: Boolean
@@ -410,10 +405,10 @@ fun AdminOverview(
     ) {
         StatCard("Total Active Users", userCount.toString(), Icons.Default.People, isLiquidGlass)
         StatCard("Notifications Sent", logCount.toString(), Icons.Default.NotificationsActive, isLiquidGlass)
-        
+
         Spacer(Modifier.height(8.dp))
         Text("Quick Actions", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        
+
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             QuickActionChip("System Health", Icons.Default.HealthAndSafety) { showHealth = true }
             QuickActionChip("Server Logs", Icons.Default.Terminal) { showServerLogs = true }
@@ -642,12 +637,12 @@ fun AdminUsersList(
                             Text(user.phoneNumber, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), fontSize = 11.sp)
                         }
                     }
-                    
+
                     Box {
                         IconButton(onClick = { showMenu = true }) {
                             Icon(Icons.Default.MoreVert, null, tint = TextSecondary)
                         }
-                        
+
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false },
@@ -661,8 +656,8 @@ fun AdminUsersList(
                                     if (user.email.isNotBlank()) {
                                         try {
                                             if (!FirebaseGuard.isReady()) { Toast.makeText(context, "Firebase is not configured in this build", Toast.LENGTH_SHORT).show() } else com.google.firebase.auth.FirebaseAuth.getInstance().sendPasswordResetEmail(user.email)
-                                                .addOnSuccessListener { 
-                                                    Toast.makeText(context, "Reset email sent to ${user.email}", Toast.LENGTH_SHORT).show() 
+                                                .addOnSuccessListener {
+                                                    Toast.makeText(context, "Reset email sent to ${user.email}", Toast.LENGTH_SHORT).show()
                                                 }
                                                 .addOnFailureListener { e ->
                                                     Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
@@ -691,7 +686,7 @@ fun AdminUsersList(
                                 leadingIcon = { Icon(Icons.Default.Delete, null, tint = Color.Red) },
                                 onClick = {
                                     showMenu = false
-                                    // Note: This only deletes Firestore data. Full auth deletion needs Admin SDK/Cloud Function
+
                                     db?.collection("users")?.document(user.id)?.delete()
                                         ?.addOnSuccessListener { Toast.makeText(context, "User record deleted from Firestore", Toast.LENGTH_SHORT).show() }
                                 }
@@ -736,9 +731,9 @@ fun AdminUsersList(
                                 return@Button
                             }
                             com.google.firebase.auth.FirebaseAuth.getInstance().sendPasswordResetEmail(emailToReset)
-                                .addOnSuccessListener { 
+                                .addOnSuccessListener {
                                     Toast.makeText(context, "Reset email sent to $emailToReset", Toast.LENGTH_SHORT).show()
-                                    // Optionally update Firestore so we don't have to ask again
+
                                     showResetDialog?.id?.let { uid -> db?.collection("users")?.document(uid)?.update("email", emailToReset) }
                                     showResetDialog = null
                                 }
@@ -787,14 +782,14 @@ fun AdminLogsList(logs: List<PushLog>, isLiquidGlass: Boolean) {
                         Spacer(Modifier.width(8.dp))
                         Text(log.title, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Text(dateFormat.format(Date(log.timestamp)), color = TextSecondary, fontSize = 11.sp)
-                        
+
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete Message", tint = Color.Red.copy(alpha = 0.6f), modifier = Modifier.size(18.dp))
                         }
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(log.description, color = TextSecondary, fontSize = 13.sp, maxLines = 2)
-                    
+
                     if (log.imageUrl != null) {
                         Spacer(Modifier.height(12.dp))
                         GlideImage(

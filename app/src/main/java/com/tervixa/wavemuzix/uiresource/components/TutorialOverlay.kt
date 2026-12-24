@@ -83,9 +83,9 @@ fun TutorialOverlay(
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
-                
+
                 Spacer(modifier = Modifier.height(16.dp))
-                
+
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodyLarge,
@@ -105,9 +105,9 @@ fun TutorialOverlay(
                         fontWeight = FontWeight.Bold
                     )
                 }
-                
+
                 Spacer(modifier = Modifier.height(32.dp))
-                
+
                 Button(
                     onClick = { dismiss() },
                     shape = RoundedCornerShape(12.dp),

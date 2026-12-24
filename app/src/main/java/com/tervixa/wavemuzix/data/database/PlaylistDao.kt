@@ -28,7 +28,7 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlist_songs WHERE playlistId = :playlistId AND videoId = :videoId")
     suspend fun removeSongFromPlaylist(playlistId: Long, videoId: String)
-    
+
     @Query("DELETE FROM playlist_songs WHERE rowid IN (SELECT rowid FROM playlist_songs WHERE playlistId = :playlistId AND videoId = :videoId ORDER BY addedAt DESC LIMIT 1)")
     suspend fun removeSingleSongOccurrence(playlistId: Long, videoId: String)
 

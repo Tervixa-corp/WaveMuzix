@@ -44,7 +44,7 @@ object LocationHelper {
             location?.let {
                 val geocoder = Geocoder(context, Locale.getDefault())
                 val addresses = geocoder.getFromLocation(it.latitude, it.longitude, 1)
-                val adminArea = addresses?.firstOrNull()?.adminArea // State/Region
+                val adminArea = addresses?.firstOrNull()?.adminArea
                 Log.d("LocationHelper", "Detected Region: $adminArea")
                 adminArea
             }

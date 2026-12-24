@@ -45,16 +45,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/**
- * Custom WaveMuzix Like Celebration Burst Effect:
- * Expressive `HeartBurstState` with smooth music app micro-interactions:
- * 1) Dual sonic wave rings expanding outward from the heart center.
- * 2) 18 multi-shape particles (Mini Floating Hearts, 4-Point Diamond Stars, and Acoustic Wave Shards)
- *    launching in a buoyant 360° crown with upward lift + gentle gravity arc.
- * 3) Elastic heart scale bounce (`0.72f -> 1.28f -> 1.0f`) on tap.
- *
- * Fires ONLY on the user tap that likes a song, never on track transitions.
- */
 @Stable
 class HeartBurstState internal constructor(
     private val scope: CoroutineScope,
@@ -114,7 +104,6 @@ fun Modifier.heartBurst(
             val p = burst.progress.value
             if (p <= 0f) return@forEach
 
-            // 1) Dual expanding sonic wave ring
             val ringProgress = (p / 0.55f).coerceIn(0f, 1f)
             if (ringProgress < 1f) {
                 val easedRing = 1f - (1f - ringProgress) * (1f - ringProgress)
@@ -129,7 +118,6 @@ fun Modifier.heartBurst(
                 )
             }
 
-            // 2) Buoyant crown of Mini Hearts, 4-Point Diamonds, and Wave Shards
             val flight = 1f - (1f - p) * (1f - p) * (1f - p)
             val gravity = p * p * reach * 0.28f
             val alpha = ((1f - p) * 1.25f).coerceIn(0f, 1f)
@@ -169,10 +157,6 @@ fun Modifier.heartBurst(
     }
 }
 
-/**
- * Ready-to-use Like Heart button with the custom WaveMuzix burst animation.
- * Supports both `isFavorite`/`checked` and `buttonSize`/`containerSize` parameter names.
- */
 @Composable
 fun WaveHeartButton(
     isFavorite: Boolean = false,

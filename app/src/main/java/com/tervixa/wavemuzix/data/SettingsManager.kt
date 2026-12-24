@@ -32,6 +32,7 @@ class SettingsManager(context: Context) {
         reactiveSwipeLeftAction = songSwipeLeftAction
         reactiveScrollLongText = scrollLongText
         reactiveLiquidGlassIntensity = liquidGlassIntensity
+        com.tervixa.wavemuzix.uiresource.components.LiquidGlassLook.tint = liquidGlassIntensity
         reactiveUseSystemFont = useSystemFont
         reactiveTextSizeScale = textSizeScale
         reactiveTranslucentBottomBar = translucentBottomBar
@@ -52,7 +53,6 @@ class SettingsManager(context: Context) {
         reactivePreferredVideoQuality = preferredVideoQuality
     }
 
-    // --- Core WaveMuzix Appearance & UI Settings ---
     var isLiquidGlass: Boolean
         get() = prefs.getBoolean("liquid_glass", false)
         set(value) {
@@ -93,7 +93,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getInt("accent_color", 0xFFFF2D55.toInt())
         set(value) { prefs.edit().putInt("accent_color", value).apply() }
 
-    // Ambient Fluid Background removed from app per user preference
     var isAmbientBackgroundEnabled: Boolean
         get() = false
         set(_) { prefs.edit().putBoolean("is_ambient_background_enabled", false).apply() }
@@ -119,7 +118,6 @@ class SettingsManager(context: Context) {
             reactiveKeepScreenOn = value
         }
 
-    // --- Account & Content Settings ---
     var contentCountry: String
         get() = prefs.getString("content_country", "IN") ?: "IN"
         set(value) { prefs.edit().putString("content_country", value).apply() }
@@ -207,7 +205,6 @@ class SettingsManager(context: Context) {
             NetworkClientProvider.invalidate()
         }
 
-    // --- Connect To Wave (YouTube Music, Spotify, Last.fm, Discord) ---
     var isYouTubeMusicConnected: Boolean
         get() = prefs.getBoolean("connect_ytm_enabled", false)
         set(value) { prefs.edit().putBoolean("connect_ytm_enabled", value).apply() }
@@ -256,7 +253,6 @@ class SettingsManager(context: Context) {
         get() = securePrefs.getString("connect_discord_token", "") ?: ""
         set(value) { securePrefs.edit().putString("connect_discord_token", value.trim()).apply() }
 
-    // --- Next-Gen Audio Engine & Built-In Equalizer Settings ---
     var isNormalizeVolume: Boolean
         get() = prefs.getBoolean("normalize_volume", false)
         set(value) { prefs.edit().putBoolean("normalize_volume", value).apply() }
@@ -269,7 +265,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("gapless_rendering_enabled", false)
         set(value) { prefs.edit().putBoolean("gapless_rendering_enabled", value).apply() }
 
-    // 3D Surround Virtualizer removed from UI and kept off
     var surroundMode: String
         get() = "None"
         set(_) { prefs.edit().putString("surround_mode", "None").apply() }
@@ -310,7 +305,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getFloat("builtin_preamp_db", 0f)
         set(value) { prefs.edit().putFloat("builtin_preamp_db", value).apply() }
 
-    // --- Playback & Crossfade Settings ---
     var isSavePlaybackState: Boolean
         get() = prefs.getBoolean("save_playback_state", false)
         set(value) { prefs.edit().putBoolean("save_playback_state", value).apply() }
@@ -323,7 +317,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getLong("last_played_position_ms", 0L)
         set(value) { prefs.edit().putLong("last_played_position_ms", value).apply() }
 
-    // Player Audio Visualizer removed per user request (Queue spectrum uses Compose animation)
     var isVisualizerEnabled: Boolean
         get() = false
         set(_) { prefs.edit().putBoolean("visualizer_enabled", false).apply() }
@@ -350,7 +343,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("crossfade_skip_album", false)
         set(value) { prefs.edit().putBoolean("crossfade_skip_album", value).apply() }
 
-    // --- Extreme Control (The Cockpit) & SponsorBlock ---
     var isSponsorBlockEnabled: Boolean
         get() = prefs.getBoolean("sponsor_block_enabled", false)
         set(value) { prefs.edit().putBoolean("sponsor_block_enabled", value).apply() }
@@ -393,7 +385,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("radio_audio_only", false)
         set(value) { prefs.edit().putBoolean("radio_audio_only", value).apply() }
 
-    // --- Lyrics & Romanization Settings ---
     var lyricsProvider: String
         get() = prefs.getString("lyrics_provider", "Auto (Recommended)") ?: "Auto (Recommended)"
         set(value) { prefs.edit().putString("lyrics_provider", value).apply() }
@@ -426,7 +417,6 @@ class SettingsManager(context: Context) {
             reactiveTranslationLanguage = value
         }
 
-    // --- Storage, History, Backup & Misc ---
     var limitPlayerCacheMb: Int
         get() = prefs.getInt("limit_player_cache_mb", 512)
         set(value) { prefs.edit().putInt("limit_player_cache_mb", value).apply() }
@@ -486,7 +476,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getString("home_feed_cache", null)
         set(value) { prefs.edit().putString("home_feed_cache", value).apply() }
 
-    // --- Search History Persistence ---
     var searchHistory: List<String>
         get() {
             val raw = prefs.getString("search_history_json", null) ?: return emptyList()
@@ -545,7 +534,6 @@ class SettingsManager(context: Context) {
             reactiveSwipeLeftAction = value
         }
 
-    // 8D Spatial Audio
     var is8dAudioEnabled: Boolean
         get() = prefs.getBoolean("is_8d_audio_enabled", false)
         set(value) { prefs.edit().putBoolean("is_8d_audio_enabled", value).apply() }
@@ -558,7 +546,6 @@ class SettingsManager(context: Context) {
         get() = prefs.getBoolean("eight_d_clockwise", true)
         set(value) { prefs.edit().putBoolean("eight_d_clockwise", value).apply() }
 
-    // Interface & Lyrics
     var scrollLongText: Boolean
         get() = prefs.getBoolean("scroll_long_text", true)
         set(value) {
@@ -580,7 +567,6 @@ class SettingsManager(context: Context) {
             reactiveBassReactiveLyricsBackground = value
         }
 
-    // Multi-Provider AI Settings
     var aiProviderId: String
         get() = prefs.getString("ai_provider_id", "gemini") ?: "gemini"
         set(value) { prefs.edit().putString("ai_provider_id", value).apply() }
@@ -594,26 +580,23 @@ class SettingsManager(context: Context) {
         get() = securePrefs.getString("ai_api_key", "") ?: ""
         set(value) { securePrefs.edit().putString("ai_api_key", value.trim()).apply() }
 
-    // Liquid Glass Look Slider
     var liquidGlassIntensity: Float
-        get() = prefs.getFloat("liquid_glass_intensity", 0.75f).coerceIn(0f, 1f)
+        get() = prefs.getFloat("liquid_glass_intensity", com.tervixa.wavemuzix.uiresource.components.LiquidGlassLook.DEFAULT).coerceIn(0f, 1f)
         set(value) {
             val clamped = value.coerceIn(0f, 1f)
             prefs.edit().putFloat("liquid_glass_intensity", clamped).apply()
             reactiveLiquidGlassIntensity = clamped
+            com.tervixa.wavemuzix.uiresource.components.LiquidGlassLook.tint = clamped
         }
 
-    // 5-Icon Picker
     var appIconStyle: String
         get() = prefs.getString("app_icon_style", "Auto (Follow Theme)") ?: "Auto (Follow Theme)"
         set(value) { prefs.edit().putString("app_icon_style", value).apply() }
 
-    // Loudness & Drop-Aware AutoMix Crossfade
     var isAutoMixEnabled: Boolean
         get() = prefs.getBoolean("is_automix_enabled", true)
         set(value) { prefs.edit().putBoolean("is_automix_enabled", value).apply() }
 
-    // Secure DNS (DoH)
     var secureDnsMode: String
         get() = prefs.getString("secure_dns_mode", "Off") ?: "Off"
         set(value) {
@@ -628,17 +611,14 @@ class SettingsManager(context: Context) {
             NetworkClientProvider.invalidate()
         }
 
-    // Downloaded Music Only mode
     var isDownloadedOnlyMode: Boolean
         get() = prefs.getBoolean("downloaded_only_mode", false)
         set(value) { prefs.edit().putBoolean("downloaded_only_mode", value).apply() }
 
-    // Pause automatically when device media volume is muted
     var isPauseWhenMuted: Boolean
         get() = prefs.getBoolean("pause_when_muted", false)
         set(value) { prefs.edit().putBoolean("pause_when_muted", value).apply() }
 
-    // Resume podcasts and long tracks (>= 10 min) where you left off
     var isResumeLongTracks: Boolean
         get() = prefs.getBoolean("resume_long_tracks", true)
         set(value) { prefs.edit().putBoolean("resume_long_tracks", value).apply() }
@@ -658,7 +638,6 @@ class SettingsManager(context: Context) {
         prefs.edit().remove("long_pos_$videoId").apply()
     }
 
-    // Interface Typography: System Font & Text Size
     var useSystemFont: Boolean
         get() = prefs.getBoolean("use_system_font", false)
         set(value) {
@@ -680,7 +659,6 @@ class SettingsManager(context: Context) {
             else -> 1.0f
         }
 
-    // Blocked Songs & Artists (filtered out of Home, Radio, and Endless Queue)
     var blockedSongIds: Set<String>
         get() = prefs.getStringSet("blocked_song_ids", emptySet())?.toSet() ?: emptySet()
         set(value) { prefs.edit().putStringSet("blocked_song_ids", value.toSet()).apply() }
@@ -739,7 +717,7 @@ class SettingsManager(context: Context) {
         var reactiveSwipeRightAction by mutableStateOf("Like")
         var reactiveSwipeLeftAction by mutableStateOf("Play Next")
         var reactiveScrollLongText by mutableStateOf(true)
-        var reactiveLiquidGlassIntensity by mutableFloatStateOf(0.75f)
+        var reactiveLiquidGlassIntensity by mutableFloatStateOf(0.5f)
         var reactiveUseSystemFont by mutableStateOf(false)
         var reactiveTextSizeScale by mutableFloatStateOf(1.0f)
         var reactiveTranslucentBottomBar by mutableStateOf(false)

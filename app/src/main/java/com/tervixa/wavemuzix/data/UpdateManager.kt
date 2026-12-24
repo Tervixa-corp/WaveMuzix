@@ -43,7 +43,7 @@ object UpdateManager {
                         else -> 0
                     }
                     val updateUrl = snapshot.getString("update_url") ?: "https://wavemuzix.tervixa.in/"
-                    
+
                     android.util.Log.d("UpdateManager", "Firestore version: $latestVersion, Current: $currentVersion")
                     if (latestVersion > currentVersion) {
                         trySend(UpdateInfo(latestVersion, updateUrl))
@@ -69,16 +69,12 @@ fun UpdateDialog(updateInfo: UpdateManager.UpdateInfo, isLiquidGlass: Boolean, o
     val context = LocalContext.current
     var dontShowAgain by remember { mutableStateOf(false) }
     val settingsManager = remember { SettingsManager(context) }
-    // Note: This UpdateDialog is a secondary implementation. 
-    // The main one is in com.tervixa.wavemuzix.uiresource.components.UpdateDialog
-    // We'll keep this one simple but add a basic glass effect if needed, 
-    // though the main app uses the other one.
 
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.then(
             if (isLiquidGlass) {
-                // for refraction contact the glasscomponents.kt
+
                 Modifier.glassContainer(shape = RoundedCornerShape(28.dp))
             } else Modifier
         ),

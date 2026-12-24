@@ -29,7 +29,6 @@ object AppLogger {
             "userId" to user?.uid
         )
 
-        // Log to Logcat
         when (level) {
             Level.INFO -> Log.i(TAG, WavePiiScrubber.scrubText(message))
             Level.WARN -> Log.w(TAG, WavePiiScrubber.scrubText(message))
@@ -37,7 +36,6 @@ object AppLogger {
             Level.DEBUG -> Log.d(TAG, WavePiiScrubber.scrubText(message))
         }
 
-        // Log to Firestore (Async)
         if (!com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) return
         CoroutineScope(Dispatchers.IO).launch {
             try {

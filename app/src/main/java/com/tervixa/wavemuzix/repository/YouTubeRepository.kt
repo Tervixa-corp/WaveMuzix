@@ -34,8 +34,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-// --- MODELS ---
-
 data class StreamingResult(
     val url: String,
     val mimeType: String,
@@ -92,16 +90,12 @@ data class HomeResponse(
     val continuation: String? = null,
 ) : Serializable
 
-/**
- * Rich search suggestion item shown while typing:
- * Can represent an Artist, Song, Video, Album, or Playlist with its thumbnail, subtitle, and action payload.
- */
 data class SearchSuggestionItem(
     val id: String,
     val title: String,
     val subtitle: String,
     val thumbnailUrl: String,
-    val type: String, // "artist", "song", "video", "album", "playlist"
+    val type: String,
     val song: Song? = null,
     val artist: ArtistDetail? = null,
     val playlist: PlaylistDetail? = null,
@@ -112,8 +106,6 @@ data class SearchSuggestionsResponse(
     val recommendedItems: List<SearchSuggestionItem> = emptyList(),
 ) : Serializable
 
-// --- REPOSITORY IMPLEMENTATION ---
-
 class YouTubeRepository {
     private val ytService: YoutubeService by lazy {
         NewPipe.getService(0) as YoutubeService
@@ -122,7 +114,7 @@ class YouTubeRepository {
     companion object {
         @Volatile var activeCountryCode: String = "IN"
         @Volatile var activeAudioLanguage: String = "Original Audio"
-        // High-speed multi-threaded connection pool shared across all YouTube Music & stream calls
+
         private val fastHttpClient: OkHttpClient by lazy {
             val dispatcher = Dispatcher(Executors.newFixedThreadPool(24)).apply {
                 maxRequests = 96
@@ -314,8 +306,6 @@ class YouTubeRepository {
         )
     }
 
-    // --- YOUTUBE MUSIC WEB_REMIX CLIENT FOR FAST SEARCH & MULTI-SINGER EXTRACTION ---
-
     private fun buildWebRemixContextJson(hl: String = "en", gl: String = "IN"): JSONObject {
         return JSONObject().apply {
             put(
@@ -374,10 +364,6 @@ class YouTubeRepository {
         return upgradeInnerTubeThumbnail(rawUrl, fallbackVideoId)
     }
 
-    /**
-     * Parses a `musicResponsiveListItemRenderer` from YouTube Music `WEB_REMIX` into a
-     * [SearchSuggestionItem] (Song, Video, Artist, Album, or Playlist) with ALL singers/artists.
-     */
     private fun parseResponsiveListItem(
         itemRenderer: JSONObject,
         shelfTitleHint: String = "",
@@ -398,7 +384,6 @@ class YouTubeRepository {
         }.trim()
         if (rawTitle.isEmpty()) return null
 
-        // Determine navigation target: watchEndpoint (Song/Video) or browseEndpoint (Artist/Album/Playlist)
         val navEndpoint = itemRenderer.optJSONObject("navigationEndpoint")
             ?: titleRuns?.optJSONObject(0)?.optJSONObject("navigationEndpoint")
         val watchEndpoint = navEndpoint?.optJSONObject("watchEndpoint")
@@ -424,7 +409,6 @@ class YouTubeRepository {
             ?.optString("musicVideoType")
             .orEmpty()
 
-        // Inspect secondary flexColumns (index 1 and 2) to extract type label, singers/artists, and duration
         val subtitleRuns = mutableListOf<JSONObject>()
         for (colIdx in 1 until flexColumns.length()) {
             val runs = flexColumns.optJSONObject(colIdx)
@@ -454,7 +438,6 @@ class YouTubeRepository {
             }
         }
 
-        // Group subtitle runs by " • " separator
         val segments = mutableListOf<MutableList<JSONObject>>()
         var currentSegment = mutableListOf<JSONObject>()
         for (run in subtitleRuns) {
@@ -536,7 +519,6 @@ class YouTubeRepository {
             )
         }
 
-        // Song or Video item: extract ALL singers/artists accurately!
         val resolvedVideoId = videoId ?: return null
         val extractedArtists = mutableListOf<SongArtist>()
         val seenArtistNames = mutableSetOf<String>()
@@ -554,7 +536,6 @@ class YouTubeRepository {
             }
         }
 
-        // First collect runs that explicitly link to an Artist browseEndpoint (UC...)
         for (seg in segments) {
             for (run in seg) {
                 val runText = run.optString("text").trim()
@@ -571,7 +552,6 @@ class YouTubeRepository {
             }
         }
 
-        // Also parse the artist segment (typically segment 0, or segment 1 if segment 0 is "Song"/"Video")
         val typeHeaderLabels = setOf("song", "video", "single", "ep", "album", "podcast", "episode")
         val artistSegmentIndex = if (firstSegLower in typeHeaderLabels && segments.size > 1) 1 else 0
         val artistSegment = segments.getOrNull(artistSegmentIndex)
@@ -586,7 +566,6 @@ class YouTubeRepository {
             }
         }
 
-        // Check if last segment is a duration (e.g. "3:42")
         if (durationText == null) {
             val lastSegText = segments.lastOrNull()?.joinToString("") { it.optString("text") }?.trim().orEmpty()
             if (Regex("^\\d+:\\d{2}(:\\d{2})?$").matches(lastSegText)) {
@@ -642,11 +621,6 @@ class YouTubeRepository {
         )
     }
 
-    /**
-     * Typing search suggestions (`getSearchSuggestionsWithItems`):
-     * Fetches both text query suggestions AND the most relevant rich items (matching Artist first
-     * if the user types an artist name, followed by top relevant Songs, Videos, Albums, or Playlists).
-     */
     suspend fun getSearchSuggestionsWithItems(
         query: String,
         cookies: String?,
@@ -657,7 +631,7 @@ class YouTubeRepository {
         suggestionCache[trimmed.lowercase()]?.let { return@withContext it }
 
         supervisorScope {
-            // 1. Query YouTube Music WEB_REMIX get_search_suggestions
+
             val webRemixSuggestionsDeferred = async {
                 val payload = JSONObject().apply {
                     put("context", buildWebRemixContextJson())
@@ -666,9 +640,6 @@ class YouTubeRepository {
                 postWebRemix("music/get_search_suggestions", payload, cookies)
             }
 
-            // 2. Simultaneously run a lightweight unfiltered WEB_REMIX search to guarantee top relevant
-            // entities (Artist first if matching, then top Songs/Albums/Playlists) even when
-            // get_search_suggestions only returns text strings
             val topEntitiesDeferred = async {
                 val payload = JSONObject().apply {
                     put("context", buildWebRemixContextJson())
@@ -677,7 +648,6 @@ class YouTubeRepository {
                 postWebRemix("search", payload, cookies)
             }
 
-            // 3. Fast NewPipe suggestion fallback
             val newPipeQueriesDeferred = async {
                 try {
                     ytService.suggestionExtractor.suggestionList(trimmed)
@@ -720,7 +690,6 @@ class YouTubeRepository {
                 }
             }
 
-            // Parse top entities from unfiltered WEB_REMIX search if needed or to enrich artist-first ordering
             val searchJson = if (recommendedItems.size >= 4) null else withTimeoutOrNull(220L) { topEntitiesDeferred.await() }
             if (searchJson != null) {
                 val searchItems = extractSearchItemsFromWebRemixResponse(searchJson)
@@ -735,9 +704,6 @@ class YouTubeRepository {
                 queries.addAll(newPipeQueriesDeferred.await().take(6))
             }
 
-            // Sort recommended items by relevance:
-            // If an artist's name closely matches the typed query (or starts with / contains it),
-            // place the Artist card FIRST, followed by the most relevant Songs, Albums, and Playlists!
             val qLower = trimmed.lowercase()
             val rankedItems = recommendedItems
                 .sortedWith(
@@ -789,7 +755,6 @@ class YouTubeRepository {
         for (i in 0 until sectionContents.length()) {
             val sec = sectionContents.optJSONObject(i) ?: continue
 
-            // Check musicCardShelfRenderer (Top Result card on YouTube Music!)
             val cardShelf = sec.optJSONObject("musicCardShelfRenderer")
             if (cardShelf != null) {
                 parseTopResultCardShelf(cardShelf)?.let { results.add(it) }
@@ -802,7 +767,6 @@ class YouTubeRepository {
                 }
             }
 
-            // Check musicShelfRenderer
             val shelf = sec.optJSONObject("musicShelfRenderer") ?: continue
             val shelfTitle = shelf.optJSONObject("title")?.optJSONArray("runs")?.optJSONObject(0)?.optString("text").orEmpty()
             val shelfItems = shelf.optJSONArray("contents") ?: continue
@@ -899,11 +863,6 @@ class YouTubeRepository {
         getSearchSuggestionsWithItems(query, cookies).queries
     }
 
-    /**
-     * Resolves and caches the true singers/artists for a given [Song] using YouTube Music `WEB_REMIX`
-     * `next` endpoint + `SpotifyRepository` fallback so YouTube channel names (`T-Series`, `Sony Music`, etc.)
-     * are replaced with actual singer names (`Arijit Singh, Shilpa Rao`).
-     */
     suspend fun resolveTrueSingersForSong(song: Song, cookies: String? = null, spDcCookie: String? = null): Song = withContext(fastDispatcher) {
         val vid = song.videoId.trim()
         if (vid.isEmpty()) return@withContext song
@@ -918,7 +877,6 @@ class YouTubeRepository {
             }
         }
 
-        // 1. Query YouTube Music WEB_REMIX /next for this videoId (returns structured singer runs)
         try {
             val payload = JSONObject().apply {
                 put("context", buildWebRemixContextJson())
@@ -949,7 +907,7 @@ class YouTubeRepository {
                     for (i in 0 until bylineRuns.length()) {
                         val r = bylineRuns.optJSONObject(i) ?: continue
                         val txt = r.optString("text").trim()
-                        if (txt == "•") break // Stop before Album / Year segment
+                        if (txt == "•") break
                         if (txt in listOf(",", "&", "and", "feat.", "ft.")) continue
                         val browseEndpoint = r.optJSONObject("navigationEndpoint")?.optJSONObject("browseEndpoint")
                         val bId = browseEndpoint?.optString("browseId")
@@ -977,7 +935,6 @@ class YouTubeRepository {
             Log.w("YouTubeRepo", "WEB_REMIX singer lookup fallback for $vid: ${e.message}")
         }
 
-        // 2. Fallback to Spotify / Catalog metadata enrichment
         try {
             val enriched = SpotifyRepository.enrichSongMetadata(song, spDcCookie)
             if (enriched.artists.isNotEmpty()) {
@@ -1007,13 +964,11 @@ class YouTubeRepository {
             else -> 720
         }
 
-        // Exclude AV1 (av01) when H.264 (avc1) or VP9 streams exist, because AV1 often fails on mobile hardware decoders
         val nonAv1 = allCandidates.filterNot { stream ->
             val c = (stream.codec ?: "").lowercase()
             c.contains("av01") || c.contains("av1")
         }.ifEmpty { allCandidates }
 
-        // Prefer H.264 (avc1) MP4 streams first for universal hardware decoding
         val h264Streams = nonAv1.filter { stream ->
             val c = (stream.codec ?: "").lowercase()
             val m = (stream.format?.mimeType ?: "").lowercase()
@@ -1124,14 +1079,6 @@ class YouTubeRepository {
         }
     }
 
-
-    /**
-     * High-speed multi-threaded Search backend:
-     * Uses YouTube Music `WEB_REMIX` InnerTube search in parallel with NewPipe fallback so:
-     * 1. Every song has all its actual singers/artists (never record-label channel names),
-     * 2. Relevant Artists appear prominently at the top when searching an artist or song,
-     * 3. Results load in ~200ms over pooled HTTP/2 connections.
-     */
     suspend fun searchAll(
         query: String,
         cookies: String?,
@@ -1160,7 +1107,6 @@ class YouTubeRepository {
                 val isPlaylistFilter = finalFilters.contains("music_playlists")
                 val isArtistFilter = finalFilters.contains("music_artists")
 
-                // Run WEB_REMIX filtered/unfiltered search in parallel with NewPipe for maximum speed & singer accuracy
                 return@withContext supervisorScope {
                     val webRemixDeferred = async {
                         val params = when {
@@ -1217,7 +1163,6 @@ class YouTubeRepository {
                         )
                     }
 
-                    // Prefer WEB_REMIX songs because they carry all singer names instead of channel names!
                     val mergedSongs = (webSongs + npSongs).distinctBy { it.videoId }
                     val mergedPlaylists = (webPlaylists + npPlaylists).distinctBy { it.browseId }
                     val mergedArtists = (webArtists + npArtists).distinctBy { it.browseId }
@@ -1230,8 +1175,6 @@ class YouTubeRepository {
                 }
             }
 
-            // Full parallel search for SearchScreen:
-            // Combines WEB_REMIX unfiltered + Songs + Videos + Artists + Albums + Playlists in parallel
             supervisorScope {
                 val webUnfilteredDeferred = async {
                     val payload = JSONObject().apply {
@@ -1297,7 +1240,6 @@ class YouTubeRepository {
                 var combinedPlaylists = allWebItems.mapNotNull { it.playlist }.distinctBy { it.browseId }
                 var combinedArtists = allWebItems.mapNotNull { it.artist }.distinctBy { it.browseId }
 
-                // Fallback to NewPipe only if WEB_REMIX returned empty
                 if (combinedSongs.isEmpty() && combinedArtists.isEmpty()) {
                     val npSongs = try {
                         val info = SearchInfo.getInfo(
@@ -1329,7 +1271,6 @@ class YouTubeRepository {
                     combinedArtists = npArtists
                 }
 
-                // Rank artists so exact/prefix query match is at index 0
                 val qLower = trimmedQuery.lowercase()
                 combinedArtists = combinedArtists.sortedByDescending { artist ->
                     val n = artist.name.lowercase()
@@ -1353,12 +1294,6 @@ class YouTubeRepository {
         }
     }
 
-    /**
-     * Parses a YouTube Music `WEB_REMIX` `browse` response for Albums (`MPREb_...`, `OLAK5uy_...`)
-     * and Playlists (`VL...`, `PL...`, `RD...`), ensuring albums load reliably without throwing
-     * NewPipe ParsingExceptions ("No Internet Connection") and every album track receives the
-     * 1:1 square album cover artwork.
-     */
     private suspend fun fetchPlaylistViaWebRemix(
         rawBrowseId: String,
         cookies: String?,
@@ -1511,7 +1446,6 @@ class YouTubeRepository {
             }
         }
 
-        // If MPREb_... had an audioPlaylistId (OLAK5uy_...) and parsedSongs is still empty, follow the audioPlaylistId!
         if (parsedSongs.isEmpty() && trimmed.startsWith("MPREb")) {
             val canonicalUrl = root.optJSONObject("microformat")
                 ?.optJSONObject("microformatDataRenderer")
@@ -1617,7 +1551,7 @@ class YouTubeRepository {
         filterAudio: Boolean = false,
     ): PlaylistDetail? = withContext(fastDispatcher) {
         val cleanId = browseId.removePrefix("VL").trim()
-        // 1. Always try YouTube Music WEB_REMIX browse first (essential for MPREb_ albums, OLAK5uy_ albums, and YTM playlists)
+
         try {
             val webDetail = fetchPlaylistViaWebRemix(browseId, cookies, filterAudio)
             if (webDetail != null && webDetail.songs.isNotEmpty()) {
@@ -1627,7 +1561,6 @@ class YouTubeRepository {
             Log.w("YouTubeRepo", "fetchPlaylistViaWebRemix fallback for $browseId: ${e.message}")
         }
 
-        // 2. Fallback to NewPipe PlaylistInfo for standard playlist IDs
         try {
             if (!cleanId.startsWith("MPREb")) {
                 val url = if (cleanId.startsWith("http")) {
@@ -1674,7 +1607,7 @@ class YouTubeRepository {
         continuation: String?,
         filterAudioOnly: Boolean = false,
     ): Pair<List<Song>, String?> = withContext(fastDispatcher) {
-        // 1. Try fast WEB_REMIX /next endpoint first (returns 20+ up-next tracks with full singer lists in ~150ms)
+
         try {
             val payload = JSONObject().apply {
                 put("context", buildWebRemixContextJson())
@@ -1754,7 +1687,6 @@ class YouTubeRepository {
             Log.w("YouTubeRepo", "WEB_REMIX next songs fallback: ${e.message}")
         }
 
-        // 2. Fallback to NewPipe
         try {
             val url = if (playlistId != null) {
                 "https://music.youtube.com/watch?v=$videoId&list=$playlistId"
@@ -1802,10 +1734,6 @@ class YouTubeRepository {
         }
     }
 
-    /**
-     * Parses a `musicTwoRowItemRenderer` card from YouTube Music `FEmusic_home` carousels
-     * (Songs, Videos, Albums, Mixes/Playlists, and Artists).
-     */
     private fun parseTwoRowHomeItem(twoRow: JSONObject, shelfTitle: String): Any? {
         val titleRuns = twoRow.optJSONObject("title")?.optJSONArray("runs")
         val rawTitle = titleRuns?.optJSONObject(0)?.optString("text")?.trim().orEmpty()
@@ -1897,11 +1825,6 @@ class YouTubeRepository {
         )
     }
 
-    /**
-     * Scrapes YouTube Music `FEmusic_home` (plus continuation tokens) using the user's
-     * logged-in Connect cookies (`SAPISIDHASH` auth) when connected, or non-logged-in visitor
-     * metadata when not connected via the `HomePage` scraping pipeline.
-     */
     private val homeFilterCache = HomeFilterLruCache()
 
     fun getCachedHomeFilter(chip: HomeFilterChip, location: String?): HomeResponse? =
@@ -2041,7 +1964,6 @@ class YouTubeRepository {
 
             processSectionList(firstSectionList)
 
-            // Follow up to 2 continuation tokens from FEmusic_home
             var nextContinuation = firstSectionList
                 ?.optJSONArray("continuations")
                 ?.optJSONObject(0)
@@ -2086,7 +2008,7 @@ class YouTubeRepository {
 
     suspend fun fetchHome(cookies: String?, selectedLanguages: Set<String>, location: String? = null): HomeResponse = withContext(fastDispatcher) {
         supervisorScope {
-            // 1. Scrape YouTube Music FEmusic_home (uses logged-in Connect cookies when available, or non-logged-in YTM feed)
+
             val scrapedHomeDeferred = async {
                 scrapeFEmusicHome(cookies)
             }

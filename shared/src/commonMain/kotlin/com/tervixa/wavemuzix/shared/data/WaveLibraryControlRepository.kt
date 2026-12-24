@@ -42,9 +42,6 @@ data class WaveLibraryControlState(
     val skipAiArtistsEnabled: Boolean = false
 )
 
-/**
- * Platform hook that executes actual media downloads on Android/iOS/Desktop.
- */
 interface WaveDownloadExecutor {
     fun enqueueDownload(song: Song)
     fun pauseAllDownloads()
@@ -53,10 +50,6 @@ interface WaveDownloadExecutor {
     fun deleteDownloadedSong(songId: String)
 }
 
-/**
- * Offline-cached AiSList repository (daily refresh) for filtering known AI-generated artists
- * out of Home, Radio, and Endless queues while keeping user-selected Albums/Playlists exempt.
- */
 class AiSListRepository(
     private val storage: PlatformStorage,
     private val httpClient: HttpClient? = null
@@ -109,9 +102,6 @@ class AiSListRepository(
     }
 }
 
-/**
- * Persistent Library, Smart Downloads, Download Queue Controls, Blocklist, and AiSList controller.
- */
 class WaveLibraryControlRepository(
     private val storage: PlatformStorage,
     private val aiSListRepository: AiSListRepository,
@@ -158,9 +148,6 @@ class WaveLibraryControlRepository(
         }
     }
 
-    /**
-     * Evaluates top-N most-played songs every 24h for Smart Downloads and evicts stale auto-downloads.
-     */
     fun runSmartDownloadSync(librarySongs: List<Song>, force: Boolean = false): List<Song> {
         val current = _state.value
         if (!current.smartDownloadsEnabled) return emptyList()
@@ -281,11 +268,6 @@ class WaveLibraryControlRepository(
         updateAndPersist { it.copy(skipAiArtistsEnabled = enabled) }
     }
 
-    /**
-     * Checks whether [song] should be filtered out.
-     * Substring artist matching aligns with Android collaboration credits;
-     * [allowAiArtist] is true for explicit user Albums/Playlists (exempt from AiSList).
-     */
     fun isBlocked(song: Song, allowAiArtist: Boolean = false): Boolean {
         val s = _state.value
         if (song.videoId in s.blockedSongIds) return true

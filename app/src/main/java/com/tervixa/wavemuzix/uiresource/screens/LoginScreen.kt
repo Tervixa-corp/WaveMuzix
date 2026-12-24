@@ -56,7 +56,7 @@ fun LoginScreen(
     val showOtpScreen by viewModel.showOtpScreen.collectAsState()
     val isForgotPasswordMode by viewModel.isForgotPasswordMode.collectAsState()
     val resendTimer by viewModel.resendTimer.collectAsState()
-    
+
     var otpValue by remember { mutableStateOf("") }
     val context = LocalContext.current
     val isDarkTheme = LocalIsDarkTheme.current
@@ -72,7 +72,7 @@ fun LoginScreen(
             .fillMaxSize()
             .background(DeepBlack)
     ) {
-        // Zero-lag radial ambient glow (replaces expensive offscreen .blur(25.dp) RenderNodes)
+
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawCircle(
                 brush = androidx.compose.ui.graphics.Brush.radialGradient(
@@ -97,7 +97,7 @@ fun LoginScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Bar
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Start
@@ -119,7 +119,7 @@ fun LoginScreen(
             }
 
             if (showOtpScreen) {
-                // OTP SCREEN UI
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -282,7 +282,7 @@ fun LoginScreen(
                     }
                 }
             } else {
-                // Scrollable Content (Original Login/SignUp Form)
+
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -291,7 +291,6 @@ fun LoginScreen(
                 ) {
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // Logo
                 Surface(
                     modifier = Modifier.size(100.dp),
                     shape = RoundedCornerShape(24.dp),
@@ -318,7 +317,7 @@ fun LoginScreen(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                
+
                 Text(
                     text = if (isForgotMode) "Enter your email to receive a reset code" else if (isSignUp) "Sync your playlists, Spotify metadata & preferences" else "Sign in to sync WaveMuzix across all your devices",
                     style = MaterialTheme.typography.bodyMedium,
@@ -329,7 +328,6 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Connect To Wave ecosystem pills
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -353,7 +351,6 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(26.dp))
 
-                // Form Card
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -394,7 +391,7 @@ fun LoginScreen(
 
                                 LoginTextField(
                                     value = phoneNumber,
-                                    onValueChange = { 
+                                    onValueChange = {
                                         if (it.length <= 10 && it.all { char -> char.isDigit() }) {
                                             phoneNumber = it
                                         }
@@ -468,8 +465,8 @@ fun LoginScreen(
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
                             enabled = !isLoading && (
-                                if (isForgotMode) forgotEmail.isNotBlank() 
-                                else if (isSignUp) email.isNotBlank() && password.isNotBlank() && name.isNotBlank() && phoneNumber.length == 10 
+                                if (isForgotMode) forgotEmail.isNotBlank()
+                                else if (isSignUp) email.isNotBlank() && password.isNotBlank() && name.isNotBlank() && phoneNumber.length == 10
                                 else email.isNotBlank() && password.isNotBlank()
                             )
                         ) {
@@ -484,14 +481,13 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // Social Login
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("or continue with", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(16.dp))
-                    
+
                     Button(
                         onClick = onGoogleSignInClick,
                         modifier = Modifier
@@ -527,11 +523,10 @@ fun LoginScreen(
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(32.dp))
             }
 
-            // Footer
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(vertical = 16.dp)
@@ -541,8 +536,8 @@ fun LoginScreen(
                     color = TextSecondary,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                TextButton(onClick = { 
-                    isSignUp = !isSignUp 
+                TextButton(onClick = {
+                    isSignUp = !isSignUp
                     viewModel.clearError()
                 }) {
                     Text(
@@ -553,7 +548,7 @@ fun LoginScreen(
                 }
             }
         }
-            
+
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }

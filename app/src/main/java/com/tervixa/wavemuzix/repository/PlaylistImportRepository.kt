@@ -10,11 +10,6 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Imports public Spotify and Apple Music playlists by URL.
- * Extracts track titles + artists from public embed / JSON-LD metadata and resolves
- * each track to a playable YouTube Music `Song`.
- */
 class PlaylistImportRepository(
     private val youtubeRepository: YouTubeRepository = YouTubeRepository(),
 ) {
@@ -63,7 +58,7 @@ class PlaylistImportRepository(
     }
 
     private fun fetchSpotifyTracks(url: String): Pair<String, List<String>> {
-        // Use Spotify's public embed page which contains structured track JSON without OAuth
+
         val playlistId = Regex("playlist/([A-Za-z0-9]+)").find(url)?.groupValues?.getOrNull(1)
             ?: return "" to emptyList()
         val embedUrl = "https://open.spotify.com/embed/playlist/$playlistId"
@@ -72,7 +67,6 @@ class PlaylistImportRepository(
         val tracks = mutableListOf<String>()
         var title = "Spotify Playlist"
 
-        // Parse __NEXT_DATA__ JSON payload embedded by Spotify
         val nextDataMatch = Regex("""<script id="__NEXT_DATA__" type="application/json">(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
             .find(html)?.groupValues?.getOrNull(1)
         if (!nextDataMatch.isNullOrBlank()) {
@@ -103,7 +97,6 @@ class PlaylistImportRepository(
         val tracks = mutableListOf<String>()
         var title = "Apple Music Playlist"
 
-        // Extract JSON-LD schema (MusicPlaylist -> track array)
         val ldMatches = Regex("""<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(html)
         for (match in ldMatches) {

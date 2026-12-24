@@ -76,14 +76,14 @@ fun LanguageSelectionScreen(
                 .padding(horizontal = 24.dp)
         ) {
             Spacer(modifier = Modifier.height(60.dp))
-            
+
             Text(
                 text = "Choose Your Music Languages",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
-            
+
             Text(
                 text = "Pick one or more to personalize your feed.",
                 fontSize = 16.sp,
@@ -171,7 +171,7 @@ fun LanguageItem(
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             fontSize = 18.sp
         )
-        
+
         if (isSelected) {
             Box(
                 modifier = Modifier

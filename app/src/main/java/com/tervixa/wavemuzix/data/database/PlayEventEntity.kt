@@ -4,10 +4,6 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * Timestamped listening event table powering real period-filtered Analytics
- * (Listening Clock, Weekly/Monthly/Yearly totals, Audio vs Video ratio, and Recent Timeline).
- */
 @Entity(
     tableName = "play_events",
     indices = [Index(value = ["playedAt"]), Index(value = ["videoId"])]

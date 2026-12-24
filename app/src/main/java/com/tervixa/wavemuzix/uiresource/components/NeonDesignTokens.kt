@@ -28,11 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.model.Song
 
-/**
- * Neon 2026 Design System — Concentric Rounded Containers & Floating Dock Primitives.
- * Combines iOS 26/27 Liquid Glass concentric geometry, Material 3 Expressive surface roles,
- * and modern Spotify / Apple Music / JioSaavn / Amazon Music discovery patterns.
- */
 object NeonShapes {
     val DockOuter = RoundedCornerShape(28.dp)
     val DockInner = RoundedCornerShape(20.dp)
@@ -42,10 +37,6 @@ object NeonShapes {
     val Chip = CircleShape
 }
 
-/**
- * Grouped rounded bento container used across Settings, Analytics, Library, and Account screens.
- * Automatically adapts to Light Mode and Dark Mode with crisp surface contrast and hairline borders.
- */
 @Composable
 fun NeonRoundedSectionCard(
     modifier: Modifier = Modifier,
@@ -94,9 +85,6 @@ fun NeonRoundedSectionCard(
     }
 }
 
-/**
- * Floating dock container for search bars, contextual toolbars, and filter strips.
- */
 @Composable
 fun NeonFloatingDock(
     modifier: Modifier = Modifier,
@@ -124,10 +112,6 @@ fun NeonFloatingDock(
     )
 }
 
-/**
- * Spotify / Apple Music-inspired 2-column compact rounded quick-resume grid.
- * Surfaces the user's top 4–6 tracks right at the top of HomeScreen for instant 1-tap playback.
- */
 @Composable
 fun NeonQuickResumeGrid(
     songs: List<Song>,
@@ -203,10 +187,6 @@ data class NeonGenreTile(
     val endColor: Color,
 )
 
-/**
- * Spotify / JioSaavn / Gaana-inspired vibrant rounded 2-column Browse Moods & Genres grid
- * displayed on SearchScreen when idle.
- */
 @Composable
 fun NeonMoodBentoGrid(
     onGenreClick: (String) -> Unit,
@@ -274,9 +254,6 @@ fun NeonMoodBentoGrid(
     }
 }
 
-/**
- * Compact stat badge pill used in Analytics & Profile bento cards.
- */
 @Composable
 fun NeonStatPill(
     icon: ImageVector,
@@ -324,11 +301,6 @@ fun NeonStatPill(
     }
 }
 
-
-/**
- * Respects `Settings -> Interface -> Scroll Long Text`.
- * Applies `basicMarquee()` only when enabled; otherwise lets text ellipsize cleanly.
- */
 @androidx.compose.runtime.Composable
 @androidx.compose.foundation.ExperimentalFoundationApi
 fun androidx.compose.ui.Modifier.waveMarquee(): androidx.compose.ui.Modifier {

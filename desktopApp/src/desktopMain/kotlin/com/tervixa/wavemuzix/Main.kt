@@ -27,7 +27,7 @@ fun main() = application {
         LaunchedEffect(window.rootPane) {
             window.minimumSize = Dimension(820, 600)
             if (currentPlatformTarget() == PlatformTarget.MACOS) {
-                // Unified macOS full-window transparent titlebar parity
+
                 window.rootPane.putClientProperty("apple.awt.fullWindowContent", true)
                 window.rootPane.putClientProperty("apple.awt.transparentTitleBar", true)
                 window.rootPane.putClientProperty("apple.awt.windowTitleVisible", false)

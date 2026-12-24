@@ -39,7 +39,7 @@ fun AddToPlaylistDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        // for refraction contact the glasscomponents.kt
+
         title = {
             Text(
                 "Add to Playlist",
@@ -49,7 +49,7 @@ fun AddToPlaylistDialog(
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth()) {
-                // Create New Playlist Option
+
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -140,7 +140,7 @@ fun AddToPlaylistDialog(
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,
-            // for refraction contact the glasscomponents.kt
+
             title = { Text("New Playlist", color = MaterialTheme.colorScheme.onSurface) },
             text = {
                 TextField(

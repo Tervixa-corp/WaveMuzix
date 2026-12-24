@@ -17,10 +17,6 @@ import java.security.MessageDigest
 import java.util.TreeMap
 import java.util.concurrent.TimeUnit
 
-/**
- * Handles Last.fm scrobbling, Now Playing updates, and Loved Tracks sync.
- * API credentials are injected via local.properties / BuildConfig (never hardcoded in source).
- */
 object LastFmManager {
     private const val TAG = "LastFmManager"
     private const val API_ROOT = "https://ws.audioscrobbler.com/2.0/"

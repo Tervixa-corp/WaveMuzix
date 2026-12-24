@@ -2,7 +2,6 @@ package com.tervixa.wavemuzix.model
 
 import com.google.gson.annotations.SerializedName
 
-// Common Components
 data class YTThumbnail(
     val url: String,
     val width: Int,
@@ -26,7 +25,6 @@ data class YTRuns(
     fun getText(): String = simpleText ?: runs?.joinToString("") { it.text } ?: ""
 }
 
-// Renderers
 data class MusicResponsiveListItemRenderer(
     val flexColumns: List<FlexColumn>?,
     val thumbnail: MusicThumbnail?,
@@ -130,7 +128,6 @@ data class QueueTarget(
     @SerializedName("videoId") val videoId: String?
 )
 
-// Response Wrappers
 data class YTSearchResponse(
     val contents: SearchContents?
 )
@@ -184,7 +181,6 @@ data class SingleColumnBrowseResultsRenderer(
     val tabs: List<YTTab>?
 )
 
-// Player Response
 data class YTPlayerResponse(
     val playabilityStatus: PlayabilityStatus?,
     val streamingData: StreamingData?,

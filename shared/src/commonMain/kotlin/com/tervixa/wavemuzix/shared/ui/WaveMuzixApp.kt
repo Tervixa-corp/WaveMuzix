@@ -89,10 +89,6 @@ import com.tervixa.wavemuzix.shared.ui.theme.WavePillShape
 import com.tervixa.wavemuzix.shared.ui.theme.modernPressScale
 import com.tervixa.wavemuzix.shared.ui.theme.waveCardSurface
 
-/**
- * Shared Compose Multiplatform root application running natively across
- * Android, iOS, macOS, Windows, and Linux.
- */
 @Composable
 fun WaveMuzixApp(
     settingsRepository: WaveSettingsRepository = remember { WaveSettingsRepository() },
@@ -223,7 +219,6 @@ fun WaveMuzixApp(
                     )
                 }
 
-                // Expanded / Compact Full-Screen Player Overlay
                 AnimatedVisibility(
                     visible = isPlayerOpen && activeSong != null,
                     enter = WaveMotion.overlayEnter(settings.disableHeavyAnimations),
@@ -261,7 +256,6 @@ fun WaveMuzixApp(
                     }
                 }
 
-                // Feature Hub Modal (10-Band EQ/AutoEq, Listen Together, Scrobbling/Cast/QR, Lyrics/AI, Wrapped, Playback Policy, App Logs)
                 AnimatedVisibility(
                     visible = activeFeatureSheet != WaveFeatureSheet.NONE,
                     enter = WaveMotion.overlayEnter(settings.disableHeavyAnimations),
@@ -279,7 +273,6 @@ fun WaveMuzixApp(
                     )
                 }
 
-                // Shared AudioFX Preset Overlay
                 AnimatedVisibility(
                     visible = isAudioFxOpen,
                     enter = WaveMotion.overlayEnter(settings.disableHeavyAnimations),

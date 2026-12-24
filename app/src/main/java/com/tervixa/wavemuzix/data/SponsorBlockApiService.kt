@@ -7,7 +7,7 @@ import retrofit2.http.Query
 
 data class SponsorSegment(
     val category: String,
-    val segment: List<Float>, // [start, end]
+    val segment: List<Float>,
     val UUID: String
 )
 

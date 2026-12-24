@@ -62,10 +62,6 @@ import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.data.AudioFxManager
 import kotlin.math.roundToInt
 
-/**
- * Clean Filter Chip without Material3's `ElevatedFilterChip` hardware shadow caster,
- * completely eliminating the transparent rectangular box artifact behind the text on translucent surfaces.
- */
 @Composable
 fun WaveFilterChip(
     text: String,
@@ -118,11 +114,6 @@ fun WaveFilterChip(
     }
 }
 
-/**
- * WaveMuzix Built-In AudioFX Equalizer Modal Bottom Sheet:
- * Interactive 10-band graphic EQ with frequency response curve, 22 built-in presets,
- * Bass Boost, 3D Virtualizer, and Preamp gain control.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BuiltInEqualizerBottomSheet(
@@ -156,7 +147,7 @@ fun BuiltInEqualizerBottomSheet(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 18.dp),
         ) {
-            // Drag Handle Pill
+
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
@@ -167,7 +158,6 @@ fun BuiltInEqualizerBottomSheet(
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f)),
             )
 
-            // Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -229,7 +219,6 @@ fun BuiltInEqualizerBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 22 Built-In Presets Row
             Text(
                 text = "Presets",
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
@@ -254,7 +243,6 @@ fun BuiltInEqualizerBottomSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Real-time Frequency Response Spline Curve
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -271,7 +259,6 @@ fun BuiltInEqualizerBottomSheet(
                     val h = size.height
                     val midY = h / 2f
 
-                    // 0 dB center line
                     drawLine(
                         color = eqCenterLineColor,
                         start = Offset(0f, midY),
@@ -334,7 +321,6 @@ fun BuiltInEqualizerBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 10-Band Vertical Sliders
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -401,7 +387,6 @@ fun BuiltInEqualizerBottomSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // DSP Knobs / Sliders: Bass Boost, 3D Virtualizer, Preamp Gain
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -411,7 +396,7 @@ fun BuiltInEqualizerBottomSheet(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Bass Boost
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -439,7 +424,6 @@ fun BuiltInEqualizerBottomSheet(
                     ),
                 )
 
-                // 3D Spatializer / Virtualizer
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -467,7 +451,6 @@ fun BuiltInEqualizerBottomSheet(
                     ),
                 )
 
-                // Preamp Gain
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

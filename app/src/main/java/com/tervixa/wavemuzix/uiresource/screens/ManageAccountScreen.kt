@@ -83,7 +83,7 @@ fun ManageAccountScreen(
                     photoUri = Uri.parse(firestorePhotoUrl)
                 }
             } catch (e: Exception) {
-                // Fallback to auth data if available
+
                 phoneNumber = user.phoneNumber ?: ""
                 photoUri = user.photoUrl
             }
@@ -99,10 +99,10 @@ fun ManageAccountScreen(
                 scope.launch {
                     isSaving = true
                     try {
-                        // EXTREME COMPRESSION & BASE64
+
                         val base64String = ImageUtils.compressAndEncodeToBase64(context, uri)
                         if (base64String != null) {
-                            // Store locally for immediate UI update
+
                             photoUri = Uri.parse(base64String)
                             Toast.makeText(context, "Photo ready to save", Toast.LENGTH_SHORT).show()
                         } else {
@@ -145,7 +145,7 @@ fun ManageAccountScreen(
                     toolbarTitleColor = android.graphics.Color.WHITE,
                     toolbarBackButtonColor = android.graphics.Color.WHITE,
                     toolbarTintColor = android.graphics.Color.WHITE,
-                    cropMenuCropButtonIcon = 0 // Try text-only "DONE" button
+                    cropMenuCropButtonIcon = 0
                 )
             )
             cropImageLauncher.launch(options)
@@ -179,18 +179,18 @@ fun ManageAccountScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Profile Picture Section
+
             Box(
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
                     .background(SurfaceVariant)
-                    .clickable { 
+                    .clickable {
                         imagePickerLauncher.launch(
                             androidx.activity.result.PickVisualMediaRequest(
                                 ActivityResultContracts.PickVisualMedia.ImageOnly
                             )
-                        ) 
+                        )
                     },
                 contentAlignment = Alignment.Center
             ) {
@@ -216,7 +216,6 @@ fun ManageAccountScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Account Details Card
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -235,9 +234,9 @@ fun ManageAccountScreen(
                         label = "Full Name",
                         icon = Icons.Default.Badge
                     )
-                    
+
                     Spacer(modifier = Modifier.height(16.dp))
-                    
+
                     AccountTextField(
                         value = user?.email ?: "",
                         onValueChange = { },
@@ -250,7 +249,7 @@ fun ManageAccountScreen(
 
                     AccountTextField(
                         value = phoneNumber,
-                        onValueChange = { 
+                        onValueChange = {
                             if (it.length <= 10 && it.all { char -> char.isDigit() }) {
                                 phoneNumber = it
                             }
@@ -263,7 +262,6 @@ fun ManageAccountScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Connect To Wave Services Card
             val settingsManager = remember { SettingsManager(context) }
             val cookieManager = remember { CookieManager(context) }
             var ytmConnected by remember { mutableStateOf(settingsManager.isYouTubeMusicConnected || !cookieManager.getCookies().isNullOrBlank()) }
@@ -363,7 +361,6 @@ fun ManageAccountScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Legal & Policies Row
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -408,13 +405,12 @@ fun ManageAccountScreen(
                     scope.launch {
                         isSaving = true
                         try {
-                            // 1. Update Display Name in Auth
+
                             val profileUpdates = userProfileChangeRequest {
                                 this.displayName = displayName
                             }
                             user?.updateProfile(profileUpdates)?.await()
-                            
-                            // 2. Save EVERYTHING to Firestore (including the Base64 photo)
+
                             val userId = user?.uid
                             if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
                                 val db = Firebase.firestore
@@ -424,11 +420,9 @@ fun ManageAccountScreen(
                                     "email" to (user.email ?: ""),
                                     "lastUpdated" to System.currentTimeMillis()
                                 )
-                                
-                                // Only save photoUrl if it exists. 
-                                // photoUri.toString() correctly returns the Base64 data string or remote URL.
-                                photoUri?.let { 
-                                    userData["photoUrl"] = it.toString() 
+
+                                photoUri?.let {
+                                    userData["photoUrl"] = it.toString()
                                 }
 
                                 db.collection("users").document(userId).set(
@@ -437,7 +431,6 @@ fun ManageAccountScreen(
                                 ).await()
                             }
 
-                            // Trigger sync after manual profile update
                             FirebaseSyncManager.syncToFirebase(context)
 
                             Toast.makeText(context, "Profile Updated", Toast.LENGTH_SHORT).show()
@@ -530,13 +523,11 @@ fun ManageAccountScreen(
                                 if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
                                     Firebase.firestore.collection("users").document(userId).delete().await()
                                 }
-                                
-                                // Attempt to delete auth account, but don't force re-login if it fails
+
                                 try {
                                     user?.delete()?.await()
                                 } catch (e: Exception) {
-                                    // If deletion fails (e.g. requires recent login), we still proceed 
-                                    // with sign out since user data is already removed from Firestore
+
                                 }
 
                                 viewModel.signOut(context)

@@ -69,7 +69,7 @@ public final class WaveAudioEngineDSP {
                 maxPositiveBoost = clamped
             }
         }
-        // Prevent digital clipping when positive EQ boosts are active
+
         eqNode.globalGain = enabled ? -max(0.0, maxPositiveBoost) : 0.0
     }
 

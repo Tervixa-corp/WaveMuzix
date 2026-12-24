@@ -14,24 +14,11 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import kotlin.math.abs
 
-/**
- * Native high-velocity spline fling behavior for all vertical lists (`HomeScreen`, `SearchScreen`,
- * `LibraryScreen`, `PlaylistScreen`, `ArtistScreen`, `SettingsScreen`, `AnalyticsScreen`):
- * - Removes artificial velocity clamping so hard flicks travel naturally across long lists.
- * - Releases the scroll lock immediately when the user initiates a perpendicular gesture,
- *   fixing horizontal-to-vertical and vertical-to-horizontal scroll axis lockups.
- */
 @Composable
 fun rememberSmoothFlingBehavior(): FlingBehavior {
     return ScrollableDefaults.flingBehavior()
 }
 
-/**
- * Axis-disambiguating [NestedScrollConnection] for horizontal carousels inside vertical lists:
- * Ensures leftover horizontal velocity never bleeds into or blocks vertical scrolling, so the user
- * can switch between horizontal `LazyRow`/`LazyHorizontalGrid` exploration and vertical `LazyColumn`
- * scrolling on the very first touch.
- */
 val HorizontalCarouselNestedScrollConnection = object : NestedScrollConnection {
     override fun onPostScroll(
         consumed: Offset,
@@ -50,9 +37,6 @@ val HorizontalCarouselNestedScrollConnection = object : NestedScrollConnection {
     }
 }
 
-/**
- * Horizontal row snapping fling behavior (`SnapPosition.Start`).
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun rememberSnapRowFlingBehavior(
@@ -65,10 +49,6 @@ fun rememberSnapRowFlingBehavior(
     )
 }
 
-/**
- * Horizontal grid snapping fling behavior (`SnapPosition.Start`) for multi-row
- * `LazyHorizontalGrid` shelves.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun rememberSnapGridFlingBehavior(

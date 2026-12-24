@@ -32,9 +32,6 @@ import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.repository.HomeFilterChip
 import com.tervixa.wavemuzix.repository.HomeMoodCategory
 
-/**
- * Default deterministic Moods & Moments categories matching WaveMuzix's 4-row colored-stripe grid.
- */
 object WaveMoodDefaults {
     val defaultCategories: List<HomeMoodCategory> = listOf(
         HomeMoodCategory("Chill", accentColorHex = 0xFF38BDF8L, chipMatch = HomeFilterChip.RELAX),
@@ -52,9 +49,6 @@ object WaveMoodDefaults {
     )
 }
 
-/**
- * 4-row horizontal snap grid of 160x50dp Moods & Moments cards with 10dp left color stripes.
- */
 @Composable
 fun WaveMoodsAndMomentsSection(
     categories: List<HomeMoodCategory>,
@@ -95,9 +89,6 @@ fun WaveMoodsAndMomentsSection(
     }
 }
 
-/**
- * WaveMuzix 160x50dp Mood category card with 10dp left accent stripe and bouncy click.
- */
 @Composable
 fun WaveMoodCategoryCard(
     category: HomeMoodCategory,

@@ -52,7 +52,7 @@ val LocalWaveIsDark = compositionLocalOf { true }
 val LocalWaveReduceMotion = compositionLocalOf { false }
 
 object WaveColors {
-    // Dark tonal hierarchy (shadow-free, zero neon glows)
+
     val DarkBackground = Color(0xFF0E0E11)
     val DarkSurface = Color(0xFF141418)
     val DarkSurfaceContainer = Color(0xFF1A1A20)
@@ -63,7 +63,6 @@ object WaveColors {
     val DarkOnPrimary = Color(0xFF11183A)
     val DarkOutline = Color(0xFFFFFFFF).copy(alpha = 0.08f)
 
-    // Light tonal hierarchy (soft ambient elevation)
     val LightBackground = Color(0xFFFAF9FD)
     val LightSurface = Color(0xFFFFFFFF)
     val LightSurfaceContainer = Color(0xFFF3F2F8)
@@ -194,22 +193,12 @@ object WaveMotion {
     }
 }
 
-/**
- * Skiko / HWUI hairline parity helper:
- * Uses crisp 0.75.dp on >= 2x displays (Android, iOS, macOS Retina) and snaps to 1.dp on
- * 1x/1.25x/1.5x Windows/Linux monitors so hairlines never drop or shimmer.
- */
 @Composable
 fun waveHairlineWidth(): Dp {
     val density = LocalDensity.current.density
     return if (density >= 2.0f) 0.75.dp else 1.dp
 }
 
-/**
- * Enforces WaveMuzix v2.0.0 Skiko + HWUI surface parity:
- * Light Mode: soft ambient shadow (no neon) -> clip -> background -> hairline border.
- * Dark Mode: 0.dp shadow (skipped completely) -> clip -> tonal surface -> subtle white hairline.
- */
 fun Modifier.waveCardSurface(
     shape: Shape = RoundedCornerShape(24.dp),
     containerColor: Color,

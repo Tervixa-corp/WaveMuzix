@@ -29,12 +29,6 @@ import kotlinx.coroutines.launch
 private const val GlobalRotationDurationMillis = 4666
 private const val MorphIntervalMillis = 650L
 
-/**
- * Enhanced Material 3 Expressive Loading Indicator.
- * Both the indicator and its background container are expressive, morphing between shapes.
- * They rotate in opposite directions and maintain distinct shapes at any given time.
- * The core "bouncing" physics and shape-shifting logic from Material 3 are preserved.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MaterialLoadingIndicator(
@@ -49,7 +43,7 @@ fun MaterialLoadingIndicator(
         LoadingIndicatorDefaults.IndeterminateIndicatorPolygons.filter { it != MaterialShapes.Pentagon }
     }
     val containerPolygons = remember(indicatorPolygons) {
-        // Shift the sequence by 3 to ensure they never have the same shape simultaneously
+
         indicatorPolygons.drop(3) + indicatorPolygons.take(3)
     }
 
@@ -60,7 +54,7 @@ fun MaterialLoadingIndicator(
 
     LaunchedEffect(indicatorPolygons) {
         launch {
-            // Preserving the exact physics: dampingRatio 0.6, stiffness 200
+
             val morphAnimationSpec = spring<Float>(
                 dampingRatio = 0.6f,
                 stiffness = 200f,
@@ -103,7 +97,6 @@ fun MaterialLoadingIndicator(
         }
     }
 
-    // Prepare paths and matrices for drawing
     val androidPath1 = remember { android.graphics.Path() }
     val androidPath2 = remember { android.graphics.Path() }
     val matrix = remember { Matrix() }
@@ -117,28 +110,23 @@ fun MaterialLoadingIndicator(
             val coercedProgress = rawProgress.coerceIn(0f, 1f)
             val rotation = rawProgress * 90 + morphRotationTargetAngle + globalRotation.value
 
-            // 1. Draw Expressive Container (Rotating counter-clockwise)
             rotate(-rotation) {
                 val morph = containerMorphs[currentMorphIndex]
                 morph.toPath(coercedProgress, androidPath1)
-                // scaleFactor 0.45f fills most of the container area
+
                 drawProcessedPath(androidPath1.asComposePath(), containerColor, 0.45f, matrix)
             }
 
-            // 2. Draw Expressive Indicator (Rotating clockwise)
             rotate(rotation) {
                 val morph = indicatorMorphs[currentMorphIndex]
                 morph.toPath(coercedProgress, androidPath2)
-                // scaleFactor 0.3f increases the indicator size slightly (prev was 0.26f)
+
                 drawProcessedPath(androidPath2.asComposePath(), indicatorColor, 0.285f, matrix)
             }
         }
     }
 }
 
-/**
- * Process, scale, center and draw the morphed path.
- */
 private fun DrawScope.drawProcessedPath(
     path: Path,
     color: Color,
@@ -146,12 +134,11 @@ private fun DrawScope.drawProcessedPath(
     matrix: Matrix
 ) {
     matrix.reset()
-    // Polygons are normalized (range roughly -1 to 1). Scale them to fit DrawScope size.
+
     val scale = size.minDimension * scaleFactor
     matrix.scale(scale, scale)
     path.transform(matrix)
 
-    // Center the path in the Canvas
     val bounds = path.getBounds()
     path.translate(size.center - bounds.center)
 

@@ -64,10 +64,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.delay
 
-/**
- * Audio Visualizer Spectrum overlay displayed inside the song thumbnail box
- * for the currently playing song in `QueueScreen`.
- */
 @Composable
 private fun QueueAudioSpectrumOverlay(
     isPlaying: Boolean,
@@ -411,7 +407,6 @@ fun QueueScreen(
                             val isCurrent = index == currentIndex
                             val isDragging = index == draggingIndex
 
-                            // OriginOS 6 / iOS / HyperOS bouncy home-screen style reorder spring spec
                             val rowShiftPx = with(density) { 54.dp.toPx() }
                             val bouncyReorderSpec = spring<Float>(
                                 dampingRatio = 0.56f,

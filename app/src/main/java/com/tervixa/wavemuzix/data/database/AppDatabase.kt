@@ -32,10 +32,6 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        /**
-         * Non-destructive migration from v10 -> v11 adding the `play_events` table
-         * so existing user favorites, playlists, downloads, and play counts are preserved.
-         */
         val MIGRATION_10_11 = object : Migration(10, 11) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

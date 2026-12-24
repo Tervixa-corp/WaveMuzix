@@ -28,14 +28,6 @@ import com.tervixa.wavemuzix.model.Song
 import com.tervixa.wavemuzix.model.SongArtist
 import com.tervixa.wavemuzix.model.parseArtists
 
-/**
- * Floating 3D Liquid Glass Song Options Bottom Sheet:
- * - **Floating in air** (`padding(horizontal = 14.dp, vertical = 12.dp)` detached from phone edges).
- * - **Increased vertical height & breathing room**: Taller header and option rows for comfortable touch targets.
- * - **Increased blur & reduced brightness** (`deepFrostedSheet = true`, `baseAlpha = 0.90f`, `blurScale = 2.65f`).
- * - **Controlled by Enable Liquid Glass setting**: Replaces with Queue screen solid grey (`Color(0xFF1C1C1E)`) when disabled.
- * - Supports screen-specific actions (`extraOptionLabel`, `extraOptionIcon`, `onExtraOptionClick`, e.g. "Remove from queue" or "Remove from playlist").
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongOptionsBottomSheet(
@@ -99,7 +91,7 @@ fun SongOptionsBottomSheet(
                     .clip(floatingCardShape)
                     .padding(horizontal = 18.dp, vertical = 18.dp),
             ) {
-                // Drag Handle Pill
+
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
@@ -110,7 +102,6 @@ fun SongOptionsBottomSheet(
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f))
                 )
 
-                // Song Info Header
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -258,10 +249,6 @@ fun SongOptionsBottomSheet(
     }
 }
 
-/**
- * Floating 3D Liquid Glass `ArtistModalBottomSheet` with increased blur & reduced brightness
- * (`deepFrostedSheet = true`) and solid Queue-screen grey fallback when Liquid Glass is disabled.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ArtistModalBottomSheet(

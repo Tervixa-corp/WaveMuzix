@@ -90,11 +90,6 @@ import java.text.Normalizer
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/**
- * WaveMuzix Settings UI Design System — 1:1 visual & motion parity with grouped translucent
- * rounded cards, 0.5dp inset hairlines, live accent-insensitive search collapsing,
- * RenderThread spring press feedback, and Liquid Glass look controls.
- */
 internal val SettingGroupShape = RoundedCornerShape(20.dp)
 private val SettingRowPaddingHorizontal = 16.dp
 private val SettingRowPaddingVertical = 12.dp
@@ -118,30 +113,25 @@ private val SettingCollapseSpec = spring<IntSize>(
     stiffness = Spring.StiffnessMedium,
 )
 
-/** Current normalized Settings search query; empty when not filtering. */
 val LocalSettingSearch = compositionLocalOf { "" }
 
-/** Lowercase, NFD-normalized, combining diacritics stripped, đ -> d. */
 fun searchKey(text: String): String =
     Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
         .replace(CombiningMarks, "")
         .replace('đ', 'd')
 
-/** Returns true if a settings row with any of [texts] matches the active search query. */
 @Composable
 fun settingShown(vararg texts: String): Boolean {
     val query = LocalSettingSearch.current
     return query.isEmpty() || texts.any { searchKey(it).contains(query) }
 }
 
-/** One step off the page background: surfaceContainer at 50% alpha (matches search bar too). */
 @Composable
 internal fun settingGroupColor(): Color = MaterialTheme.colorScheme.surfaceContainer
 
 @Composable
 internal fun settingGroupBackground(): Color = settingGroupColor().copy(alpha = 0.5f)
 
-/** Greyscale saturator for disabled setting rows (API 28–36 safe). */
 private fun Modifier.settingGreyScale(): Modifier = this.drawWithContent {
     val saturationMatrix = ColorMatrix().apply { setToSaturation(0f) }
     val paint = Paint().apply { colorFilter = ColorFilter.colorMatrix(saturationMatrix) }
@@ -152,10 +142,6 @@ private fun Modifier.settingGreyScale(): Modifier = this.drawWithContent {
     }
 }
 
-/**
- * Grouped rounded card container with uppercase section header, 0.5dp top-edge hairline clipping,
- * optional footer, and zero-height collapse during live search when no child rows match.
- */
 @Composable
 fun WaveSettingGroup(
     title: String,
@@ -193,7 +179,7 @@ fun WaveSettingGroup(
                             .clip(SettingGroupShape)
                             .background(settingGroupBackground())
                             .drawWithContent {
-                                // Leave the first visible row's top hairline undrawn over translucency.
+
                                 clipRect(top = SettingDividerThickness.toPx()) {
                                     this@drawWithContent.drawContent()
                                 }
@@ -236,10 +222,6 @@ fun WaveSettingGroup(
     }
 }
 
-/**
- * Tactile settings row with 0.5dp inset hairline divider, bounded ripple, RenderThread spring
- * press scale (0.985f), subtle haptic feedback, and live search auto-filtering.
- */
 @Composable
 fun WaveSettingRow(
     title: String,
@@ -374,9 +356,6 @@ fun WaveSettingRow(
     }
 }
 
-/**
- * Smooth vertical expand/collapse wrapper for conditional sub-settings rows.
- */
 @Composable
 fun WaveSettingExpandable(
     visible: Boolean,
@@ -404,9 +383,6 @@ fun WaveSettingExpandable(
     )
 }
 
-/**
- * Modern rounded SearchTextField wearing settingGroupBackground() and SettingGroupShape.
- */
 @Composable
 fun WaveSettingSearchField(
     query: String,
@@ -466,10 +442,6 @@ fun WaveSettingSearchField(
     )
 }
 
-/**
- * Dual-mode TopAppBar: used unblurred inside the first LazyColumn item (with WindowInsets(0))
- * and pinned frosted at the top once scrolled past the header threshold.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WaveSettingTopBar(
@@ -533,10 +505,6 @@ fun WaveSettingTopBar(
     )
 }
 
-/**
- * WaveMuzix Liquid Glass Look slider with Clear -> Balanced -> Tinted live pill badge,
- * center snap detent (0.5f), and smooth commit callback on release.
- */
 @Composable
 fun WaveLiquidGlassLookSlider(
     value: Float,

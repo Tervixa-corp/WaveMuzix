@@ -65,7 +65,7 @@ data class PaletteCacheEntity(
 
 @Entity(tableName = "playback_state")
 data class PlaybackStateEntity(
-    @PrimaryKey val id: Int = 0, // Single row for current state
+    @PrimaryKey val id: Int = 0,
     val queueJson: String,
     val currentIndex: Int,
     val currentPosition: Long,

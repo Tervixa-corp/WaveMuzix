@@ -26,16 +26,6 @@ data class SpotifyTrackMetadata(
     val canvasUrl: String? = null,
 )
 
-/**
- * Spotify & Hidden Web Scraper Metadata Repository:
- * - Implements a hidden Spotify Web Scraper:
- *   1) Scrapes `<script id="session" data-testid="session" type="application/json">` from `https://open.spotify.com/`
- *      to obtain anonymous or authenticated
- *      `accessToken` and `clientId` without requiring a Spotify Developer API key!
- *   2) Scrapes `https://open.spotify.com/embed/track/<id>` (`__NEXT_DATA__` JSON payload) for zero-auth track
- *      and multi-singer credits, 640x640 HD cover art, and exact duration.
- *   3) Supports authenticated `sp_dc` cookie exchange and iTunes/Apple Music 600x600 fallback.
- */
 object SpotifyRepository {
     private val metadataCache = ConcurrentHashMap<String, SpotifyTrackMetadata>()
 
@@ -69,10 +59,6 @@ object SpotifyRepository {
     private const val USER_AGENT =
         "Mozilla/5.0 (Linux; Android 14; Pixel 8 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
-    /**
-     * Updates the cached Spotify session credentials directly when captured by the hidden WebView scraper
-     * in `ConnectServiceLoginScreen`.
-     */
     fun updateScrapedSession(accessToken: String?, clientId: String?, expiresAtMs: Long = System.currentTimeMillis() + 3000_000L) {
         if (!accessToken.isNullOrBlank()) {
             cachedAccessToken = accessToken
@@ -83,12 +69,6 @@ object SpotifyRepository {
         }
     }
 
-    /**
-     * Hidden Spotify session scraper:
-     * Fetches `https://open.spotify.com/` (or `/get_access_token`) with the optional `sp_dc` cookie,
-     * extracts `<script id="session" data-testid="session" type="application/json">{accessToken, clientId}</script>`,
-     * and caches the live web player bearer token!
-     */
     private suspend fun getSpotifyAccessToken(spDcCookie: String?): String? = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val existing = cachedAccessToken
@@ -100,7 +80,6 @@ object SpotifyRepository {
             if (it.contains("sp_dc=")) it else "sp_dc=$it"
         }
 
-        // 1. Hidden HTML <script id="session"> Scraper on open.spotify.com
         try {
             val pageReq = Request.Builder()
                 .url("https://open.spotify.com/")
@@ -133,7 +112,6 @@ object SpotifyRepository {
             Log.w("SpotifyRepository", "Hidden HTML session scrape fallback: ${e.message}")
         }
 
-        // 2. Direct web_player get_access_token endpoint fallback
         try {
             val reqBuilder = Request.Builder()
                 .url("https://open.spotify.com/get_access_token?reason=transport&productType=web_player")
@@ -160,10 +138,6 @@ object SpotifyRepository {
         null
     }
 
-    /**
-     * Hidden Spotify Embed Scraper (`https://open.spotify.com/embed/track/<trackId>`):
-     * Parses `__NEXT_DATA__` from Spotify's public embed page without needing any OAuth key.
-     */
     suspend fun scrapeSpotifyEmbedTrack(trackId: String): SpotifyTrackMetadata? = withContext(Dispatchers.IO) {
         if (trackId.isBlank()) return@withContext null
         try {
@@ -217,10 +191,6 @@ object SpotifyRepository {
         null
     }
 
-    /**
-     * Resolves accurate track metadata (all singers/artists, high-res cover art, exact duration)
-     * using the hidden Spotify scraper + Web API + public catalog fallback.
-     */
     suspend fun searchTrackMetadata(
         title: String,
         artistHint: String,
@@ -237,7 +207,6 @@ object SpotifyRepository {
 
         val query = if (cleanArtist.isNotBlank()) "$cleanTitle $cleanArtist" else cleanTitle
 
-        // 1. Try Spotify Web API using scraped session token (or sp_dc token)
         val token = getSpotifyAccessToken(spDcCookie)
         if (!token.isNullOrBlank()) {
             try {
@@ -294,7 +263,6 @@ object SpotifyRepository {
             }
         }
 
-        // 2. Fast zero-auth music catalog fallback (iTunes Search API returns full singer credits & 600x600 artwork)
         try {
             val itunesUrl = "https://itunes.apple.com/search?media=music&entity=song&limit=3&term=${URLEncoder.encode(query, "UTF-8")}"
             val req = Request.Builder()

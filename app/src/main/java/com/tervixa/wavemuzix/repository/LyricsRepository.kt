@@ -21,11 +21,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-/**
- * Multi-Provider Word-by-Word Lyrics Engine with Strict Song Verification:
- * - Enforces strict title + artist similarity and duration tolerance (`<= 14s` when duration is known)
- *   across BetterLyrics, LRCLIB, Netease, KuGou, and Alsong so lyrics never play for a wrong song.
- */
 class LyricsRepository {
     private val client: OkHttpClient
         get() = com.tervixa.wavemuzix.data.NetworkClientProvider.getClient(connectTimeoutSec = 7L, readTimeoutSec = 7L)
@@ -47,7 +42,6 @@ class LyricsRepository {
 
     fun getCachedProvider(videoId: String): String? = lyricsCache[videoId]?.provider
 
-    /** Deletes lyrics locally for a song and suppresses re-fetching the same bad copy. */
     suspend fun deleteLyrics(
         videoId: String,
         dao: com.tervixa.wavemuzix.data.database.SongDao? = null,
@@ -59,7 +53,6 @@ class LyricsRepository {
         }
     }
 
-    /** Saves user-supplied LRC / eLRC lyrics offline and clears suppression. */
     suspend fun saveCustomLyrics(
         videoId: String,
         rawLrc: String,
@@ -111,11 +104,6 @@ class LyricsRepository {
             .replace(Regex("\\s+"), " ")
             .trim()
 
-    /**
-     * Strict candidate verification for multi-provider lyrics matching:
-     * Rejects candidates whose title does not match the target song title, whose artist
-     * conflicts with the target artist, or whose duration differs by more than `maxDurationDiffSec`.
-     */
     private fun isCandidateMatch(
         expectedTitle: String,
         expectedArtist: String,
@@ -133,7 +121,6 @@ class LyricsRepository {
             }
         }
 
-        // Reject studio-original lyrics for remixes, live versions, acoustic, slowed/sped-up, or instrumentals
         val variantTags = listOf("remix", "live", "acoustic", "slowed", "sped up", "reverb", "instrumental", "karaoke", "mashup")
         val expLower = expectedTitle.lowercase()
         val candLower = candidateTitle.orEmpty().lowercase()
@@ -317,10 +304,6 @@ class LyricsRepository {
         }
     }
 
-    /**
-     * Primary Provider: **BetterLyrics** (`https://lyrics-api.boidu.dev/getLyrics`)
-     * Supports TTML word/syllable syncing and rich LRC. Requires non-blank artist to avoid wrong-song matches.
-     */
     private suspend fun fetchBetterLyrics(artist: String, title: String, durationSec: Int?): String? = withContext(Dispatchers.IO) {
         if (title.isBlank() || artist.isBlank()) return@withContext null
         try {
@@ -370,9 +353,6 @@ class LyricsRepository {
         null
     }
 
-    /**
-     * Fallback 2: **LRCLIB** with strict title, artist, and duration matching (`<= 14s`).
-     */
     private suspend fun fetchLrcLibLyrics(artist: String, title: String, durationSec: Int?): String? = withContext(Dispatchers.IO) {
         try {
             if (artist.isNotBlank() && title.isNotBlank()) {
@@ -458,9 +438,6 @@ class LyricsRepository {
         null
     }
 
-    /**
-     * Fallback 3: **Netease Cloud Music** with `yrc` word-by-word karaoke conversion + strict candidate matching.
-     */
     private suspend fun fetchNeteaseLyrics(artist: String, title: String, durationSec: Int?): String? = withContext(Dispatchers.IO) {
         try {
             val query = if (artist.isBlank()) title else "$artist $title"
@@ -530,9 +507,6 @@ class LyricsRepository {
         null
     }
 
-    /**
-     * Fallback 4: **KuGou Lyrics** (matched by song title, artist, and duration).
-     */
     private suspend fun fetchKuGouLyrics(artist: String, title: String, durationSec: Int?): String? = withContext(Dispatchers.IO) {
         try {
             val keyword = if (artist.isNotBlank()) "$artist - $title" else title
@@ -575,9 +549,6 @@ class LyricsRepository {
         null
     }
 
-    /**
-     * Fallback 5: **Alsong** SOAP service.
-     */
     private suspend fun fetchAlsongLyrics(artist: String, title: String): String? = withContext(Dispatchers.IO) {
         try {
             val escapedTitle = title.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;")
@@ -629,8 +600,6 @@ class LyricsRepository {
         }
         null
     }
-
-    // --- WORD-BY-WORD & TIMESTAMP NORMALIZATION HELPERS ---
 
     private fun formatMsToTag(ms: Long, bracket: Char = '['): String {
         val safe = ms.coerceAtLeast(0L)

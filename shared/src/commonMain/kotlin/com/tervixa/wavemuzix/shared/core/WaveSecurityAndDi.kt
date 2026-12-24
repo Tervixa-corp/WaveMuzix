@@ -2,10 +2,6 @@ package com.tervixa.wavemuzix.shared.core
 
 import kotlin.reflect.KClass
 
-/**
- * Wraps sensitive credentials, cookies, or tokens so accidental string interpolation
- * or logging never exposes raw secret material.
- */
 class RedactedSecret(private val rawValue: String) {
     fun exposeForTransport(): String = rawValue
     fun isBlank(): Boolean = rawValue.isBlank()
@@ -28,10 +24,6 @@ fun constantTimeEquals(a: String, b: String): Boolean {
     return diff == 0
 }
 
-/**
- * Lightweight, zero-reflection KMP dependency resolver compatible with Koin-style
- * bindings without forcing heavy DI bytecode into FOSS or iOS builds.
- */
 interface WaveDependencyResolver {
     fun <T : Any> get(type: KClass<T>): T
     fun <T : Any> getOrNull(type: KClass<T>): T?
@@ -67,10 +59,6 @@ inline fun <reified T : Any> waveInject(): Lazy<T> = lazy {
     WaveServiceLocator.get(T::class)
 }
 
-/**
- * PII & secret scrubber applied locally before any breadcrumb, diagnostic log,
- * or opt-out crash report is stored or transmitted.
- */
 object WavePiiScrubber {
     private val sensitiveKeys = setOf(
         "cookie", "set-cookie", "authorization", "auth", "token",
@@ -159,10 +147,6 @@ sealed class ValidationOutcome {
     data class Rejected(val reason: String) : ValidationOutcome()
 }
 
-/**
- * Security validation rules for Listen Together rooms, Android-to-Desktop QR Login Sync,
- * external deep links, and playback skew clamping.
- */
 object WaveSecurityValidator {
     private val roomCodeRegex = Regex("^[A-HJ-NP-Z2-9]{8}$")
     private val base64UrlRegex = Regex("""^[A-Za-z0-9_\-]{32,128}$""")

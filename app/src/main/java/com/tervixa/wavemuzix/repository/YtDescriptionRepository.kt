@@ -24,19 +24,14 @@ class YtDescriptionRepository {
         NewPipe.getService(0) as YoutubeService
     }
 
-    /**
-     * LOCAL EXTRACTION:
-     * Migrated to NewPipeExtractor. Fetches video metadata locally.
-     */
     suspend fun fetchVideoDetails(videoId: String, cookies: String? = null): VideoDetails? {
         Log.d("YtDescriptionRepo", "Fetching details via NewPipe for $videoId")
         return withContext(Dispatchers.IO) {
             try {
-                // Use standard YouTube URL for better metadata extraction compatibility
+
                 val url = "https://www.youtube.com/watch?v=$videoId"
                 val streamInfo = StreamInfo.getInfo(ytService, url)
-                
-                // Fetch Channel Profile Picture (Real Fallback for Artist Avatar)
+
                 val channelInfo = try {
                     if (!streamInfo.uploaderUrl.isNullOrEmpty()) {
                         ChannelInfo.getInfo(ytService, streamInfo.uploaderUrl)
@@ -71,21 +66,18 @@ class YtDescriptionRepository {
 
     private fun cleanDescription(raw: String): String {
         if (raw.isEmpty()) return "No description available."
-        
+
         var text = raw
-        
-        // Handle cases where description might be JSON-wrapped or contain escaped chars
-        // This is common in some extractors that return Uploads string data
+
         text = text.replace("\\n", "\n")
                    .replace("\\r", "")
                    .replace("\\\"", "\"")
                    .replace("\\\\", "\\")
 
-        // Decode HTML entities
         val decoded = android.text.Html.fromHtml(text, android.text.Html.FROM_HTML_MODE_LEGACY).toString()
 
         return decoded
-            .replace(Regex("\n{3,}"), "\n\n") // Standardize paragraph spacing
+            .replace(Regex("\n{3,}"), "\n\n")
             .trim()
     }
 }

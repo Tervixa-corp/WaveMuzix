@@ -19,7 +19,7 @@ class PlaylistRepository(private val playlistDao: PlaylistDao, private val conte
 
     suspend fun createPlaylist(name: String): Long {
         val id = playlistDao.createPlaylist(PlaylistEntity(name = name))
-        context?.let { 
+        context?.let {
             DataBackupManager.backupAll(it)
             scope.launch { FirebaseSyncManager.syncToFirebase(it) }
         }
@@ -37,7 +37,7 @@ class PlaylistRepository(private val playlistDao: PlaylistDao, private val conte
                 artistId = song.artistId
             )
         )
-        context?.let { 
+        context?.let {
             DataBackupManager.backupAll(it)
             scope.launch { FirebaseSyncManager.syncToFirebase(it) }
         }
@@ -49,7 +49,7 @@ class PlaylistRepository(private val playlistDao: PlaylistDao, private val conte
 
     suspend fun removeSongFromPlaylist(playlistId: Long, videoId: String) {
         playlistDao.removeSongFromPlaylist(playlistId, videoId)
-        context?.let { 
+        context?.let {
             DataBackupManager.backupAll(it)
             scope.launch { FirebaseSyncManager.syncToFirebase(it) }
         }
@@ -57,7 +57,7 @@ class PlaylistRepository(private val playlistDao: PlaylistDao, private val conte
 
     suspend fun deletePlaylist(playlist: PlaylistEntity) {
         playlistDao.deletePlaylist(playlist)
-        context?.let { 
+        context?.let {
             DataBackupManager.backupAll(it)
             scope.launch { FirebaseSyncManager.syncToFirebase(it) }
         }

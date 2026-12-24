@@ -44,7 +44,7 @@ data class SignedRoomFrame(
     val roomCode: String,
     val senderId: String,
     val hostSequence: Long,
-    val action: String, // "PLAY" | "PAUSE" | "SEEK" | "TRACK_CHANGE" | "PING"
+    val action: String,
     val videoId: String = "",
     val positionMs: Long = 0L,
     val timestampEpochMs: Long,
@@ -73,16 +73,6 @@ private class PeerTokenBucket(
     }
 }
 
-/**
- * Hardened Ktor WebSocket client for Listen Together synced rooms.
- * Enforces:
- * - Strict `wss://` transport
- * - 16 KB max frame size guard
- * - 30-second replay window + 60-second seen-nonce cache
- * - Per-peer token bucket (10 frames/sec)
- * - Monotonic host sequence ordering
- * - Bounded exponential reconnect (max 5 attempts)
- */
 class ListenTogetherWsClient(
     private val httpClient: HttpClient,
     private val relayBaseUrl: String = "wss://sync.wavemuzix.tervixa.in/v1/rooms"
@@ -159,7 +149,6 @@ class ListenTogetherWsClient(
         val now = currentEpochMillis()
         if (kotlin.math.abs(now - frame.timestampEpochMs) > REPLAY_WINDOW_MS) return false
 
-        // Prune expired nonces
         val expiredKeys = seenNonces.entries.filter { now - it.value > NONCE_TTL_MS }.map { it.key }
         expiredKeys.forEach { seenNonces.remove(it) }
         if (frame.nonce.isBlank() || seenNonces.containsKey(frame.nonce)) return false
@@ -179,7 +168,7 @@ class ListenTogetherWsClient(
     }
 
     private fun fnv1aKeyedHex(input: String, key: String): String {
-        var h1 = -3750763034362895579L // FNV-1a 64-bit offset basis
+        var h1 = -3750763034362895579L
         val prime = 1099511628211L
         val combined = "$key:$input:$key"
         for (b in combined.encodeToByteArray()) {
@@ -205,10 +194,6 @@ data class ScrobbleFlushResult(
     val failedServices: List<ScrobbleService> = emptyList()
 )
 
-/**
- * Persistent oldest-first offline scrobble queue (max 1,000 tracks) flushing in <=50-item batches
- * over HTTPS to Last.fm, Libre.fm, and ListenBrainz.
- */
 class OfflineScrobbleQueue(
     private val storage: PlatformStorage,
     private val httpClient: HttpClient
@@ -352,9 +337,7 @@ data class ReturnYouTubeDislikeVotes(
     val rating: Double = 5.0,
     val viewCount: Long = 0L
 ) {
-    /**
-     * Auto-skip heuristic for heavily disliked spam/low-quality tracks in Radio/Endless queue.
-     */
+
     fun shouldAutoSkip(minVotes: Long = 200L, maxDislikeRatio: Double = 0.65): Boolean {
         val total = likes + dislikes
         if (total < minVotes) return false
@@ -363,9 +346,6 @@ data class ReturnYouTubeDislikeVotes(
     }
 }
 
-/**
- * Live Return YouTube Dislike + InnerTube YouTube Comments client.
- */
 class YouTubeSocialClient(
     private val httpClient: HttpClient
 ) {

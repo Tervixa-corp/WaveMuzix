@@ -56,13 +56,6 @@ sealed interface TopBarType {
     ) : TopBarType
 }
 
-/**
- * UniversalTopBar with Haze 2.0 frosted blur (`barBlurStyle` with `backgroundColor(tint)`)
- * and collapsing top-row behavior:
- * - All Search and Back buttons use `GlassIconButton` so they are controlled by the "Enable Liquid Glass"
- *   setting (switching to `QueueSolidGrey` `Color(0xFF1C1C1E)` when Liquid Glass is disabled).
- * - Adds comfortable spacing between action buttons and top bar elements.
- */
 @Composable
 fun UniversalTopBar(
     type: TopBarType,

@@ -57,7 +57,7 @@ data class WavePlaybackPolicyState(
     val mediaQuality: MediaQualityConfig = MediaQualityConfig(),
     val sleepTimer: SleepTimerState = SleepTimerState(),
     val resumeLongTracksEnabled: Boolean = true,
-    val longTrackThresholdMs: Long = 600_000L, // 10 minutes
+    val longTrackThresholdMs: Long = 600_000L,
     val savedPositionsMs: Map<String, Long> = emptyMap(),
     val pauseOnMute: Boolean = true,
     val smartDownloadsEnabled: Boolean = false,
@@ -70,11 +70,6 @@ data class WavePlaybackPolicyState(
     val downloadQueue: List<DownloadQueueItem> = emptyList()
 )
 
-/**
- * Advanced playback policy controller covering Resume >=10m tracks, Pause on Mute,
- * Flexible Sleep Timer (Minutes / N Songs / End of Queue), Wi-Fi vs Mobile Media Quality,
- * Smart Downloads / Queue Pause-Resume-Retry, and Blocklist + AiSList AI-artist filtering.
- */
 class WavePlaybackPolicyController {
     private val _state = MutableStateFlow(WavePlaybackPolicyState())
     val state: StateFlow<WavePlaybackPolicyState> = _state.asStateFlow()

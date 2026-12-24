@@ -13,9 +13,6 @@ import com.tervixa.wavemuzix.repository.PlaylistImportRepository
 import com.tervixa.wavemuzix.repository.PlaylistRepository
 import kotlinx.coroutines.launch
 
-/**
- * Dialog for importing public Spotify or Apple Music playlists by URL.
- */
 @Composable
 fun PlaylistImportDialog(
     playlistRepository: PlaylistRepository,

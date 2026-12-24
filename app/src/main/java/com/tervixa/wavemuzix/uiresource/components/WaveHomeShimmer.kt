@@ -47,9 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.data.SettingsManager
 
-/**
- * Low-spec aware shimmer brush modifier for HomeScreen skeleton cards.
- */
 fun Modifier.waveHomeShimmer(): Modifier = composed {
     val isDark = LocalIsDarkTheme.current
     val base = if (isDark) Color(0xFF1E2028) else Color(0xFFE7EAF0)
@@ -79,12 +76,6 @@ fun Modifier.waveHomeShimmer(): Modifier = composed {
     )
 }
 
-/**
- * WaveMuzix HomeScreen shimmer skeleton:
- * - 150x20dp section headers
- * - 4-row Quick Picks list skeleton
- * - Two 160dp square carousel rows
- */
 @Composable
 fun WaveHomeShimmerSkeleton(
     modifier: Modifier = Modifier,
@@ -95,7 +86,7 @@ fun WaveHomeShimmerSkeleton(
             .padding(top = 12.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        // Quick Picks skeleton
+
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
                 modifier = Modifier
@@ -143,7 +134,6 @@ fun WaveHomeShimmerSkeleton(
             }
         }
 
-        // Two 160dp Carousel skeletons
         repeat(2) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Box(
@@ -192,9 +182,6 @@ fun WaveHomeShimmerSkeleton(
     }
 }
 
-/**
- * Full-screen offline / network error state shown when Home has no cached items and cannot load.
- */
 @Composable
 fun WaveOfflineErrorState(
     isOffline: Boolean,
@@ -265,9 +252,6 @@ fun WaveOfflineErrorState(
     }
 }
 
-/**
- * Compact inline banner displayed above cached Home shelves when offline or in Downloaded-Only mode.
- */
 @Composable
 fun WaveOfflineCachedBanner(
     isDownloadedOnly: Boolean,

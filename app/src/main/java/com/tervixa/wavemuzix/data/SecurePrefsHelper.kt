@@ -6,11 +6,6 @@ import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 
-/**
- * Provides Android Keystore-backed [EncryptedSharedPreferences] for storing sensitive
- * authentication tokens, cookies, and session keys (YouTube cookies, Spotify sp_dc,
- * Last.fm session key, Discord token) without plaintext exposure on disk.
- */
 object SecurePrefsHelper {
     private const val TAG = "SecurePrefsHelper"
     private const val SECURE_PREFS_NAME = "wavemuzix_secure_vault"
@@ -36,7 +31,7 @@ object SecurePrefsHelper {
                 )
             } catch (e: Throwable) {
                 Log.w(TAG, "Keystore unavailable; using uncached temporary fallback", e)
-                // Do not permanently cache plaintext fallback under cachedSecurePrefs so subsequent calls retry Keystore
+
                 return@synchronized appCtx.getSharedPreferences("${SECURE_PREFS_NAME}_fallback", Context.MODE_PRIVATE)
             }
             cachedSecurePrefs = created
@@ -44,9 +39,6 @@ object SecurePrefsHelper {
         }
     }
 
-    /**
-     * One-time transparent migration from a legacy plaintext SharedPreferences file into the encrypted vault.
-     */
     fun migrateStringKey(
         context: Context,
         legacyPrefsName: String,

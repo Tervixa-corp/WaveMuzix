@@ -5,9 +5,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,14 +28,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -49,25 +44,26 @@ import com.kashif_e.backdrop.effects.blur
 import com.kashif_e.backdrop.effects.colorControls
 import com.kashif_e.backdrop.effects.lens
 import com.kashif_e.backdrop.effects.vibrancy
+import com.kashif_e.backdrop.highlight.Highlight
+import com.kashif_e.backdrop.shadow.InnerShadow
+import com.kashif_e.backdrop.shadow.Shadow
 import com.tervixa.wavemuzix.data.LocalPerformanceConfig
 import com.tervixa.wavemuzix.data.MusicPlayer
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.sign
-import androidx.compose.ui.draw.shadow
 
 private val CapsuleShape = RoundedCornerShape(percent = 50)
-private val TabWidth = 92.dp
+private val TabWidth = 96.dp
 internal val BarHeight = 64.dp
 private val BlobHeight = 56.dp
 private val BarInset = 6.dp
 private val BarEdgePadding = 16.dp
-private val SearchGap = 10.dp
-private val SearchSize = 58.dp
-internal val CollapsedBarSize = 50.dp
+private val SearchGap = 12.dp
+private val SearchSize = 56.dp
+internal val CollapsedBarSize = 48.dp
+private val MiniPlayerBarHeight = 56.dp
 private const val BAR_MORPH_MS = 300
 
 private data class WaveNavTab(
@@ -88,47 +84,6 @@ private val SearchNavTab = WaveNavTab(
     icon = WaveIcons.Search,
 )
 
-private fun isHomeSubScreenRoute(route: String?): Boolean {
-    if (route == null) return false
-    return route == "settings" ||
-        route == "manage_account" ||
-        route == "notifications" ||
-        route.startsWith("playlist/") ||
-        route.startsWith("local_playlist/") ||
-        route.startsWith("artist/")
-}
-
-private fun resolveConcreteRoute(entry: NavBackStackEntry?): String? {
-    val pattern = entry?.destination?.route ?: return null
-    val args = entry.arguments
-    return when {
-        pattern == "playlist/{browseId}" -> {
-            val id = args?.getString("browseId") ?: return null
-            "playlist/$id"
-        }
-        pattern == "local_playlist/{playlistId}" -> {
-            val id = args?.getString("playlistId") ?: return null
-            "local_playlist/$id"
-        }
-        pattern == "artist/{artistId}" -> {
-            val id = args?.getString("artistId") ?: return null
-            "artist/$id"
-        }
-        else -> pattern
-    }
-}
-
-/**
- * Combined 3D Liquid Glass Bottom Navigation Bar + MiniPlayerBar morphing container:
- * - Features `Home`, `Library`, and `Analytics` inside the capsule + `Search` circular FAB.
- * - Implements smart two-stage Home button navigation:
- *   1) When on `playlist`, `manage_account`, `artist`, `settings`, or `notifications`, tapping Home
- *      navigates directly to the `home` screen.
- *   2) If the user was on a Home-accessible sub-screen (`settings`, `playlist`, `artist`,
- *      `manage_account`, `notifications`) and tapped another Nav Bar tab (`library`, `analytics`,
- *      `search`), tapping Home once returns them to that sub-screen, and tapping Home a second
- *      time takes them to the main `home` screen!
- */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun BottomNavBar(
@@ -144,7 +99,7 @@ fun BottomNavBar(
     val currentRoute = navBackStackEntry?.destination?.route ?: "home"
     val performance = LocalPerformanceConfig.current
     val backdrop = LocalBackdrop.current
-    val useLiquidGlass = isLiquidGlass && com.tervixa.wavemuzix.data.SettingsManager.reactiveTranslucentBottomBar && performance.isLiquidGlassEnabled && backdrop != null
+    val useLiquidGlass = isLiquidGlass && performance.isLiquidGlassEnabled && backdrop != null
 
     val navGraphicsLayer = rememberGraphicsLayer()
     val navLuminance = rememberGlassLuminance(navGraphicsLayer, enabled = useLiquidGlass)
@@ -185,22 +140,6 @@ fun BottomNavBar(
     val isInSearchDestination = currentRoute == "search"
     var isExpanded by rememberSaveable { mutableStateOf(true) }
 
-    val isUntintedScreen = currentRoute == "home" ||
-        currentRoute == "library" ||
-        currentRoute == "settings" ||
-        currentRoute == "search"
-
-    val dynamicScreenBg = MusicPlayer.activeScreenAccentTint
-    val screenTint = when {
-        isUntintedScreen -> Color.Transparent
-        dynamicScreenBg != null -> dynamicScreenBg.copy(alpha = 0.32f)
-        currentRoute.startsWith("analytics") -> Color(0xFF141824).copy(alpha = 0.32f)
-        currentRoute.startsWith("artist") -> Color(0xFF141E2B).copy(alpha = 0.32f)
-        currentRoute.startsWith("playlist") -> Color(0xFF1A142B).copy(alpha = 0.32f)
-        currentRoute.startsWith("album") -> Color(0xFF221424).copy(alpha = 0.32f)
-        else -> Color(0xFF161622).copy(alpha = 0.30f)
-    }
-
     LaunchedEffect(isInSearchDestination) {
         isExpanded = !isInSearchDestination
     }
@@ -237,7 +176,7 @@ fun BottomNavBar(
             Icon(
                 imageVector = activeTab.icon,
                 contentDescription = activeTab.title,
-                tint = if (useLiquidGlass) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+                tint = if (useLiquidGlass) LocalContentColor.current else MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -251,7 +190,7 @@ fun BottomNavBar(
 
     val miniPlayerVisibilityProgress by animateFloatAsState(
         targetValue = if (isShowMiniPlayer) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = 320f),
+        animationSpec = tween(durationMillis = BAR_MORPH_MS, easing = FastOutSlowInEasing),
         label = "miniPlayerVisibility",
     )
 
@@ -266,8 +205,8 @@ fun BottomNavBar(
         } else {
             flatTabBarWidth(CapsuleNavTabs.size, capsuleBudget)
         }
-        val miniPlayerPadding = 16.dp
-        val miniPlayerGap = 10.dp
+        val miniPlayerPadding = if (useLiquidGlass) 12.dp else 16.dp
+        val miniPlayerGap = if (useLiquidGlass) 12.dp else 8.dp
 
         val toolbarComposable: @Composable () -> Unit = {
             Layout(
@@ -282,21 +221,10 @@ fun BottomNavBar(
                             availableWidth = capsuleBudget,
                             onTabSelected = { index -> safeNavigate(CapsuleNavTabs[index].route) },
                             collapsedContent = collapsedCircle,
-                            screenTint = screenTint,
                         )
                         Box(
                             modifier = Modifier
                                 .size(SearchSize)
-                                .then(
-                                    if (!isDarkTheme) {
-                                        Modifier.shadow(
-                                            elevation = 10.dp,
-                                            shape = CircleShape,
-                                            ambientColor = Color.Black.copy(alpha = 0.08f),
-                                            spotColor = Color.Black.copy(alpha = 0.12f),
-                                        )
-                                    } else Modifier
-                                )
                                 .drawInteractiveGlass(
                                     isDark = isDarkTheme,
                                     backdrop = backdrop,
@@ -304,13 +232,7 @@ fun BottomNavBar(
                                     luminance = { navLuminance.value },
                                     shape = CircleShape,
                                     interaction = searchFabInteraction,
-                                    pressedScale = 1.08f,
-                                    blurScale = 1.15f,
-                                    minScrim = 0.10f,
-                                    maxScrim = 0.28f,
-                                    accentColor = screenTint,
-                                    outlineAlpha = 0.14f,
-                                    borderWidth = 0.75.dp,
+                                    pressedScale = 1.12f,
                                 )
                                 .clip(CircleShape)
                                 .clickable { safeNavigate("search") },
@@ -322,7 +244,7 @@ fun BottomNavBar(
                                 tint = if (currentRoute == "search") {
                                     MaterialTheme.colorScheme.primary
                                 } else {
-                                    MaterialTheme.colorScheme.onSurface
+                                    LocalContentColor.current
                                 },
                                 modifier = Modifier.size(24.dp),
                             )
@@ -334,7 +256,6 @@ fun BottomNavBar(
                             availableWidth = capsuleBudget,
                             onTabSelected = { tab -> safeNavigate(tab.route) },
                             collapsedContent = collapsedCircle,
-                            modifier = if (screenTint != Color.Transparent) Modifier.background(screenTint, CapsuleShape) else Modifier,
                         )
                         FlatSearchButton(
                             selected = currentRoute == "search",
@@ -366,12 +287,11 @@ fun BottomNavBar(
                     bar.placeRelativeWithLayer(0, 0) {
                         clip = false
                     }
-                    if (fabAlpha > 0.05f) {
+                    if (fabAlpha > 0f) {
                         fab.placeRelativeWithLayer(bar.width + gap, (height - search) / 2) {
                             alpha = fabAlpha
                             scaleX = lerp(0.8f, 1f, fabAlpha)
                             scaleY = scaleX
-                            clip = true
                         }
                     }
                 }
@@ -409,12 +329,11 @@ fun BottomNavBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = miniPlayerPadding)
-                            .height(58.dp),
+                            .height(MiniPlayerBarHeight),
                     ) {
                         MiniPlayerBar(
                             isLiquidGlass = isLiquidGlass,
                             isCompact = expandProgress < 0.5f,
-                            screenTint = screenTint,
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
                             onClick = onOpenNowPlaying,
@@ -427,7 +346,7 @@ fun BottomNavBar(
                 val edgePadPx = BarEdgePadding.roundToPx()
                 val foldedSizePx = CollapsedBarSize.roundToPx()
                 val barHeightPx = BarHeight.roundToPx()
-                val miniHeightPx = 58.dp.roundToPx()
+                val miniHeightPx = MiniPlayerBarHeight.roundToPx()
                 val gapPx = miniPlayerGap.roundToPx()
                 val padPx = miniPlayerPadding.roundToPx()
 
@@ -448,7 +367,10 @@ fun BottomNavBar(
                 } else {
                     barHeightPx
                 }
-                val collapsedTotalH = maxOf(foldedSizePx, if (miniPlayerVisibilityProgress > 0.01f) miniHeightPx else foldedSizePx)
+                val collapsedTotalH = maxOf(
+                    foldedSizePx,
+                    if (miniPlayerVisibilityProgress > 0.01f) miniHeightPx else foldedSizePx,
+                )
                 val totalH = lerp(collapsedTotalH, expandedTotalH, expandProgress)
 
                 val expandedToolbarX = (maxW - expandedToolbarW) / 2
@@ -466,7 +388,7 @@ fun BottomNavBar(
                     if (miniPlayerVisibilityProgress > 0.01f) {
                         miniPlaceable.placeRelativeWithLayer(miniX, miniY) {
                             alpha = miniPlayerVisibilityProgress
-                            val shrink = lerp(0.75f, 1f, miniPlayerVisibilityProgress)
+                            val shrink = lerp(0.88f, 1f, miniPlayerVisibilityProgress)
                             scaleX = shrink
                             scaleY = shrink
                             transformOrigin = TransformOrigin(0.5f, 1f)
@@ -492,7 +414,6 @@ private fun LiquidGlassTabBar(
     modifier: Modifier = Modifier,
     availableWidth: Dp = Dp.Unspecified,
     onTabSelected: (Int) -> Unit,
-    screenTint: Color = Color.Transparent,
     collapsedContent: (@Composable () -> Unit)? = null,
 ) {
     val density = LocalDensity.current
@@ -509,8 +430,6 @@ private fun LiquidGlassTabBar(
 
     var currentIndex by remember { mutableIntStateOf(selectedTab.coerceAtLeast(0)) }
     val draggedFlag = remember { booleanArrayOf(false) }
-    val accumDragPx = remember { floatArrayOf(0f) }
-    val tapPulseProgress = remember { Animatable(0f) }
 
     val dampedDrag = remember(animationScope, tabsCount) {
         DampedDragAnimation(
@@ -519,33 +438,21 @@ private fun LiquidGlassTabBar(
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
-            pressedScale = 78f / 56f,
-            onDragStarted = {
-                draggedFlag[0] = false
-                accumDragPx[0] = 0f
-            },
+            pressedScale = 76f / 56f,
+            onDragStarted = { draggedFlag[0] = false },
             onDragStopped = {
                 if (draggedFlag[0]) {
                     val target = targetValue.roundToInt().coerceIn(0, tabsCount - 1)
                     currentIndex = target
                     animateToValue(target.toFloat())
-                    onTabSelected(target)
                 }
             },
             onDrag = { _, dragAmount ->
-                accumDragPx[0] += kotlin.math.abs(dragAmount.x)
-                // Only treat as a slide/drag once horizontal movement exceeds 8px touch slop
-                if (accumDragPx[0] > 8f) {
-                    draggedFlag[0] = true
-                    val nextVal = (targetValue + dragAmount.x / currentTabWidthPx * if (isLtr) 1f else -1f)
-                        .coerceIn(0f, (tabsCount - 1).toFloat())
-                    updateValue(nextVal)
-                    val liveTarget = nextVal.roundToInt().coerceIn(0, tabsCount - 1)
-                    if (liveTarget != currentIndex) {
-                        currentIndex = liveTarget
-                        onTabSelected(liveTarget)
-                    }
-                }
+                if (dragAmount.x != 0f) draggedFlag[0] = true
+                updateValue(
+                    (targetValue + dragAmount.x / currentTabWidthPx * if (isLtr) 1f else -1f)
+                        .coerceIn(0f, (tabsCount - 1).toFloat()),
+                )
             },
         )
     }
@@ -571,39 +478,16 @@ private fun LiquidGlassTabBar(
         label = "blobVisibilityAlpha",
     )
 
-    val combinedPressProgress = maxOf(
-        barInteraction.pressProgress,
-        dampedDrag.pressProgress,
-        tapPulseProgress.value
-    ).coerceIn(0f, 1f)
-
     Box(
         modifier = modifier
             .height(BarHeight)
-            .width(fullWidth)
-            .graphicsLayer {
-                val scaleXVal = lerp(1f, 1.075f, combinedPressProgress)
-                val scaleYVal = lerp(1f, 1.11f, combinedPressProgress)
-                scaleX = scaleXVal
-                scaleY = scaleYVal
-                clip = false
-            }
-            .pointerInput(barInteraction) { barInteraction.detectPress(this) },
+            .width(fullWidth),
         contentAlignment = Alignment.CenterStart,
     ) {
+
         Box(
             Modifier
                 .matchParentSize()
-                .then(
-                    if (!isDark) {
-                        Modifier.shadow(
-                            elevation = 10.dp,
-                            shape = CapsuleShape,
-                            ambientColor = Color.Black.copy(alpha = 0.08f),
-                            spotColor = Color.Black.copy(alpha = 0.12f),
-                        )
-                    } else Modifier
-                )
                 .drawInteractiveGlass(
                     isDark = isDark,
                     backdrop = backdrop,
@@ -611,11 +495,7 @@ private fun LiquidGlassTabBar(
                     luminance = { luminance.value },
                     shape = CapsuleShape,
                     interaction = barInteraction,
-                    pressedScale = 1.04f,
-                    blurScale = 1.15f,
-                    accentColor = screenTint,
-                    outlineAlpha = 0.14f,
-                    borderWidth = 0.75.dp,
+                    pressedScale = 1.12f,
                 ),
         )
 
@@ -626,6 +506,7 @@ private fun LiquidGlassTabBar(
                     .size(fullWidth, BarHeight),
                 contentAlignment = Alignment.CenterStart,
             ) {
+
                 Box(
                     Modifier
                         .graphicsLayer {
@@ -639,22 +520,31 @@ private fun LiquidGlassTabBar(
                             shape = { CapsuleShape },
                             effects = {
                                 val l = (luminance.value * 2f - 1f).let { sign(it) * it * it }
-                                val progress = maxOf(dampedDrag.pressProgress, tapPulseProgress.value)
+                                val progress = dampedDrag.pressProgress
                                 vibrancy()
                                 colorControls(
-                                    brightness = if (isDark) 0.06f else 0.08f,
-                                    contrast = 1.08f,
-                                    saturation = 1.65f,
+                                    brightness = 0.05f,
+                                    contrast = 1f,
+                                    saturation = 1.5f,
                                 )
                                 blur(
-                                    radius = (if (l > 0f) lerp(12f.dp.toPx(), 22f.dp.toPx(), l) else lerp(12f.dp.toPx(), 6f.dp.toPx(), -l)) +
-                                        10f.dp.toPx(),
+                                    radius = (
+                                        (if (l > 0f) lerp(8f.dp.toPx(), 16f.dp.toPx(), l) else lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)) +
+                                            20f.dp.toPx()
+                                    ) * LiquidGlassLook.blurFactor,
                                 )
                                 lens(
-                                    refractionHeight = 5.5f.dp.toPx() * progress.coerceAtLeast(0.25f),
-                                    refractionAmount = 11f.dp.toPx() * progress.coerceAtLeast(0.25f),
-                                    depthEffect = true,
+                                    refractionHeight = 10f.dp.toPx() * progress,
+                                    refractionAmount = 14f.dp.toPx() * progress,
+                                    depthEffect = false,
+                                    chromaticAberration = true,
                                 )
+                            },
+                            highlight = { Highlight.Default.copy(alpha = 0.6f) },
+                            shadow = { Shadow(radius = 4f.dp, alpha = 0.4f) },
+                            innerShadow = {
+                                val progress = dampedDrag.pressProgress
+                                InnerShadow(radius = 8f.dp * progress, alpha = progress)
                             },
                             layerBlock = {
                                 scaleX = dampedDrag.scaleX
@@ -665,35 +555,12 @@ private fun LiquidGlassTabBar(
                             },
                             onDrawSurface = {
                                 val lumNorm = ((luminance.value - 0.3f) / 0.5f).coerceIn(0f, 1f)
-                                val darken = if (isDark) lerp(0.16f, 0.38f, lumNorm) else lerp(0.06f, 0.14f, lumNorm)
-                                if (screenTint != Color.Transparent) {
-                                    drawRect(Color.Black.copy(alpha = darken * 0.45f))
-                                    drawRect(screenTint.copy(alpha = 0.36f))
+                                val darken = if (isDark) {
+                                    lerp(0.22f, 0.55f, lumNorm)
                                 } else {
-                                    drawRect(Color.Black.copy(alpha = darken))
+                                    lerp(0.06f, 0.14f, lumNorm)
                                 }
-
-                                val progress = maxOf(dampedDrag.pressProgress, tapPulseProgress.value)
-                                if (progress > 0f) {
-                                    drawRect(
-                                        color = if (isDark) Color.White.copy(alpha = 0.08f * progress) else Color.Black.copy(alpha = 0.05f * progress),
-                                        blendMode = BlendMode.SrcOver,
-                                    )
-                                }
-
-                                drawOutline(
-                                    outline = CapsuleShape.createOutline(size, layoutDirection, density),
-                                    brush = Brush.linearGradient(
-                                        colors = listOf(
-                                            Color.White.copy(alpha = 0.28f),
-                                            Color.White.copy(alpha = 0.08f),
-                                            Color.White.copy(alpha = 0.18f),
-                                        ),
-                                        start = Offset.Zero,
-                                        end = Offset(size.width, size.height),
-                                    ),
-                                    style = Stroke(width = 1.0.dp.toPx()),
-                                )
+                                drawGlassVeil(isDark, darken, Color.Black)
                             },
                         )
                         .width(tabWidth)
@@ -713,22 +580,9 @@ private fun LiquidGlassTabBar(
                             selected = selectedTab == position,
                             width = tabWidth,
                         ) {
-                            animationScope.launch {
-                                launch {
-                                    tapPulseProgress.animateTo(1f, spring(0.5f, 500f))
-                                    delay(90)
-                                    tapPulseProgress.animateTo(0f, spring(0.55f, 320f))
-                                }
-                                dampedDrag.press()
-                                delay(140)
-                                dampedDrag.release()
-                            }
-                            if (position == currentIndex) {
-                                onTabSelected(position)
-                            } else {
-                                currentIndex = position
-                                onTabSelected(position)
-                            }
+                            draggedFlag[0] = false
+                            currentIndex = position
+                            onTabSelected(position)
                         }
                     }
                 }
@@ -785,12 +639,13 @@ private fun LiquidGlassTab(
                 imageVector = tab.icon,
                 contentDescription = tab.title,
                 tint = color,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(24.dp),
             )
             Text(
                 text = tab.title,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Normal,
                 ),
                 color = color,
                 maxLines = 1,
@@ -820,47 +675,19 @@ private fun FlatTabBar(
     var dragPosition by remember { mutableStateOf<Float?>(null) }
     val indicatorOffset by animateDpAsState(
         targetValue = tabWidth * (dragPosition ?: visualTabIndex.toFloat()),
-        animationSpec = if (dragPosition != null) snap() else spring(dampingRatio = 0.65f, stiffness = 380f),
+        animationSpec = if (dragPosition != null) snap() else spring(visibilityThreshold = Dp.VisibilityThreshold),
         label = "flatBarIndicator",
-    )
-    val pillScale by animateFloatAsState(
-        targetValue = if (dragPosition != null) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = 0.65f, stiffness = 380f),
-        label = "flatPillScale",
     )
     val activePosition = dragPosition?.roundToInt() ?: visualTabIndex
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val pressScale = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
-    val isDarkTheme = LocalIsDarkTheme.current
-    val rimColor = if (isDarkTheme) Color.White else Color.Black
 
     val flatBarShape = RoundedCornerShape(BarHeight / 2)
     Box(
         modifier = modifier
             .height(BarHeight)
             .width(fullWidth)
-            .graphicsLayer {
-                scaleX = pressScale.value
-                scaleY = pressScale.value
-            }
-            .then(
-                if (!isDarkTheme) {
-                    Modifier.shadow(
-                        elevation = 10.dp,
-                        shape = flatBarShape,
-                        ambientColor = Color.Black.copy(alpha = 0.08f),
-                        spotColor = Color.Black.copy(alpha = 0.12f),
-                    )
-                } else Modifier
-            )
             .clip(flatBarShape)
-            .background(capsuleColor)
-            .border(
-                width = 0.75.dp,
-                color = rimColor.copy(alpha = if (isDarkTheme) 0.11f else 0.08f),
-                shape = flatBarShape,
-            ),
+            .background(capsuleColor),
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().unfoldingTabs(fullWidth, clipShape = null)) {
@@ -875,51 +702,41 @@ private fun FlatTabBar(
                             return (fromStart / tabWidth.toPx() - 0.5f).coerceIn(0f, tabs.lastIndex.toFloat())
                         }
                         detectHorizontalDragGestures(
-                            onDragStart = {
-                                dragPosition = positionAt(it.x)
-                                scope.launch { pressScale.animateTo(1.07f, spring(0.55f, 400f)) }
-                            },
+                            onDragStart = { dragPosition = positionAt(it.x) },
                             onDragEnd = {
                                 val target = dragPosition?.roundToInt()?.let(tabs::get)
                                 dragPosition = null
-                                scope.launch { pressScale.animateTo(1f, spring(0.55f, 320f)) }
-                                if (target != null) { visualTabIndex = tabs.indexOf(target).coerceAtLeast(0); onTabSelected(target) }
+                                if (target != null) {
+                                    visualTabIndex = tabs.indexOf(target).coerceAtLeast(0)
+                                    onTabSelected(target)
+                                }
                             },
-                            onDragCancel = {
-                                dragPosition = null
-                                scope.launch { pressScale.animateTo(1f, spring(0.55f, 320f)) }
-                            },
+                            onDragCancel = { dragPosition = null },
                         ) { change, _ ->
                             change.consume()
-                            val newPos = positionAt(change.position.x)
-                            dragPosition = newPos
-                            val liveIdx = newPos.roundToInt().coerceIn(0, tabs.lastIndex)
-                            if (liveIdx != visualTabIndex) {
-                                visualTabIndex = liveIdx
-                                onTabSelected(tabs[liveIdx])
-                            }
+                            dragPosition = positionAt(change.position.x)
                         }
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorOffset)
-                        .graphicsLayer {
-                            scaleX = pillScale
-                            scaleY = pillScale
-                        }
-                        .size(width = tabWidth, height = BlobHeight)
-                        .clip(RoundedCornerShape(BlobHeight / 2))
-                        .background(
-                            if (isDarkTheme) Color.White.copy(alpha = 0.14f)
-                            else Color.Black.copy(alpha = 0.10f)
-                        ),
-                )
-                Row {
+                if (selectedPosition >= 0 || dragPosition != null) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = indicatorOffset)
+                            .width(tabWidth)
+                            .height(BlobHeight)
+                            .clip(RoundedCornerShape(BlobHeight / 2))
+                            .background(indicatorColor),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     tabs.forEachIndexed { position, tab ->
-                        val selected = position == activePosition
-                        val contentColor = if (selected) {
+                        val selected = activePosition == position && (selectedPosition >= 0 || dragPosition != null)
+                        val color = if (selected) {
                             MaterialTheme.colorScheme.primary
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -929,33 +746,26 @@ private fun FlatTabBar(
                                 .width(tabWidth)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(BlobHeight / 2))
-                                .clickable(
-                                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                    indication = null, // No instant click highlight ripple
-                                ) {
-                                    scope.launch {
-                                        pressScale.animateTo(1.07f, spring(0.5f, 450f))
-                                        delay(80)
-                                        pressScale.animateTo(1f, spring(0.55f, 320f))
-                                    }
+                                .clickable {
                                     visualTabIndex = position
                                     onTabSelected(tab)
                                 },
-                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Icon(
                                 imageVector = tab.icon,
                                 contentDescription = tab.title,
-                                tint = contentColor,
-                                modifier = Modifier.size(22.dp),
+                                tint = color,
+                                modifier = Modifier.size(24.dp),
                             )
                             Text(
                                 text = tab.title,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Normal,
                                 ),
-                                color = contentColor,
+                                color = color,
                                 maxLines = 1,
                             )
                         }
@@ -963,6 +773,7 @@ private fun FlatTabBar(
                 }
             }
         }
+
         if (collapsedContent != null) {
             Box(Modifier.matchParentSize().foldedCircle(fullWidth), contentAlignment = Alignment.Center) {
                 collapsedContent()
@@ -975,45 +786,29 @@ private fun FlatTabBar(
 private fun FlatSearchButton(
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    val contentColor = if (selected) {
+    val bgColor = if (selected) {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val tint = if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val isDarkTheme = LocalIsDarkTheme.current
-    val rimColor = if (isDarkTheme) Color.White else Color.Black
     Box(
-        modifier = modifier
+        modifier = Modifier
             .size(SearchSize)
-            .then(
-                if (!isDarkTheme) {
-                    Modifier.shadow(
-                        elevation = 10.dp,
-                        shape = CircleShape,
-                        ambientColor = Color.Black.copy(alpha = 0.08f),
-                        spotColor = Color.Black.copy(alpha = 0.12f),
-                    )
-                } else Modifier
-            )
             .clip(CircleShape)
-            .background(
-                if (selected) MaterialTheme.colorScheme.surfaceContainerHighest
-                else MaterialTheme.colorScheme.surfaceContainer,
-            )
-            .border(
-                width = 0.75.dp,
-                color = rimColor.copy(alpha = if (isDarkTheme) 0.12f else 0.08f),
-                shape = CircleShape,
-            )
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+            .background(bgColor)
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = WaveIcons.Search,
             contentDescription = "Search",
-            tint = contentColor,
+            tint = tint,
             modifier = Modifier.size(24.dp),
         )
     }
@@ -1034,46 +829,41 @@ internal fun flatTabBarWidth(
     availableWidth: Dp,
 ): Dp = flatTabWidth(tabsCount, availableWidth) * tabsCount + BarInset * 2
 
-private fun Density.foldProgress(
-    width: Int,
-    fullWidth: Dp,
-): Float {
-    val folded = CollapsedBarSize.roundToPx()
-    return ((width - folded).toFloat() / (fullWidth.roundToPx() - folded).coerceAtLeast(1)).coerceIn(0f, 1f)
-}
-
 internal fun Modifier.unfoldingTabs(
     fullWidth: Dp,
     clipShape: Shape?,
-): Modifier =
-    layout { measurable, constraints ->
-        val progress = foldProgress(constraints.maxWidth, fullWidth)
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) {
-            val tabsAlpha = ((progress - 0.3f) / 0.7f).coerceIn(0f, 1f)
-            if (tabsAlpha > 0f) {
-                placeable.placeRelativeWithLayer(0, 0) {
-                    alpha = tabsAlpha
-                    if (clipShape != null) {
-                        clip = progress < 1f
-                        shape = clipShape
-                    }
+): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val folded = CollapsedBarSize.roundToPx()
+    val expanded = fullWidth.roundToPx()
+    val progress = ((constraints.maxWidth - folded).toFloat() / (expanded - folded).coerceAtLeast(1)).coerceIn(0f, 1f)
+    val tabsAlpha = ((progress - 0.3f) / 0.7f).coerceIn(0f, 1f)
+    layout(placeable.width, placeable.height) {
+        if (tabsAlpha > 0f) {
+            placeable.placeRelativeWithLayer(0, 0) {
+                alpha = tabsAlpha
+                if (clipShape != null && progress < 1f) {
+                    clip = true
+                    shape = clipShape
                 }
             }
         }
     }
+}
 
-internal fun Modifier.foldedCircle(fullWidth: Dp): Modifier =
-    layout { measurable, constraints ->
-        val progress = foldProgress(constraints.maxWidth, fullWidth)
-        val size = CollapsedBarSize.roundToPx()
-        val placeable = measurable.measure(Constraints.fixed(size, size))
-        layout(constraints.maxWidth, constraints.maxHeight) {
-            val circleAlpha = (1f - progress / 0.4f).coerceIn(0f, 1f)
-            if (circleAlpha > 0f) {
-                placeable.placeRelativeWithLayer(0, (constraints.maxHeight - size) / 2) {
-                    alpha = circleAlpha
-                }
+internal fun Modifier.foldedCircle(
+    fullWidth: Dp,
+): Modifier = layout { measurable, constraints ->
+    val folded = CollapsedBarSize.roundToPx()
+    val expanded = fullWidth.roundToPx()
+    val progress = ((constraints.maxWidth - folded).toFloat() / (expanded - folded).coerceAtLeast(1)).coerceIn(0f, 1f)
+    val circleAlpha = (1f - progress / 0.4f).coerceIn(0f, 1f)
+    val placeable = measurable.measure(Constraints.fixed(folded, folded))
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        if (circleAlpha > 0f) {
+            placeable.placeRelativeWithLayer(0, (constraints.maxHeight - folded) / 2) {
+                alpha = circleAlpha
             }
         }
     }
+}

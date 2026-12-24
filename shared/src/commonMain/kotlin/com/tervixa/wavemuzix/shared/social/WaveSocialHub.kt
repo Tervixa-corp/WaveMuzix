@@ -38,7 +38,7 @@ data class PendingScrobble(
 data class CastDevice(
     val id: String,
     val name: String,
-    val protocol: String, // "Google Cast" | "LAN Cast" | "Bluetooth" | "Local"
+    val protocol: String,
     val isConnected: Boolean = false
 )
 
@@ -86,10 +86,6 @@ data class WaveSocialState(
     val crashReportingOptIn: Boolean = false
 )
 
-/**
- * Unified Social, Casting, Scrobbling, Android Auto, Recognition History (200 tracks),
- * QR Login Sync, and In-App Log Ring Buffer hub for WaveMuzix v2.4.0.
- */
 class WaveSocialHubController {
     private val _state = MutableStateFlow(WaveSocialState())
     val state: StateFlow<WaveSocialState> = _state.asStateFlow()
@@ -195,7 +191,7 @@ class WaveSocialHubController {
         val nonce = buildString(32) {
             repeat(32) {
                 s = s xor (s shl 13); s = s xor (s ushr 7); s = s xor (s shl 17)
-                append(alphabet[((s ushr 1) % alphabet.length).toInt().let { if (it < 0) -it else it }]) 
+                append(alphabet[((s ushr 1) % alphabet.length).toInt().let { if (it < 0) -it else it }])
             }
         }
         val token = "v1|ttl=90s|exp=$expSec|nonce=$nonce"

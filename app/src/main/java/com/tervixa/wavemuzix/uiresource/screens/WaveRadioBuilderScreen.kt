@@ -29,11 +29,6 @@ import com.tervixa.wavemuzix.data.MusicPlayer
 import com.tervixa.wavemuzix.repository.YouTubeRepository
 import kotlinx.coroutines.launch
 
-/**
- * Interactive Radio Builder ("Create -> Radio").
- * Lets users combine seed artists, songs, and genres, tune Artist Variety,
- * Music Discovery, and Mood Filters, start a unified radio, and save presets.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RadioBuilderScreen(
@@ -51,9 +46,9 @@ fun RadioBuilderScreen(
     }
     val selectedGenres = remember { mutableStateListOf<String>() }
 
-    var artistVariety by remember { mutableStateOf("Medium") } // Low, Medium, High
-    var musicDiscovery by remember { mutableStateOf("Blend") } // Familiar, Blend, Discover
-    var moodFilter by remember { mutableStateOf("Popular") }   // Popular, Deep Cuts, Chill, Upbeat, Workout
+    var artistVariety by remember { mutableStateOf("Medium") }
+    var musicDiscovery by remember { mutableStateOf("Blend") }
+    var moodFilter by remember { mutableStateOf("Popular") }
     var isSaved by remember { mutableStateOf(false) }
     var isBuilding by remember { mutableStateOf(false) }
 

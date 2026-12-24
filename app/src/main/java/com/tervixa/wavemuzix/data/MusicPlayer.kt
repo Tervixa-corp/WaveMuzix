@@ -144,27 +144,23 @@ object MusicPlayer {
             _currentSong = value
             if (value != null) {
                 val newId = value.videoId
-                // Sync State Clearing: Prevent UI flickering/stale data during transitions
+
                 val cleanName = value.displayArtists.replace(Regex(" - Topic$", RegexOption.IGNORE_CASE), "").trim()
                 sanitizedArtistName = cleanName
-                
-                // CRITICAL: Compute high-res URL immediately to prevent blurry thumbnail flash
+
                 highResThumbnailUrl = getHighResThumbnailUrl(value.thumbnailUrl)
-                
+
                 currentSongDurationText = value.durationText
                 duration = parseDurationToMs(value.durationText)
-                
-                // Only reset/restore metadata if the song actually changed
+
                 if (oldId != newId) {
                     videoDetails = null
                     isDetailsLoading = true
-                    
-                    // Instant restoration from cache to eliminate UI flickering
+
                     accentColors = accentColorsCache[newId] ?: emptyList()
                     artistAvatarUrl = artistAvatarCache[cleanName]
                     artistAvatarSource = artistAvatarSourceCache[cleanName]
 
-                    // Lyrics Restoration: Immediate recovery from cache to prevent "Searching..." flicker
                     val cachedLyrics = lyricsRepository.getCachedLyrics(newId)
                     if (cachedLyrics != null) {
                         lyricsText = cachedLyrics
@@ -186,8 +182,7 @@ object MusicPlayer {
                 lyricsProvider = null
                 isLyricsLoading = false
             }
-            
-            // Automatically update MediaSession metadata when currentSong changes
+
             mainScope.launch {
                 activePlayer?.let { player ->
                     val song = value ?: return@launch
@@ -207,11 +202,11 @@ object MusicPlayer {
         }
 
     private val defaultAmbientColors = listOf(
-        Color(0xFF6200EE), // Deep Purple
-        Color(0xFF03DAC6), // Teal
-        Color(0xFFBB86FC), // Light Purple
-        Color(0xFF3700B3), // Dark Purple
-        Color(0xFF018786)  // Dark Teal
+        Color(0xFF6200EE),
+        Color(0xFF03DAC6),
+        Color(0xFFBB86FC),
+        Color(0xFF3700B3),
+        Color(0xFF018786)
     )
 
     private var _accentColors by mutableStateOf<List<Color>>(defaultAmbientColors)
@@ -232,13 +227,6 @@ object MusicPlayer {
     var isDownloaded by mutableStateOf(false)
     private var hasIncrementedPlayCount = false
 
-    /**
-     * Tunes ExoPlayer's internal SilenceSkippingAudioProcessor so that:
-     * - minimumSilenceDurationUs = 1_250_000L (1.25s continuous dead air required before cutting,
-     *   instead of ExoPlayer's 150ms default which cuts pauses between drum beats!)
-     * - paddingSilenceUs = 180_000L (natural musical breathing room around transitions)
-     * - silenceThresholdLevel = 256 (only true digital silence is skipped, preserving quiet intros)
-     */
     private fun tuneSilenceProcessorObject(proc: Any) {
         var procCls: Class<*>? = proc.javaClass
         while (procCls != null && procCls != Any::class.java) {
@@ -246,9 +234,7 @@ object MusicPlayer {
                 try {
                     pf.isAccessible = true
                     when (pf.name) {
-                        // CRITICAL: In Media3 SilenceSkippingAudioProcessor, maxSilenceToKeepDurationUs MUST be >= minimumSilenceDurationUs
-                        // and buffer sizes depend on minimumSilenceDurationUs. Setting silenceRetentionRatio = 0.0f and
-                        // minVolumeToKeepPercentageWhenMuting = 0 cuts silent sections instantaneously without buffer assertions!
+
                         "silenceRetentionRatio" -> if (pf.type == Float::class.javaPrimitiveType) pf.setFloat(proc, 0.0f)
                         "minVolumeToKeepPercentageWhenMuting" -> if (pf.type == Int::class.javaPrimitiveType) pf.setInt(proc, 0)
                         "silenceThresholdLevel" -> if (pf.type == Short::class.javaPrimitiveType) pf.setShort(proc, 1024.toShort())
@@ -320,20 +306,16 @@ object MusicPlayer {
     fun toggleFavorite(context: Context, song: Song? = currentSong, isCurrent: Boolean = true) {
         if (song == null) return
 
-        // Capture the target state immediately on the Main thread for instant UI response
-        val targetIsFavorite = if (isCurrent) !isFavorite else true 
-        // Note: If isCurrent is false, we assume we are favoring a specific song from a list
-        
+        val targetIsFavorite = if (isCurrent) !isFavorite else true
+
         if (isCurrent) {
             isFavorite = targetIsFavorite
         }
 
-        // Update Favorite status in background
         ioScope.launch {
             val dao = database?.songDao() ?: return@launch
             try {
-                // We use targetIsFavorite to determine the action, 
-                // avoiding an extra database query (dao.isFavorite) for speed.
+
                 val favSettings = SettingsManager(context)
                 if (!targetIsFavorite) {
                     dao.deleteFavorite(FavoriteSongEntity(
@@ -369,7 +351,7 @@ object MusicPlayer {
                     DataBackupManager.backupAll(context)
                 }
             } catch (e: Exception) {
-                // Revert UI state only if we were tracking the current song
+
                 if (isCurrent) {
                     withContext(Dispatchers.Main) {
                         isFavorite = !targetIsFavorite
@@ -417,7 +399,6 @@ object MusicPlayer {
         wifiLock?.let { if (it.isHeld) it.release() }
         wifiLock = null
 
-        // Free bounded in-memory caches on service teardown
         if (videoDetailsCache.size > 100) videoDetailsCache.clear()
         if (accentColorsCache.size > 100) accentColorsCache.clear()
         if (artistAvatarCache.size > 150) artistAvatarCache.clear()
@@ -442,7 +423,7 @@ object MusicPlayer {
         sanitizedArtistName = ""
         highResThumbnailUrl = null
         currentSongDurationText = null
-        accentColors = emptyList() // Resets to defaults
+        accentColors = emptyList()
         lyricsText = null
         lyricsProvider = null
         isFavorite = false
@@ -456,8 +437,6 @@ object MusicPlayer {
         artistAvatarSourceCache.clear()
         sponsorSegmentsCache.clear()
 
-        // Persistent State Reset: Only clear if we are resetting the app state entirely, 
-        // not during a standard release/save cycle.
     }
 
     var lyricsText by mutableStateOf<String?>(null)
@@ -491,8 +470,7 @@ object MusicPlayer {
         get() = _repeatMode
         set(value) {
             _repeatMode = value
-            // Only pass REPEAT_MODE_ONE to ExoPlayer.
-            // REPEAT_MODE_ALL is handled manually via our queue and prefetching.
+
             val exoMode = if (value == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             activePlayer?.repeatMode = exoMode
             inactivePlayer?.repeatMode = exoMode
@@ -511,7 +489,7 @@ object MusicPlayer {
     private fun generateShuffledIndices() {
         shuffledIndices = queue.indices.toMutableList()
         shuffledIndices.shuffle()
-        // Move current index to front of shuffled list to avoid jumping
+
         val currentInShuffled = shuffledIndices.indexOf(currentIndex)
         if (currentInShuffled != -1) {
             shuffledIndices.removeAt(currentInShuffled)
@@ -589,7 +567,6 @@ object MusicPlayer {
             updatePlayerVolume()
             settingsManager?.userVolume = value
         }
-
 
     private fun updatePlayerVolume() {
         val vol = userVolume * baseVolume
@@ -710,12 +687,11 @@ object MusicPlayer {
 
         return when {
             url.contains("i.scdn.co") -> {
-                // Spotify high-res images usually use /image/ URL segments. 
-                // Ensure we don't truncate them.
+
                 url
             }
             url.contains("e-cdns-images.dzcdn.net") -> {
-                // Deezer high-res: Replace size with 1000x1000 if not already XL
+
                 if (url.contains("1000x1000")) url else url.replace(Regex("/\\d+x\\d+/"), "/1000x1000/")
             }
             url.contains("googleusercontent.com") || url.contains("ggpht.com") -> {
@@ -737,7 +713,6 @@ object MusicPlayer {
         val targetVideoId = song.videoId
         val highResUrl = getHighResThumbnailUrl(song.thumbnailUrl)
 
-        // 1. Fetch True Singers (YouTube Music WEB_REMIX + Spotify Catalog) & Artist HD Metadata
         ioScope.launch {
             try {
                 unifiedRepository?.let { repo ->
@@ -756,7 +731,7 @@ object MusicPlayer {
                         }
                     }
                 }
-                // Fetch Artist HD Metadata using strictly the single primary artist name so portrait & name always match
+
                 val primarySingleArtist = sanitizedArtistName
                     .split(",", "&", "feat.", "ft.", "/")
                     .firstOrNull()
@@ -764,7 +739,7 @@ object MusicPlayer {
                     ?.takeIf { it.isNotEmpty() }
                     ?: sanitizedArtistName
                 val cachedAvatar = artistAvatarCache[primarySingleArtist]
-                
+
                 if (cachedAvatar != null) {
                     if (currentSong?.videoId == targetVideoId) {
                         artistAvatarUrl = cachedAvatar
@@ -787,14 +762,13 @@ object MusicPlayer {
                     }
                 }
 
-                // Fetch Video Details
                 val details = ytDescriptionRepository.fetchVideoDetails(targetVideoId, cookies)
                 if (details != null) {
                     videoDetailsCache[targetVideoId] = details
                     if (currentSong?.videoId == targetVideoId) {
                         withContext(Dispatchers.Main) {
                             videoDetails = details
-                            // Fallback to channel avatar ONLY if Spotify/HD metadata failed
+
                             if (artistAvatarUrl == null && details.channelThumbnailUrl.isNotEmpty()) {
                                 val hdAvatarUrl = getHighResThumbnailUrl(details.channelThumbnailUrl)
                                 artistAvatarUrl = hdAvatarUrl
@@ -812,7 +786,6 @@ object MusicPlayer {
             }
         }
 
-        // 2. Update Favorite and Downloaded status
         ioScope.launch {
             val fav = database?.songDao()?.isFavorite(targetVideoId) ?: false
             val down = database?.songDao()?.getDownloadByVideoId(targetVideoId) != null
@@ -824,9 +797,8 @@ object MusicPlayer {
             }
         }
 
-        // 3. Extract Palette Colors and Pre-load High-res Image
         mainScope.launch {
-            // Check Database Cache for Palette first
+
             ioScope.launch {
                 val dbPalette = database?.songDao()?.getPaletteByVideoId(targetVideoId)
                 if (dbPalette != null) {
@@ -879,12 +851,12 @@ object MusicPlayer {
                                     if (currentSong?.videoId == targetVideoId) {
                                         palette?.let { p ->
                                             val colors = mutableListOf<Color>()
-                                            
+
                                             val vibrant = p.getVibrantColor(p.getDominantColor(0))
                                             val lightVibrant = p.getLightVibrantColor(p.getLightMutedColor(0))
                                             val darkVibrant = p.getDarkVibrantColor(p.getDarkMutedColor(0))
                                             val muted = p.getMutedColor(0)
-                                            
+
                                             if (vibrant != 0) colors.add(Color(vibrant))
                                             if (lightVibrant != 0) colors.add(Color(lightVibrant))
                                             if (darkVibrant != 0) colors.add(Color(darkVibrant))
@@ -904,12 +876,11 @@ object MusicPlayer {
                                                 }
                                                 filteredColors = generated
                                             }
-                                            
+
                                             if (filteredColors.isNotEmpty()) {
                                                 accentColorsCache[targetVideoId] = filteredColors
                                                 accentColors = filteredColors
-                                                
-                                                // Save to DB
+
                                                 ioScope.launch {
                                                     database?.songDao()?.insertPalette(PaletteCacheEntity(
                                                         videoId = targetVideoId,
@@ -937,7 +908,6 @@ object MusicPlayer {
         val targetVideoId = song.videoId
         val cleanArtistName = song.artist.replace(Regex(" - Topic$", RegexOption.IGNORE_CASE), "").trim()
 
-        // Check if we need to fetch anything
         val needsDetails = !videoDetailsCache.containsKey(targetVideoId)
         val needsColors = !accentColorsCache.containsKey(targetVideoId)
         val needsArtist = !artistAvatarCache.containsKey(cleanArtistName)
@@ -945,7 +915,7 @@ object MusicPlayer {
         if (!needsDetails && !needsColors && !needsArtist) return
 
         ioScope.launch {
-            // 1. Prefetch Artist HD Metadata
+
             if (needsArtist) {
                 try {
                     unifiedRepository?.let { repo ->
@@ -958,13 +928,12 @@ object MusicPlayer {
                 } catch (e: Exception) {}
             }
 
-            // 2. Prefetch Video Details
             if (needsDetails) {
                 try {
                     val details = ytDescriptionRepository.fetchVideoDetails(targetVideoId, cookies)
                     if (details != null) {
                         videoDetailsCache[targetVideoId] = details
-                        // Fallback for artist avatar if HD metadata wasn't found
+
                         if (!artistAvatarCache.containsKey(cleanArtistName) && details.channelThumbnailUrl.isNotEmpty()) {
                             artistAvatarCache[cleanArtistName] = details.channelThumbnailUrl
                             artistAvatarSourceCache[cleanArtistName] = "YouTube"
@@ -973,7 +942,6 @@ object MusicPlayer {
                 } catch (e: Exception) {}
             }
 
-            // 3. Prefetch Palette/Accent Colors
             if (needsColors) {
                 val highResUrl = getHighResThumbnailUrl(song.thumbnailUrl)
                 withContext(Dispatchers.Main) {
@@ -990,14 +958,14 @@ object MusicPlayer {
                                         val light = p.getLightVibrantColor(p.getLightMutedColor(0))
                                         val dark = p.getDarkVibrantColor(p.getDarkMutedColor(0))
                                         val muted = p.getMutedColor(0)
-                                        
+
                                         if (dominant != 0) colors.add(Color(dominant))
                                         if (light != 0) colors.add(Color(light))
                                         if (dark != 0) colors.add(Color(dark))
                                         if (muted != 0) colors.add(Color(muted))
-                                        
+
                                         var finalColors = colors.filter { ColorUtils.calculateLuminance(it.toArgb()) > 0.02 }.distinct()
-                                        
+
                                         if (finalColors.size < 4 && finalColors.isNotEmpty()) {
                                             val baseColor = finalColors.first().toArgb()
                                             val hsl = FloatArray(3)
@@ -1035,7 +1003,7 @@ object MusicPlayer {
             }
             if (database == null) {
                 database = com.tervixa.wavemuzix.data.database.AppDatabase.getDatabase(context.applicationContext)
-                // Ensure offline metadata is synced from JSON backups
+
                 mainScope.launch {
                     DownloadManager.syncWithStorage(context.applicationContext)
                     restorePlaybackState(context.applicationContext)
@@ -1053,14 +1021,11 @@ object MusicPlayer {
                     setReferenceCounted(false)
                 }
             }
-            
+
             val active = createPlayer(context.applicationContext)
             activePlayer = active
             restorePlaybackState(context.applicationContext)
-            
-            // LAZY INITIALIZATION: The inactive and video players are heavy. 
-            // We defer them to the Main thread to keep startup snappy.
-            // ExoPlayer MUST be created on a thread with a Looper (typically Main).
+
             mainScope.launch(Dispatchers.Main) {
                 if (inactivePlayer == null) {
                     inactivePlayer = createPlayer(context.applicationContext)
@@ -1068,15 +1033,12 @@ object MusicPlayer {
                 if (videoPlayer == null) {
                     videoPlayer = createVideoPlayer(context.applicationContext)
                 }
-                
-                // Warm up the service in the background if it's not already started.
-                // This prepares the MediaSession and Notification early.
+
                 ensureServiceStarted(context.applicationContext)
             }
 
-            // Properly restore user volume via setter to ensure players are updated
             userVolume = settingsManager?.userVolume ?: 1.0f
-            
+
             return active
         }
     }
@@ -1089,8 +1051,8 @@ object MusicPlayer {
 
     fun getInactivePlayer(context: Context): ExoPlayer {
         return inactivePlayer ?: synchronized(this) {
-            inactivePlayer ?: createPlayer(context.applicationContext).also { 
-                inactivePlayer = it 
+            inactivePlayer ?: createPlayer(context.applicationContext).also {
+                inactivePlayer = it
             }
         }
     }
@@ -1099,10 +1061,10 @@ object MusicPlayer {
     private fun createVideoPlayer(context: Context): ExoPlayer {
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                12000, // Min buffer to start/resume
-                50000, // Max buffer
-                1000,  // Fast buffer for immediate video playback start
-                2000   // After rebuffer
+                12000,
+                50000,
+                1000,
+                2000
             )
             .setPrioritizeTimeOverSizeThresholds(true)
             .build()
@@ -1175,13 +1137,10 @@ object MusicPlayer {
         val loadControlBuilder = DefaultLoadControl.Builder()
             .setAllocator(DefaultAllocator(true, 16 * 1024))
 
-        // Optimized buffer settings: High stability with snappy start.
-        // We give the player a larger cushion (30s-50s) to prevent tempo jitter 
-        // while keeping the start-threshold low (1.5s) for instant response.
         val userConfigBuffer = settings.networkBufferSizeMs
         val minBuffer = if (userConfigBuffer > 0) userConfigBuffer.toInt() else if (settings.isDataSaverEnabled) 20000 else 30000
         val maxBuffer = if (userConfigBuffer > 0) (userConfigBuffer + 20000).toInt() else if (settings.isDataSaverEnabled) 40000 else 60000
-        
+
         loadControlBuilder.setBufferDurationsMs(
             minBuffer,
             maxBuffer,
@@ -1211,7 +1170,7 @@ object MusicPlayer {
             }
         }
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
-            .setEnableAudioTrackPlaybackParams(true) // Enable hardware params for smoother tempo control
+            .setEnableAudioTrackPlaybackParams(true)
 
         return ExoPlayer.Builder(context.applicationContext, renderersFactory)
             .setAudioAttributes(audioAttributes, !settings.isDirectVolumeControlEnabled)
@@ -1223,7 +1182,7 @@ object MusicPlayer {
                     .setDataSourceFactory(dataSourceFactory)
             )
             .build().apply {
-                // Use EXACT seeking for absolute precision as requested
+
                 setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
                 playWhenReady = false
                 configureSmartSilenceProcessor(this)
@@ -1233,8 +1192,7 @@ object MusicPlayer {
 
                 addListener(object : Player.Listener {
                     override fun onRepeatModeChanged(repeatMode: Int) {
-                        // Prevent ExoPlayer from using REPEAT_MODE_ALL internally as it loops our small pruned queue.
-                        // We handle "Repeat All" manually via queue logic.
+
                         if (repeatMode == Player.REPEAT_MODE_ALL) {
                             this@apply.repeatMode = Player.REPEAT_MODE_OFF
                             this@MusicPlayer.repeatMode = Player.REPEAT_MODE_ALL
@@ -1247,7 +1205,7 @@ object MusicPlayer {
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                         if (this@apply == activePlayer) {
-                            // Sync intended playback state immediately for UI responsiveness
+
                             this@MusicPlayer.isPlaying = playWhenReady
 
                             if (playWhenReady) {
@@ -1275,26 +1233,24 @@ object MusicPlayer {
 
                     override fun onIsPlayingChanged(playing: Boolean) {
                         if (this@apply == activePlayer) {
-                            // Secondary sync to ensure consistency when actual playback state changes
+
                             this@MusicPlayer.isPlaying = playWhenReady
                         }
                     }
 
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                        // CRITICAL: Only the active player updates the global currentIndex to prevent sync wars
+
                         if (this@apply != activePlayer) return
 
                         val transitionRequestId = currentPlaybackRequestId
                         val mediaId = mediaItem?.mediaId ?: this@apply.currentMediaItem?.mediaId
 
-                        // Ignore empty/clear transitions or stale transitions while a manual skip fetch is in flight
                         if (mediaId == null) return
                         if (targetSongId != null && mediaId != targetSongId && (this@MusicPlayer.isLoading || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)) {
                             Log.d("MusicPlayer", "Ignoring stale onMediaItemTransition for $mediaId (target is $targetSongId)")
                             return
                         }
 
-                        // Prune played items from the player's internal queue to keep it lean
                         if (this@apply.currentMediaItemIndex > 0) {
                             val count = this@apply.currentMediaItemIndex
                             try {
@@ -1304,13 +1260,12 @@ object MusicPlayer {
                             }
                         }
 
-                        // We must update state on the main thread for Compose visibility
                         mainScope.launch {
                             if (transitionRequestId != currentPlaybackRequestId) return@launch
                             if (targetSongId != null && mediaId != targetSongId && (this@MusicPlayer.isLoading || reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)) {
                                 return@launch
                             }
-                            // Nudge Media3 to refresh the notification for automatic transitions
+
                             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                                 try {
                                     activePlayer?.playlistMetadata = activePlayer?.playlistMetadata ?: MediaMetadata.EMPTY
@@ -1318,21 +1273,20 @@ object MusicPlayer {
                             }
 
                             if (mediaId != null) {
-                                // Sync currentServer from the MediaItem tag
+
                                 (mediaItem?.localConfiguration?.tag as? StreamingResult)?.let { result ->
                                     currentServer = result.clientName
                                 }
 
-                                // Find the song in the queue to sync details correctly.
                                 val nextExpectedIndex = getNextIndex()
                                 val index = when {
-                                    // 1. Check if it's the song we scheduled via prefetch
+
                                     scheduledIndex != -1 && queue.getOrNull(scheduledIndex)?.videoId == mediaId -> scheduledIndex
-                                    // 2. Check if it's the song we expected to play next anyway
+
                                     nextExpectedIndex != -1 && queue.getOrNull(nextExpectedIndex)?.videoId == mediaId -> nextExpectedIndex
-                                    // 3. Check if it's the current song (e.g. repeat one or manual restart)
+
                                     currentSong?.videoId == mediaId -> currentIndex
-                                    // 4. Search for the mediaId, prioritizing indices "after" the current one in playback order
+
                                     else -> {
                                         if (shuffleEnabled) {
                                             val currentPos = shuffledIndices.indexOf(currentIndex)
@@ -1356,16 +1310,13 @@ object MusicPlayer {
                                         targetSongId = song.videoId
                                         scheduledVideoId = null
                                         scheduledIndex = -1
-                                        
-                                        // Skip clearing lyrics if they are already for this song
-                                        // (Fixes flicker on gapless/repeat-one transitions)
+
                                         if (lyricsRepository.getLastSongId() != mediaId) {
                                             clearLyrics()
                                         }
-                                        
+
                                         hasIncrementedPlayCount = false
 
-                                        // Reset state for new song
                                         lastSponsorSeekTarget = -1L
                                         lastSponsorSeekAttemptTime = 0L
                                         cleanPositionAtSkipTrigger = 0L
@@ -1386,10 +1337,8 @@ object MusicPlayer {
                                 }
                             }
 
-                            // SYNC VIDEO PLAYER FOR AUTOMATIC/GAPLESS TRANSITIONS
                             val currentResult = this@apply.currentMediaItem?.localConfiguration?.tag as? StreamingResult
-                            
-                            // SYNC VOLUME NORMALIZATION & EFFECTS
+
                             val loudness = currentResult?.loudnessDb
                             baseVolume = calculateBaseVolume(loudness)
                             this@apply.volume = baseVolume * userVolume
@@ -1425,7 +1374,6 @@ object MusicPlayer {
 
                             try { scheduleBackgroundTriggers(context, this@apply) } catch (t: Throwable) { Log.e("MusicPlayer", "scheduleBackgroundTriggers failed", t) }
 
-                            // Proactively prefetch metadata for the next song in queue
                             val nextIdx = getNextIndex()
                             if (nextIdx != -1) {
                                 prefetchMetadata(context, queue[nextIdx])
@@ -1434,9 +1382,7 @@ object MusicPlayer {
                             if (settingsManager?.isCrossfadeEnabled == false) {
                                 prefetchNextSong(context)
                             } else if (settingsManager?.isCrossfadeEnabled == true && this@apply.mediaItemCount <= 1) {
-                                // If crossfade is on but prefetch hasn't added the next item yet,
-                                // we should try to prefetch if we are close to the end.
-                                // Actually, startCrossfade handles its own item.
+
                             }
 
                             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && !stopAfterCurrentSong) {
@@ -1455,24 +1401,22 @@ object MusicPlayer {
                         if (state == Player.STATE_READY) {
                             applyAudioEffects(this@apply)
 
-                            // Reset skip state and restore volume quickly (100ms fade)
                             if (isFadingForSkip) {
                                 isFadingForSkip = false
                                 animateVolume(this@apply, baseVolume * userVolume, 100)
                                 cleanPositionAtSkipTrigger = 0L
                                 skipTriggerTime = 0L
                                 lastSponsorSeekAttemptTime = 0L
-                                // Restore high-accuracy seeking for normal playback
+
                                 this@apply.setSeekParameters(SeekParameters.EXACT)
                             }
 
                             consecutiveErrors = 0
                             this@MusicPlayer.isLoading = false
-                            setupVisualizer() // Ensure visualizer starts as soon as player is ready
+                            setupVisualizer()
                             try { scheduleBackgroundTriggers(context, this@apply) } catch (t: Throwable) { Log.e("MusicPlayer", "scheduleBackgroundTriggers failed", t) }
                             savePlaybackState()
 
-                            // Proactively prefetch metadata for the next song
                             val nextIdx = getNextIndex()
                             if (nextIdx != -1) {
                                 prefetchMetadata(context, queue[nextIdx])
@@ -1486,9 +1430,7 @@ object MusicPlayer {
                                 prefetchNextSong(context)
                             }
                         } else if (state == Player.STATE_BUFFERING) {
-                            // Suppress loader flicker during SponsorBlock skips.
-                            // We check if a skip was recently triggered to distinguish between
-                            // normal buffering (network) and skip-induced buffering (seeking).
+
                             val isSkippingSponsor = lastSponsorSeekTarget != -1L &&
                                 (System.currentTimeMillis() - lastSponsorSeekAttemptTime < 3000)
 
@@ -1501,15 +1443,12 @@ object MusicPlayer {
                                 stopAfterCurrentSong = false
                                 pause()
                             } else {
-                                // ANTI-BOUNCE GUARD: If the player reached ENDED while we are still loading 
-                                // a new song (due to manual skip/clear), DO NOT trigger auto-advance.
+
                                 if (this@MusicPlayer.isLoading || isCrossfadeInFlight || isCrossfadeTriggered) {
                                     Log.d("MusicPlayer", "onPlaybackStateChanged: STATE_ENDED ignored during track fetch or crossfade.")
                                     return
                                 }
 
-                                // Logic: If we reached ENDED, the internal player queue is exhausted.
-                                // We must force advance to the next song in our logical queue.
                                 lastSkipTime = 0L
                                 skipJob?.cancel()
                                 skipJob = mainScope.launch {
@@ -1530,7 +1469,6 @@ object MusicPlayer {
                             val errorCause = error.cause?.message ?: "Unknown cause"
                             Log.e("MusicPlayer", "Playback Error: $errorCodeName (Code: ${error.errorCode}) - $errorCause", error)
 
-                            // Check internet connectivity
                             val context = appContext ?: return
                             val isConnected = NetworkUtils.isNetworkAvailable(context)
 
@@ -1545,7 +1483,6 @@ object MusicPlayer {
                                 return
                             }
 
-                            // Distinguish between Network issues (timeouts/403s) and Extraction/Parsing blocks
                             val isNetworkError = error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
                                                error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
                                                error.errorCode == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
@@ -1575,8 +1512,6 @@ object MusicPlayer {
                                     val targetBitrate = null
                                     val priority = resolveStreamPriority()
                                     val preferredQuality = settingsManager?.preferredVideoQuality ?: "auto"
-                                    
-                                    // Fallback Logic: URL refresh for current song using YouTube.
 
                                     val result = unifiedRepository?.getStreamingUrl(
                                         videoId = song.videoId,
@@ -1587,7 +1522,7 @@ object MusicPlayer {
                                         preferredVideoQuality = preferredQuality
                                     )
                                     if (result != null) {
-                                        // Ensure the recovery attempt is still for the song currently displayed
+
                                         if (song.videoId == currentSong?.videoId) {
                                             playStream(context, result, song, cookies, isAutoPlay = true)
                                         }
@@ -1615,7 +1550,7 @@ object MusicPlayer {
                                     val errorSongId = currentSong?.videoId
                                     Log.w("MusicPlayer", "Auto-skipping to next song in 10s... (Count: $consecutiveErrors)")
                                     delay(10000)
-                                    // ONLY skip if the user hasn't already changed the song manually
+
                                     if (isActive && currentSong?.videoId == errorSongId) {
                                         playNextInQueue(context, isAuto = true)
                                     }
@@ -1644,15 +1579,11 @@ object MusicPlayer {
                 AudioFxManager.attachToSession(ctx, audioSessionId)
             }
 
-            // Loudness Enhancer disabled as per user request for "No manual boosting"
             loudnessEnhancer?.enabled = false
 
-            // 2. Anti-Peak Limiter (Dynamic Processor)
             if (settings.isPeakLimiterEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 if (dynamicsProcessing == null) {
-                    // Limiter config: 1 channel (mono/stereo both handled by framework), enabled=true,
-                    // ratio=10 (heavy), threshold=-0.1dB (just below ceiling),
-                    // attack=0.1ms (instant), release=100ms
+
                     val limiter = android.media.audiofx.DynamicsProcessing.Config.Builder(0, 1, true, 1, false, 0, false, 0, true).build().getLimiterByChannelIndex(0).apply {
                         isEnabled = true
                         ratio = 10f
@@ -1663,11 +1594,11 @@ object MusicPlayer {
 
                     val config = android.media.audiofx.DynamicsProcessing.Config.Builder(
                         android.media.audiofx.DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-                        1, // channel count
-                        true, 1, // preEq
-                        false, 0, // mbc
-                        false, 0, // postEq
-                        true // limiter
+                        1,
+                        true, 1,
+                        false, 0,
+                        false, 0,
+                        true
                     ).setLimiterByChannelIndex(0, limiter).build()
 
                     dynamicsProcessing = android.media.audiofx.DynamicsProcessing(0, audioSessionId, config).apply {
@@ -1680,7 +1611,6 @@ object MusicPlayer {
                 dynamicsProcessing?.enabled = false
             }
 
-            // 3. Virtual 3D Surround & Custom Reverb (Removed as requested)
             if (false && settings.surroundMode != "None") {
                 if (virtualizer == null) {
                     virtualizer = android.media.audiofx.Virtualizer(0, audioSessionId).apply {
@@ -1765,8 +1695,6 @@ object MusicPlayer {
                 val progress = elapsed.toFloat() / durationMs
                 player.volume = (startVol + (endVol - startVol) * progress).coerceIn(0f, 1f)
 
-                // Use a slightly larger delay to be more background-friendly,
-                // but the time-based calculation ensures we finish on time even if throttled.
                 delay(40)
             }
             if (isActive) {
@@ -1786,9 +1714,6 @@ object MusicPlayer {
                     continue
                 }
 
-                // Visualizer disabled — no-op (avoids unnecessary per-100ms overhead)
-
-                // Sync video player for instant YT Music style Song | Video playback
                 videoPlayer?.let { vPlayer ->
                     if (isVideoAvailable && isVideoModeEnabled && isPlayerViewVisible && vPlayer.playbackState != Player.STATE_IDLE) {
                         val audioPos = currentP.currentPosition
@@ -1813,30 +1738,23 @@ object MusicPlayer {
                     }
                 }
 
-                // FIX: Update UI position only if we are actually supposed to be playing or if we are actively seeking/buffering.
                 if (!currentP.playWhenReady && currentP.playbackState == Player.STATE_READY) {
-                    // Update duration/position once and then wait
+
                     duration = (currentP.duration.takeIf { it != C.TIME_UNSET } ?: 0L).coerceAtLeast(0L)
                     currentPosition = currentP.currentPosition.coerceAtLeast(0L)
                     delay(100)
                     continue
                 }
 
-                // Calculate "Clean" UI Position and Duration (Trimming skipped segments)
                 val rawPosition = currentP.currentPosition
                 val rawDuration = currentP.duration
 
-                // Instant Non-Music Skip Silence:
-                // SilenceSkippingAudioProcessor is tuned with minimumSilenceDurationUs = 650_000L (0.65s),
-                // silenceRetentionRatio = 0.0f, and maxSilenceToKeepDurationUs = 25_000L so beat pauses
-                // (< 0.65s) are untouched while silent intros/outros/interludes (>= 0.65s) are cut instantly!
                 val userWantsSkipSilence = settingsManager?.isSkipSilenceEnabled == true
                 if (currentP.skipSilenceEnabled != userWantsSkipSilence) {
                     configureSmartSilenceProcessor(currentP)
                     currentP.skipSilenceEnabled = userWantsSkipSilence
                 }
 
-                // SponsorBlock MUST ONLY act on video songs, never on audio songs!
                 val isPlayingVideoSong = isVideoAvailable && isVideoModeEnabled
                 val activeSegments = if (settingsManager?.isSponsorBlockEnabled == true && isPlayingVideoSong) {
                     mergedSponsorSegments
@@ -1844,11 +1762,9 @@ object MusicPlayer {
                     emptyList()
                 }
 
-                // 1. Proactive SponsorBlock Skip Check (Video songs only, strictly after 3500ms so a song NEVER restarts at 0.5s!)
                 if (settingsManager?.isSponsorBlockEnabled == true && isPlayingVideoSong && activeSegments.isNotEmpty() && rawPosition >= 3500L) {
                     val currentMs = rawPosition
 
-                    // Ignore any intro segment (it.first <= 2500L) after playback has already started
                     val inside = activeSegments.find {
                         it.first > 2500L && currentMs >= it.first - 100 && currentMs < it.second - 10
                     }
@@ -1857,7 +1773,6 @@ object MusicPlayer {
                         val skipToMs = inside.second
                         val now = System.currentTimeMillis()
 
-                        // Loop Protection: Only trigger if we haven't skipped this segment yet OR 1s has passed (retry)
                         if (lastSponsorSeekTarget != skipToMs || (now - lastSponsorSeekAttemptTime > 1000)) {
                             lastSponsorSeekTarget = skipToMs
                             lastSponsorSeekAttemptTime = now
@@ -1873,7 +1788,7 @@ object MusicPlayer {
                             continue
                         }
                     } else {
-                        // Reset the target tracking once we are clearly past the segment
+
                         if (lastSponsorSeekTarget != -1L && !isFadingForSkip) {
                             if (rawPosition > lastSponsorSeekTarget - 500) {
                                 lastSponsorSeekTarget = -1L
@@ -1882,11 +1797,9 @@ object MusicPlayer {
                     }
                 }
 
-                // 2. Continuous Wave Movement & Interpolation during seeks
                 val isBuffering = currentP.playbackState == Player.STATE_BUFFERING
-                val isNearSkip = isFadingForSkip // Use the fade flag to drive UI interpolation accurately
+                val isNearSkip = isFadingForSkip
 
-                // 3. Track Most Played at 50%
                 if (!hasIncrementedPlayCount && duration > 0 && currentPosition >= duration / 2) {
                     hasIncrementedPlayCount = true
                     val song = currentSong
@@ -1909,8 +1822,7 @@ object MusicPlayer {
                                 if (settingsManager?.smartDownloadsEnabled == true) {
                                     triggerSmartDownloads(context)
                                 }
-                                // Call specialized increment for instant Firebase Console feedback
-                                // Pass the actual duration to track total minutes played
+
                                 FirebaseSyncManager.incrementPlayCount(
                                     context,
                                     song.videoId,
@@ -1918,7 +1830,7 @@ object MusicPlayer {
                                     song.artist,
                                     song.thumbnailUrl,
                                     song.artistId,
-                                    rawDuration // passing the Uploads duration in ms
+                                    rawDuration
                                 )
                             } catch (t: Throwable) {
                                 Log.e("MusicPlayer", "Failed to record 50% play count/sync", t)
@@ -1931,26 +1843,23 @@ object MusicPlayer {
                     currentVolumeAmplitude = 0.15f + (Math.random().toFloat() * 0.25f)
                     if (isNearSkip) {
                         val elapsed = System.currentTimeMillis() - skipTriggerTime
-                        // Smoothly advance UI while player buffers the jump.
-                        // Cap interpolation at 5 seconds to prevent runaway drift if network fails.
+
                         currentPosition = cleanPositionAtSkipTrigger + elapsed.coerceAtMost(5000)
                         delay(50)
                         continue
                     }
                 }
 
-                // 3. Map Raw Position to Clean Position (Trimming)
                 var totalSkippedBefore = 0L
                 for (seg in activeSegments) {
                     if (rawPosition >= seg.second) {
                         totalSkippedBefore += (seg.second - seg.first)
                     } else if (rawPosition >= seg.first) {
-                        // Freeze UI at segment start ONLY if we are actively skipping it.
+
                         totalSkippedBefore += (rawPosition - seg.first)
                     }
                 }
 
-                // 4. WaveMuzix AutoMix / Crossfade Pre-Buffer & DJ Transition Trigger
                 val baseCrossfadeSec = (settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12)
                 val autoMixPlan = if (settingsManager?.isAutoMixEnabled == true && rawDuration > 30_000L) {
                     AutoMixEngine.computePlan(
@@ -1989,7 +1898,6 @@ object MusicPlayer {
                     startCrossfade(context)
                 }
 
-                // Pause automatically when device media volume is muted (transition >0 -> 0)
                 if (settingsManager?.isPauseWhenMuted == true && currentP.isPlaying) {
                     val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     val curVol = am?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
@@ -2001,7 +1909,6 @@ object MusicPlayer {
                     lastObservedMediaVolume = -1
                 }
 
-                // Continuously persist exact playback timestamp every 2s so app exit/reopen resumes at exact millisecond
                 val nowSave = System.currentTimeMillis()
                 if (currentP.isPlaying && rawPosition > 0L && (nowSave - lastPositionSaveTimeMs >= 2000L)) {
                     lastPositionSaveTimeMs = nowSave
@@ -2009,7 +1916,6 @@ object MusicPlayer {
                     savePlaybackState()
                 }
 
-                // Persist per-track resume position for podcasts & long tracks (>= 10 min)
                 if (settingsManager?.isResumeLongTracks == true && rawDuration >= 600_000L && rawPosition > 5_000L && (nowSave - lastLongTrackSaveMs >= 5000L)) {
                     lastLongTrackSaveMs = nowSave
                     currentSong?.videoId?.let { vid ->
@@ -2021,8 +1927,6 @@ object MusicPlayer {
                     }
                 }
 
-                // Use a small 500ms safety buffer to ensure duration updates don't cause
-                // negative clean positions or erratic slider jumps at start/end.
                 if (rawDuration > 0) {
                     currentPosition = (rawPosition - totalSkippedBefore).coerceIn(0, rawDuration)
                     val totalSkippedMs = activeSegments.sumOf { it.second - it.first }
@@ -2283,12 +2187,12 @@ object MusicPlayer {
                 for (i in 0..steps) {
                     val p = i.toFloat() / steps
                     val (outCurve, inCurve) = if (isDjMode) {
-                        // DJ Transition: both tracks blend at full energy with smooth mid-transition bass handoff
+
                         val bassFactor = if (p in 0.20f..0.65f) 0.52f else 1.0f
                         AudioFxManager.applyCurrentStateToHardware(djBassCutFactor = bassFactor)
                         1.0f to 1.0f
                     } else {
-                        // Equal-Power Cosine/Sine Crossfade
+
                         val eqOut = kotlin.math.cos(p * Math.PI / 2.0).toFloat()
                         val eqIn = kotlin.math.sin(p * Math.PI / 2.0).toFloat()
                         eqOut to eqIn
@@ -2313,12 +2217,11 @@ object MusicPlayer {
 
     private fun stopProgressUpdate() {
         progressJob?.cancel()
-        // DO NOT release visualizer here as it may cause crash if toggled rapidly.
-        // It is managed by setupVisualizer's check and releaseVisualizer() call on song change.
+
     }
 
     private fun setupVisualizer() {
-        // Audio visualizer disabled
+
         releaseVisualizer()
     }
 
@@ -2329,8 +2232,7 @@ object MusicPlayer {
         } catch (e: Exception) {}
         visualizer = null
         currentVisualizerSessionId = C.AUDIO_SESSION_ID_UNSET
-        
-        // Immediate reset of amplitudes to prevent "frozen" UI state
+
         currentVolumeAmplitude = 0f
         currentBassAmplitude = 0f
         currentTrebleAmplitude = 0f
@@ -2347,7 +2249,7 @@ object MusicPlayer {
 
     private fun savePlaybackState(overridePositionMs: Long? = null) {
         if (settingsManager?.isSavePlaybackState == false) return
-        
+
         val player = activePlayer ?: return
         val currentSongId = currentSong?.videoId ?: return
         val queueList = queue.toList()
@@ -2355,20 +2257,17 @@ object MusicPlayer {
         val position = (overridePositionMs ?: player.currentPosition).coerceAtLeast(0L)
         if (settingsManager?.isSaveLastPlayed == true) { settingsManager?.lastPlayedSongId = currentSongId }
         settingsManager?.lastPlayedPositionMs = position
-        
-        // Capture current metadata state
+
         val currentArtistDetails = mapOf(
             "avatarUrl" to artistAvatarUrl,
             "source" to artistAvatarSource,
             "name" to sanitizedArtistName
         )
         val currentVideoDetails = videoDetails
-        
-        // Collect neighbor data for offline readiness (Previous + Next 4)
+
         val neighbors = mutableListOf<Song>()
         if (index > 0) queueList.getOrNull(index - 1)?.let { neighbors.add(it) }
-        
-        // Add next 4 songs to neighbors for persistence
+
         for (i in 1..4) {
             val nextIdx = if (shuffleEnabled) {
                 val currentPos = shuffledIndices.indexOf(index)
@@ -2378,7 +2277,7 @@ object MusicPlayer {
             } else {
                 if (index + i < queueList.size) index + i else -1
             }
-            
+
             if (nextIdx != -1) {
                 queueList.getOrNull(nextIdx)?.let { neighbors.add(it) }
             }
@@ -2391,7 +2290,7 @@ object MusicPlayer {
                 val artistJson = gson.toJson(currentArtistDetails)
                 val videoJson = currentVideoDetails?.let { gson.toJson(it) }
                 val neighborsJson = gson.toJson(neighbors)
-                
+
                 database?.songDao()?.insertPlaybackState(
                     PlaybackStateEntity(
                         queueJson = queueJson,
@@ -2425,24 +2324,23 @@ object MusicPlayer {
                 val songListType = object : TypeToken<List<Song?>>() {}.type
                 val rawQueue: List<Song?>? = gson.fromJson(state.queueJson, songListType)
                 val restoredQueue: List<Song> = rawQueue?.mapNotNull { it?.sanitized() } ?: emptyList()
-                
+
                 if (restoredQueue.isNotEmpty()) {
                     withContext(Dispatchers.Main) {
                         queue.clear()
                         queue.addAll(restoredQueue)
                         currentIndex = state.currentIndex.coerceIn(0, (queue.size - 1).coerceAtLeast(0))
                         val song = queue.getOrNull(currentIndex)
-                        
+
                         if (song != null && song.videoId == state.videoId) {
                             val exactSavedPos = maxOf(state.currentPosition, settingsManager?.lastPlayedPositionMs ?: 0L)
-                            // Restore basic state
+
                             currentSong = song
                             currentPosition = exactSavedPos
                             pendingRestorePosition = exactSavedPos
                             pendingRestoreVideoId = state.videoId
                             duration = parseDurationToMs(song.durationText)
-                            
-                            // Restore detailed metadata immediately for offline UI support
+
                             try {
                                 state.artistDetailsJson?.takeIf { it.isNotBlank() && it != "null" }?.let { json ->
                                     val details: Map<String, String?>? = gson.fromJson(json, object : TypeToken<Map<String, String?>>() {}.type)
@@ -2451,13 +2349,12 @@ object MusicPlayer {
                                         artistAvatarSource = details["source"]
                                         val safeName = (details["name"] ?: song.artist).ifBlank { "Unknown" }
                                         sanitizedArtistName = safeName
-                                        
-                                        // Populate caches to prevent re-fetching (ConcurrentHashMap requires non-null key & value)
+
                                         artistAvatarUrl?.let { artistAvatarCache[safeName] = it }
                                         artistAvatarSource?.let { artistAvatarSourceCache[safeName] = it }
                                     }
                                 }
-                                
+
                                 state.videoDetailsJson?.takeIf { it.isNotBlank() && it != "null" }?.let { json ->
                                     val details: VideoDetails? = gson.fromJson(json, VideoDetails::class.java)
                                     if (details != null && song.videoId.isNotEmpty()) {
@@ -2468,22 +2365,20 @@ object MusicPlayer {
                             } catch (e: Exception) {
                                 Log.e("MusicPlayer", "Metadata restoration failed", e)
                             }
-                            
-                            // Load neighbors into cache
+
                             state.neighborDataJson?.takeIf { it.isNotBlank() && it != "null" }?.let { json ->
                                 try {
                                     val neighbors: List<Song?>? = gson.fromJson(json, songListType)
                                     neighbors?.mapNotNull { it?.sanitized() }?.forEach { n ->
-                                        // Prefetching will handle logic if already in cache
+
                                         prefetchMetadata(context, n)
                                     }
                                 } catch (e: Exception) {}
                             }
 
-                            // Still fetch fresh metadata in background if online
                             fetchMetadata(context, song)
                             startLyricsFetch(song)
-                            // Pre-warm cached audio stream at exact saved millisecond so pressing Play is instantaneous!
+
                             warmUpRestoredSongCache(context, song, exactSavedPos)
                         }
                     }
@@ -2504,13 +2399,12 @@ object MusicPlayer {
         isAutoPlay: Boolean = false,
         startRadio: Boolean = true
     ) {
-        // TARGET LOCK GUARD: Only proceed if this song is still the user's latest target.
+
         if (song.videoId != targetSongId) {
             Log.d("MusicPlayer", "playStream: Discarding stale fetch for ${song.title}")
             return
         }
 
-        // COMMIT STATE: Now that we are sure this is the song to play, update the global state.
         currentSong = song
         currentIndex = if (playlist.isNotEmpty()) {
             playlist.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
@@ -2519,20 +2413,19 @@ object MusicPlayer {
         } else {
             queue.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
         }
-        
+
         duration = parseDurationToMs(song.durationText)
         highResThumbnailUrl = getHighResThumbnailUrl(song.thumbnailUrl)
         currentSongDurationText = song.durationText
-        
+
         val player = getInstance(context)
         player.stop()
         player.clearMediaItems()
-        
-        releaseVisualizer() 
 
-        // Ensure repository is synced if this call came from a screen with its own repository instance
+        releaseVisualizer()
+
         if (this.unifiedRepository == null && context is com.tervixa.wavemuzix.MainActivity) {
-            // This is a fallback; primary initialization happens in MainActivity.onCreate
+
         }
 
         releaseVisualizer()
@@ -2545,18 +2438,18 @@ object MusicPlayer {
             queue.addAll(playlist)
             currentIndex = playlist.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
         } else if (isAutoPlay) {
-            // Stability: If already at this song in the queue, don't search and jump
+
             val isAlreadyAtCorrectIndex = currentIndex in queue.indices && queue[currentIndex].videoId == song.videoId
             if (!isAlreadyAtCorrectIndex) {
                 val index = queue.indexOfFirst { it.videoId == song.videoId }
                 if (index != -1) {
                     currentIndex = index
                 } else {
-                    // Don't add if we are just autoplaying/retrying a fetch
+
                 }
             }
         } else {
-            // Solo song from search - create a new queue and trigger radio curation
+
             queue.clear()
             queue.add(song)
             currentIndex = 0
@@ -2577,7 +2470,6 @@ object MusicPlayer {
         }
         val shouldPlayVideo = isVideoAvailable && isVideoModeEnabled
 
-        // Register per-stream User-Agent and set default headers BEFORE preparing either audio or video player!
         streamUserAgents[result.url] = result.userAgent
         result.videoUrl?.let { streamUserAgents[it] = result.userAgent }
         httpDataSourceFactory.setUserAgent(result.userAgent)
@@ -2597,9 +2489,8 @@ object MusicPlayer {
         if (!cookies.isNullOrEmpty()) preHeaders["Cookie"] = cookies
         httpDataSourceFactory.setDefaultRequestProperties(preHeaders)
 
-        // FORCE RESET: Ensure the start position is strictly 0 unless the specific restored song is being played.
         val startPosition = if (song.videoId == pendingRestoreVideoId) pendingRestorePosition else 0L
-        pendingRestorePosition = 0L 
+        pendingRestorePosition = 0L
         pendingRestoreVideoId = null
 
         if (!isAutoPlay) {
@@ -2609,7 +2500,7 @@ object MusicPlayer {
         if (queue.size <= 1 && startRadio) {
             refreshQueueIfLow(force = true)
         }
-        // This helps maintain foreground service status.
+
         val metadata = createMediaMetadata(song)
 
         val mediaItemBuilder = MediaItem.Builder()
@@ -2622,7 +2513,6 @@ object MusicPlayer {
 
         val mediaItem = mediaItemBuilder.build()
 
-        // Pre-trim SponsorBlock intro BEFORE setMediaItem & prepare (strictly for video songs only!)
         val preTrimmedSegments = if (shouldPlayVideo && settingsManager?.isSponsorBlockEnabled == true) {
             sponsorSegmentsCache[song.videoId].orEmpty()
         } else {
@@ -2653,7 +2543,6 @@ object MusicPlayer {
 
         applyAudioEffects(player, result.loudnessDb)
 
-        // Ensure PlaybackService is running BEFORE we start playback
         ensureServiceStarted(context)
         cacheCurrentSongForInstantResume(context, song, result.url, result.userAgent)
 
@@ -2661,7 +2550,7 @@ object MusicPlayer {
         player.skipSilenceEnabled = settingsManager?.isSkipSilenceEnabled == true
 
         if (preTrimmedSegments.isNotEmpty()) {
-            // Only schedule segments after 2500ms so playback NEVER restarts 0.5s after starting!
+
             applySponsorSegments(song.videoId, preTrimmedSegments.filter { it.first > 2500L })
         }
 
@@ -2703,17 +2592,17 @@ object MusicPlayer {
             val insertIndex = currentIndex + 1
             queue.add(insertIndex, song)
             if (shuffleEnabled) {
-                // Update shuffledIndices to include the new song right after the current one
+
                 val currentInShuffled = shuffledIndices.indexOf(currentIndex)
                 if (currentInShuffled != -1) {
                     val newShuffledIndices = shuffledIndices.toMutableList()
-                    // Shift all indices >= insertIndex in the current mapping
+
                     for (i in newShuffledIndices.indices) {
                         if (newShuffledIndices[i] >= insertIndex) {
                             newShuffledIndices[i]++
                         }
                     }
-                    // Insert the new index at the position after currentInShuffled
+
                     newShuffledIndices.add(currentInShuffled + 1, insertIndex)
                     shuffledIndices.clear()
                     shuffledIndices.addAll(newShuffledIndices)
@@ -2722,7 +2611,6 @@ object MusicPlayer {
                 }
             }
 
-            // Update ExoPlayer's internal queue to include the new song next
             activePlayer?.let { player ->
                 val currentIdx = player.currentMediaItemIndex
                 if (currentIdx < player.mediaItemCount - 1) {
@@ -2750,7 +2638,6 @@ object MusicPlayer {
         val song = queue.removeAt(fromIndex)
         queue.add(toIndex, song)
 
-        // Update currentIndex to follow the song
         if (currentIndex == fromIndex) {
             currentIndex = toIndex
         } else if (fromIndex < currentIndex && toIndex >= currentIndex) {
@@ -2759,7 +2646,6 @@ object MusicPlayer {
             currentIndex++
         }
 
-        // Re-generate shuffled indices if needed to maintain consistency
         if (shuffleEnabled) {
             generateShuffledIndices()
         }
@@ -2775,7 +2661,7 @@ object MusicPlayer {
             if (currentIndex >= queue.size) {
                 currentIndex = queue.size - 1
             }
-            // If the queue is now empty, reset
+
             if (queue.isEmpty()) {
                 clearState()
             }
@@ -2800,14 +2686,12 @@ object MusicPlayer {
         if (queue.isEmpty()) return
 
         val now = System.currentTimeMillis()
-        // Only throttle automatic end-of-track transitions; NEVER drop manual user taps so
-        // tapping Next 3-4+ times rapidly advances cleanly through every single song!
+
         if (isAuto && now - lastSkipTime < 500L) {
             return
         }
         lastSkipTime = now
 
-        // Cancel all in-flight jobs immediately so skipped tracks never finish loading
         skipJob?.cancel()
         fetchJob?.cancel()
         prefetchJob?.cancel()
@@ -2867,7 +2751,6 @@ object MusicPlayer {
                 return
             }
 
-            // Always cancel in-flight fetch, skip, and prefetch jobs BEFORE touching player state
             fetchJob?.cancel()
             skipJob?.cancel()
             prefetchJob?.cancel()
@@ -2901,9 +2784,6 @@ object MusicPlayer {
             targetSongId = song.videoId
             val requestId = ++currentPlaybackRequestId
 
-            // Only seek inside ExoPlayer's prefetched queue on a single deliberate tap/swipe,
-            // never during rapid multi-skipping (where seeking intermediate prefetched tracks
-            // causes ExoPlayer to fire stale transitions and bounce backward).
             if (!isRapidSkip) {
                 activePlayer?.let { player ->
                     for (i in 0 until player.mediaItemCount) {
@@ -2949,12 +2829,10 @@ object MusicPlayer {
         val song = currentSong ?: return
         val context = appContext ?: return
 
-        // Never stream online endless-queue tracks when Downloaded Music Only mode is active
         if (settingsManager?.isDownloadedOnlyMode == true) return
-        // Allow endless queue expansion when forced (from QueueScreen scroll) or when auto-curation is enabled
+
         if (!force && !isAutoCurationEnabled) return
 
-        // Trigger refresh if forced or when we are nearing the end of the current block.
         if (!force && currentIndex < queue.size - 15) return
         if (isRefreshingQueue && !force) return
 
@@ -2965,39 +2843,33 @@ object MusicPlayer {
             val wakeLock = powerManager?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "WaveMuzix:AI_Queue")
             try {
                 wakeLock?.acquire(30000L)
-                // Endless queue strategy: use the tail song of the queue when expanding an existing
-                // queue so every subsequent fetch brings fresh, non-duplicate tracks indefinitely!
+
                 val seedSong = if (queue.size > 2 && force) (queue.lastOrNull() ?: song) else song
                 Log.d("MusicPlayer", "AI Curation: Refreshing personalized queue for seed: ${seedSong.title}")
 
-                // 1. YouTube AI Radio (The "Real" Curation)
                 val radioId = "RD${seedSong.videoId}"
                 val radioPlaylist = unifiedRepository?.fetchPlaylist(radioId, cookies, emptySet())
                 val radioSuggestions = radioPlaylist?.songs ?: emptyList()
 
-                // 2. Related Songs (Up Next) from both seedSong and currentSong
                 val useAudioOnlyRadio = settingsManager?.radioAudioOnly == true
                 val allowExplicit = settingsManager?.explicitContentEnabled != false
                 val (relatedSuggestions, _) = unifiedRepository?.fetchNextSongs(seedSong.videoId, null, cookies, filterAudioOnly = useAudioOnlyRadio) ?: Pair(null, null)
 
-                // Combine sources, prioritizing the AI Radio
-                // We trust YouTube's algorithm here - it already handles vibe, language, and context perfectly.
                 var suggestions = (radioSuggestions + (relatedSuggestions ?: emptyList()))
                     .distinctBy { it.videoId }
                     .filter { suggestion ->
-                        // Skip user-blocked songs and artists in Radio / Endless Queue
+
                         if (settingsManager?.isTrackBlocked(suggestion.videoId, suggestion.artist) == true) return@filter false
-                        // Basic sanity check: Don't add obviously non-music content
+
                         val lowerTitle = suggestion.title.lowercase()
-                        !lowerTitle.contains("tutorial") && 
-                        !lowerTitle.contains("how to") && 
+                        !lowerTitle.contains("tutorial") &&
+                        !lowerTitle.contains("how to") &&
                         !lowerTitle.contains("review") &&
                         !lowerTitle.contains("unboxing") &&
                         (!useAudioOnlyRadio || !suggestion.isVideo) &&
                         (allowExplicit || (!lowerTitle.contains("explicit") && !lowerTitle.contains("(explicit)")))
                     }
 
-                // VALIDATION LOGGING (Native YT Music Curation)
                 Log.d("AICurationValidation", "Seed Song: ${song.title} (${song.artist})")
                 Log.d("AICurationValidation", "Source: Native YouTube Music AI (RD Playlist + Related)")
 
@@ -3008,36 +2880,33 @@ object MusicPlayer {
                         val existingIds = queue.map { it.videoId }.toSet()
                         val existingTitles = queue.map { it.title.lowercase().trim() }.toSet()
                         val artistCounts = mutableMapOf<String, Int>()
-                        
+
                         val newSongs = suggestions
                             .filter { it.videoId != song.videoId && !existingIds.contains(it.videoId) }
                             .filter { suggestion ->
-                                // Near-duplicate / Remix Filter: Avoid multiple versions of the same song
+
                                 val lowerTitle = suggestion.title.lowercase()
-                                val isRemixOrLive = lowerTitle.contains("remix") || 
-                                                  lowerTitle.contains("live") || 
-                                                  lowerTitle.contains("performance") || 
+                                val isRemixOrLive = lowerTitle.contains("remix") ||
+                                                  lowerTitle.contains("live") ||
+                                                  lowerTitle.contains("performance") ||
                                                   lowerTitle.contains("cover") ||
                                                   lowerTitle.contains("mashup")
-                                
-                                // Only allow remix/live if the original title isn't already there 
-                                // OR if the current song itself is a remix/live (respecting user's current vibe)
+
                                 val currentIsSpecial = song.title.lowercase().let { it.contains("remix") || it.contains("live") }
-                                
+
                                 if (!currentIsSpecial && isRemixOrLive) return@filter false
-                                
-                                // Title Similarity check (Basic)
+
                                 val cleanTitle = suggestion.title.lowercase()
                                     .replace(Regex("\\(.*?\\)"), "")
                                     .replace(Regex("\\[.*?\\]"), "")
                                     .trim()
-                                
+
                                 if (existingTitles.any { it.contains(cleanTitle) || cleanTitle.contains(it) }) return@filter false
 
                                 true
                             }
-                            .filter { 
-                                // Strict Diversity Filter: Max 2 songs per artist to avoid artist-looping
+                            .filter {
+
                                 val count = artistCounts.getOrDefault(it.artist, 0)
                                 if (count < 2) {
                                     artistCounts[it.artist] = count + 1
@@ -3050,15 +2919,13 @@ object MusicPlayer {
                             val oldSize = queue.size
                             queue.addAll(newSongs)
                             if (shuffleEnabled) {
-                                // Stability: Append new indices to the end of shuffle and shuffle only those
-                                // to prevent already played songs from repeating immediately.
+
                                 val newIndices = (oldSize until queue.size).toMutableList()
                                 newIndices.shuffle()
                                 shuffledIndices.addAll(newIndices)
                             }
                             Log.d("MusicPlayer", "AI Queue expanded with ${newSongs.size} personalized songs. Total queue: ${queue.size}")
-                            
-                            // VALIDATION LOGGING
+
                             Log.d("AICurationValidation", "Curation Complete. Accepted ${newSongs.size} songs from native AI.")
                             newSongs.take(3).forEach { s ->
                                 Log.d("AICurationValidation", " -> Sample Suggestion: ${s.title} by ${s.artist}")
@@ -3083,8 +2950,7 @@ object MusicPlayer {
     private fun extractVibeKeywords(title: String, metadata: String? = null): String {
         val keywords = mutableListOf<String>()
         val combined = (title + " " + (metadata ?: "")).lowercase()
-        
-        // Precise Vibe Detection (Moods, Genres, and Context)
+
         val vibeMap = mapOf(
             "lofi chill" to listOf("lofi", "lo-fi", "chill", "study", "relax"),
             "slowed reverb" to listOf("slowed", "reverb", "aesthetic"),
@@ -3108,15 +2974,12 @@ object MusicPlayer {
                 keywords.add(vibe)
             }
         }
-        
+
         return if (keywords.isEmpty()) "similar music vibe" else keywords.distinct().joinToString(" ")
     }
 
     var isAutoCurationEnabled by mutableStateOf(true)
 
-    /**
-     * Plays a full queue starting at `startIndex` (used by Home Quick Picks & section "Play all").
-     */
     fun playQueue(
         context: Context,
         songs: List<Song>,
@@ -3141,7 +3004,6 @@ object MusicPlayer {
         playbackErrorMessage = null
         isAutoCurationEnabled = !isFromFixedList
 
-        // Check if the user is playing a different song than the one that was restored
         if (pendingRestoreVideoId != null && song.videoId != pendingRestoreVideoId) {
             pendingRestorePosition = 0L
             pendingRestoreVideoId = null
@@ -3150,16 +3012,14 @@ object MusicPlayer {
             }
         }
 
-        // Handle Queue before fetching to ensure UI updates immediately
         if (playlist.isNotEmpty()) {
             queue.clear()
             queue.addAll(playlist)
             currentIndex = queue.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
         } else {
-            // Check if we are already playing this song to avoid unnecessary queue reset
+
             if (currentSong?.videoId != song.videoId) {
-                // Starting a new "solo" play (e.g. from search) should clear the queue
-                // to allow the AI-driven radio to populate a fresh personalized session.
+
                 queue.clear()
                 queue.add(song)
                 currentIndex = 0
@@ -3185,7 +3045,7 @@ object MusicPlayer {
         targetSongId = song.videoId
 
         val player = getInstance(context)
-        // Stop the player immediately so the user knows the previous song is gone
+
         player.stop()
         player.clearMediaItems()
         videoPlayer?.stop()
@@ -3193,7 +3053,7 @@ object MusicPlayer {
 
         isLoading = true
         currentPosition = 0L
-        // Commit UI state immediately for instant responsiveness on every skip tap
+
         currentSong = song
         duration = parseDurationToMs(song.durationText)
         highResThumbnailUrl = getHighResThumbnailUrl(song.thumbnailUrl)
@@ -3207,7 +3067,7 @@ object MusicPlayer {
 
         fetchJob = ioScope.launch {
             try {
-                // If user is tapping Next/Prev rapidly, coalesce intermediate taps before hitting network
+
                 if (debounceMs > 0L) {
                     delay(debounceMs)
                 }
@@ -3226,7 +3086,6 @@ object MusicPlayer {
                 wakeLock?.acquire(30000L)
                 if (wifiLock?.isHeld == false) wifiLock?.acquire()
 
-                // 0. Check for instant-resume cached audio file when resuming last played song after app reopen
                 val resumeCacheFile = getInstantResumeCacheFile(context, song.videoId)
                 if (song.videoId == pendingRestoreVideoId && resumeCacheFile.exists() && resumeCacheFile.length() > 32_000L) {
                     withContext(Dispatchers.Main) {
@@ -3239,7 +3098,6 @@ object MusicPlayer {
                     return@launch
                 }
 
-                // 1. Check for offline version first
                 val downloadedSong = database?.songDao()?.getDownloadByVideoId(song.videoId)
                 if (downloadedSong != null) {
                     val file = java.io.File(downloadedSong.filePath)
@@ -3259,7 +3117,6 @@ object MusicPlayer {
                     }
                 }
 
-                // 1b. Enforce Downloaded Music Only mode
                 if (settingsManager?.isDownloadedOnlyMode == true) {
                     Log.w("MusicPlayer", "Downloaded Music Only is ON; blocking online stream for ${song.title}")
                     withContext(Dispatchers.Main) {
@@ -3273,7 +3130,6 @@ object MusicPlayer {
                     return@launch
                 }
 
-                // 2. Fallback to network if not offline
                 if (!NetworkUtils.isNetworkAvailable(context)) {
                     Log.e("MusicPlayer", "Network unavailable, cannot fetch streaming URL.")
                     withContext(Dispatchers.Main) {
@@ -3311,7 +3167,6 @@ object MusicPlayer {
                     preferredVideoQuality = preferredQuality
                 )
 
-                // Abort immediately if the user skipped to another song while getStreamingUrl was running
                 if (!isActive || requestId != currentPlaybackRequestId || targetSongId != song.videoId) {
                     Log.d("MusicPlayer", "Discarding completed extraction for skipped song: ${song.title}")
                     return@launch
@@ -3417,7 +3272,6 @@ object MusicPlayer {
         val anchorRequestId = currentPlaybackRequestId
         val anchorSongId = currentSong?.videoId ?: return
 
-        // Count how many items are ahead of the current one in the timeline
         val currentIdx = player.currentMediaItemIndex
         val itemsAhead = player.mediaItemCount - 1 - currentIdx
 
@@ -3483,8 +3337,7 @@ object MusicPlayer {
                     streamUserAgents[result.url] = result.userAgent
                     result.videoUrl?.let { streamUserAgents[it] = result.userAgent }
                     withContext(Dispatchers.Main) {
-                        // CRITICAL GUARD: Verify the user has not skipped or started loading another song
-                        // while prefetch was running in the background!
+
                         if (!isActive ||
                             anchorRequestId != currentPlaybackRequestId ||
                             currentSong?.videoId != anchorSongId ||
@@ -3589,7 +3442,6 @@ object MusicPlayer {
         val isRapidPrev = (now - lastSkipTime) < 600L
         lastSkipTime = now
 
-        // Cancel all in-flight jobs immediately
         skipJob?.cancel()
         fetchJob?.cancel()
         prefetchJob?.cancel()
@@ -3599,7 +3451,6 @@ object MusicPlayer {
         val player = activePlayer
         val currentPos = player?.currentPosition ?: 0L
 
-        // Only restart current song if more than 3s in AND not double-tapping Previous rapidly
         if (!isRapidPrev && !isLoading && player?.currentMediaItem?.mediaId == currentSong?.videoId && currentPos > 3000) {
             player?.seekTo(0)
             Log.d("MusicPlayer", "playPrevious: Restarting current song (pos: $currentPos)")
@@ -3607,7 +3458,6 @@ object MusicPlayer {
             return
         }
 
-        // Logic check: if index is out of bounds due to queue change, reset to 0
         if (currentIndex < 0 || currentIndex >= queue.size) {
             currentIndex = 0
         }
@@ -3638,7 +3488,7 @@ object MusicPlayer {
         volumeFadeJob?.cancel()
         isFadingForSkip = false
         player.volume = baseVolume * userVolume
-        // Reset skip state to allow the mapping logic to take full control of this seek
+
         lastSponsorSeekTarget = -1L
         lastSponsorSeekAttemptTime = 0L
         cleanPositionAtSkipTrigger = 0L
@@ -3648,7 +3498,6 @@ object MusicPlayer {
         val activeSegments = if (settingsManager?.isSponsorBlockEnabled == true && isPlayingVideoSong) mergedSponsorSegments else emptyList()
         var rawPosition = cleanPosition
 
-        // Translate Clean UI position back to Raw Player position.
         for (seg in activeSegments) {
             if (rawPosition >= seg.first - 500) {
                 rawPosition += (seg.second - seg.first)
@@ -3661,9 +3510,8 @@ object MusicPlayer {
         player.seekTo(rawPosition)
         savePlaybackState()
 
-        // Reset video sync on seek to prevent stuttering/mismatch during the jump
         if (isVideoAvailable) {
-            videoSyncStartTime = System.currentTimeMillis() + 1500 // Slightly shorter delay for manual seeks
+            videoSyncStartTime = System.currentTimeMillis() + 1500
             videoPlayer?.playWhenReady = false
             videoPlayer?.seekTo(rawPosition)
         }
@@ -3671,16 +3519,14 @@ object MusicPlayer {
 
     fun togglePlayPause(context: Context) {
         val player = getInstance(context)
-        // Use MusicPlayer.isPlaying to track intent, as player.isPlaying is false during buffering/fetching.
-        // This allows the user to pause the playback intent before the streaming URL even arrives.
+
         if (this.isPlaying) {
             player.pause()
             videoPlayer?.pause()
             stopProgressUpdate()
         } else {
             if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED || player.mediaItemCount == 0) {
-                // If the player is idle or ended, we might want to reload the current song or next song.
-                // However, for simplicity, if currentSong exists, just prepare and play.
+
                 val song = currentSong
                 if (song != null && player.mediaItemCount == 0) {
                     fetchAndPlay(context, song)
@@ -3694,7 +3540,6 @@ object MusicPlayer {
             }
             startProgressUpdate(context)
 
-            // Ensure PlaybackService is running to maintain background continuity
             ensureServiceStarted(context)
         }
     }
@@ -3712,8 +3557,7 @@ object MusicPlayer {
         inactivePlayer?.clearMediaItems()
         videoPlayer?.stop()
         videoPlayer?.clearMediaItems()
-        
-        // Reset In-Memory Queue and indices
+
         queue.clear()
         shuffledIndices.clear()
         currentIndex = -1
@@ -3734,7 +3578,6 @@ object MusicPlayer {
     ) {
         targetSongId = song.videoId
 
-        // COMMIT STATE: Only now do we update the global currentSong for the UI
         currentSong = song
         currentIndex = if (playlist.isNotEmpty()) {
             playlist.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
@@ -3748,19 +3591,17 @@ object MusicPlayer {
         duration = parseDurationToMs(song.durationText)
         highResThumbnailUrl = getHighResThumbnailUrl(song.thumbnailUrl)
         currentSongDurationText = song.durationText
-        
+
         Log.d("MusicPlayer", "playOffline: Committing playback for ${song.title}")
 
-        // Ensure file actually exists before trying to play
         val file = java.io.File(filePath)
         if (!file.exists()) {
             Log.e("MusicPlayer", "playOffline FAILED: File does not exist at $filePath")
-            // Fallback to streaming if file is missing
+
             fetchAndPlay(context, song)
             return
         }
 
-        // Handle Queue
         if (playlist.isNotEmpty()) {
             queue.clear()
             queue.addAll(playlist)
@@ -3786,25 +3627,22 @@ object MusicPlayer {
         val mediaItem = MediaItem.Builder()
             .setUri(Uri.fromFile(file))
             .setMediaId(song.videoId)
-            .setMimeType(mimeType ?: "audio/mpeg") // Use stored mimeType or fallback to mp3
+            .setMimeType(mimeType ?: "audio/mpeg")
             .setMediaMetadata(metadata)
             .build()
 
         val startPosition = if (song.videoId == pendingRestoreVideoId) pendingRestorePosition else 0L
         pendingRestorePosition = 0L
         pendingRestoreVideoId = null
-        
+
         if (startPosition > 0) {
             player.setMediaItem(mediaItem, startPosition)
         } else {
             player.setMediaItem(mediaItem, true)
         }
 
-        // Reset volume for offline playback to avoid carrying over normalization from previous streams
         baseVolume = 1.0f
         player.volume = (baseVolume * userVolume).coerceIn(0f, 1f)
-
-        // Track most played removed from here - now at 50% in progress update
 
         refreshQueueIfLow()
 
@@ -3813,7 +3651,7 @@ object MusicPlayer {
 
         isLoading = false
         isPlaying = true
-        consecutiveErrors = 0 // Reset errors on successful load
+        consecutiveErrors = 0
         startProgressUpdate(context)
 
         ensureServiceStarted(context)
@@ -3831,7 +3669,6 @@ object MusicPlayer {
         var remainingMs = minutes * 60 * 1000L
         sleepTimerMillis = System.currentTimeMillis() + remainingMs
 
-        // Only count down while actively playing so pausing never ends playback early
         sleepTimerJob = mainScope.launch {
             while (remainingMs > 0L) {
                 delay(1000L)
@@ -3869,11 +3706,9 @@ object MusicPlayer {
     fun updateDvcState() {
         mainScope.launch {
             val settings = settingsManager ?: return@launch
-            
-            // Audio Focus behavior: 
-            // When DVC is ON, handleAudioFocus is false -> ExoPlayer won't pause/duck on notifications
+
             val handleAudioFocus = !settings.isDirectVolumeControlEnabled
-            
+
             val audioAttributes = AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
@@ -3881,7 +3716,7 @@ object MusicPlayer {
 
             activePlayer?.setAudioAttributes(audioAttributes, handleAudioFocus)
             inactivePlayer?.setAudioAttributes(audioAttributes, handleAudioFocus)
-            
+
             Log.d("MusicPlayer", "DVC State updated: ${settings.isDirectVolumeControlEnabled}, handleAudioFocus: $handleAudioFocus")
         }
     }
@@ -3913,7 +3748,7 @@ object MusicPlayer {
                 lastSponsorSeekTarget = -1L
                 isFadingForSkip = false
                 activePlayer?.volume = baseVolume * userVolume
-                sponsorSegmentsCache.clear() // Clear cache when disabled
+                sponsorSegmentsCache.clear()
                 Log.d("MusicPlayer", "SponsorBlock disabled instantly.")
             } else {
                 refreshSponsorSegments()
@@ -3973,8 +3808,6 @@ object MusicPlayer {
                     }
                 }
 
-                // If the current stream is an Art Track (- Topic) and we haven't resolved its official MV yet,
-                // look up the official Music Video in the background so switching to Video plays the real MV!
                 if ((currentResult?.isAudioOnly == true || initialVideoUrl.isNullOrBlank()) && !resolvedMvCache.containsKey(song.videoId)) {
                     val targetVidId = song.videoId
                     ioScope.launch {
@@ -4020,9 +3853,9 @@ object MusicPlayer {
     }
 
     fun refreshSponsorSegments() {
-        currentSong?.videoId?.let { 
+        currentSong?.videoId?.let {
             sponsorSegmentsCache.remove(it)
-            fetchSponsorSegments(it) 
+            fetchSponsorSegments(it)
         }
     }
 
@@ -4042,7 +3875,6 @@ object MusicPlayer {
             return
         }
 
-        // 1. Check in-memory cache
         sponsorSegmentsCache[videoId]?.let { cached ->
             if (!isPrefetch) {
                 applySponsorSegments(videoId, cached)
@@ -4050,7 +3882,6 @@ object MusicPlayer {
             return
         }
 
-        // 2. Check Database cache
         ioScope.launch {
             val dbEntry = database?.songDao()?.getSponsorSegmentsByVideoId(videoId)
             if (dbEntry != null) {
@@ -4069,7 +3900,6 @@ object MusicPlayer {
                 }
             }
 
-            // 3. Fetch from network if not in DB
             try {
                 val categoryList = mutableListOf<String>()
                 if (settingsManager?.skipSponsorMentions == true) categoryList.add("sponsor")
@@ -4094,11 +3924,10 @@ object MusicPlayer {
                     val segments = response.body() ?: emptyList()
                     val songDuration = (queue.find { it.videoId == videoId } ?: currentSong?.takeIf { it.videoId == videoId })
                         ?.let { parseDurationToMs(it.durationText) } ?: 0L
-                        
+
                     val merged = mergeSponsorSegments(segments, songDuration)
                     sponsorSegmentsCache[videoId] = merged
 
-                    // Persist to Database
                     database?.songDao()?.insertSponsorSegments(SponsorBlockCacheEntity(
                         videoId = videoId,
                         segmentsJson = Gson().toJson(merged)
@@ -4169,7 +3998,7 @@ object MusicPlayer {
             if (currentInShuffled != -1 && currentInShuffled + 1 < shuffledIndices.size) {
                 shuffledIndices[currentInShuffled + 1]
             } else if (this.repeatMode == Player.REPEAT_MODE_ALL && shuffledIndices.isNotEmpty()) {
-                // Return index 0 of the shuffled list
+
                 shuffledIndices[0]
             } else {
                 -1
@@ -4188,8 +4017,6 @@ object MusicPlayer {
     private fun mergeSponsorSegments(segments: List<SponsorSegment>, totalDurationMs: Long): List<Pair<Long, Long>> {
         if (segments.isEmpty()) return emptyList()
 
-        // Filter: Only skip segments that occur within the first or last 10 seconds of the track.
-        // This targets dialogues (intros/outros) and edge sponsor mentions while preserving music sections.
         val filtered = segments.filter { seg ->
             if (seg.segment.size < 2) return@filter false
             val startMs = (seg.segment[0] * 1000).toLong()
@@ -4248,7 +4075,7 @@ object MusicPlayer {
         scheduledVideoId = songId
 
         mainScope.launch {
-            // Wait for duration to be known (especially important for gapless transitions)
+
             var attempts = 0
             while (player.duration <= 1000 && attempts < 50) {
                 delay(100)
@@ -4258,13 +4085,12 @@ object MusicPlayer {
             val duration = player.duration
             if (duration <= 1000) {
                 Log.w("MusicPlayer", "Could not schedule triggers: Duration unknown for $songId")
-                scheduledVideoId = null // Allow retry
+                scheduledVideoId = null
                 return@launch
             }
 
             Log.d("MusicPlayer", "Scheduling triggers for $songId (Duration: $duration)")
 
-            // Gapless Pre-fetch Trigger (30s before end)
             if (settingsManager?.isCrossfadeEnabled == false && duration > 40000) {
                 player.createMessage(object : PlayerMessage.Target {
                     override fun handleMessage(messageType: Int, payload: Any?) {
@@ -4278,7 +4104,6 @@ object MusicPlayer {
                 .send()
             }
 
-            // Crossfade Trigger based on crossfadeDurationSeconds
             val crossfadeDuration = ((settingsManager?.crossfadeDurationSeconds ?: 5).coerceIn(1, 12) * 1000L)
 
             if (settingsManager?.isCrossfadeEnabled == true && duration > (crossfadeDuration + 3000L) && repeatMode != Player.REPEAT_MODE_ONE) {
@@ -4302,7 +4127,6 @@ object MusicPlayer {
             }
         }
     }
-
 
     private fun cacheCurrentSongForInstantResume(context: Context, song: Song, streamUrl: String, userAgent: String) {
         cachingStreamJob?.cancel()
@@ -4458,10 +4282,6 @@ object MusicPlayer {
         }
     }
 
-    /**
-     * Prefetches upcoming songs in the queue, computes their SponsorBlock and skip-silence trims,
-     * and arranges crossfade pre-buffering so every upcoming track plays instantaneously.
-     */
     private fun prefetchUpcomingQueueAndCrossfade(context: Context) {
         if (settingsManager?.isCrossfadeEnabled != true || settingsManager?.isGaplessRenderingEnabled == true) {
             prefetchNextSong(context)

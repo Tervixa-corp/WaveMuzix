@@ -7,10 +7,6 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 
-/**
- * OEM background execution & dynamic icon compatibility helper for
- * Vivo / OriginOS / FuntouchOS / iQOO and Xiaomi / HyperOS / MIUI devices.
- */
 object OemCompatHelper {
     val isVivoOrOriginOs: Boolean
         get() = Build.MANUFACTURER.equals("vivo", ignoreCase = true) ||

@@ -13,7 +13,7 @@ data class UnmatchedTrackEntry(
 
 @Serializable
 data class ImportedPlaylistReport(
-    val sourcePlatform: String, // "Spotify" | "M3U" | "CSV" | "YouTube Music"
+    val sourcePlatform: String,
     val playlistName: String,
     val importedAtEpochMs: Long = currentEpochMillis(),
     val totalTracks: Int,

@@ -60,7 +60,7 @@ fun NotificationsScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        // Header
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -92,7 +92,7 @@ fun NotificationsScreen(
         if (activeDownloads.isEmpty() && downloadHistory.isEmpty() && appNotifications.isEmpty()) {
             EmptyNotificationsView()
         } else {
-            // Notifications Content in Glass Container
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -122,7 +122,7 @@ fun NotificationsScreen(
                         }
                         items(appNotifications.distinctBy { it.id }, key = { it.id }) { notification ->
                             var showExpandedSheet by remember { mutableStateOf(false) }
-                            
+
                             AppNotificationCard(notification) {
                                 if (notification.type == NotificationType.UPDATE) {
                                     AppNotificationManager.triggerUpdateDialog = true

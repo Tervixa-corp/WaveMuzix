@@ -44,10 +44,6 @@ import androidx.compose.ui.unit.sp
 import com.tervixa.wavemuzix.model.Song
 import com.tervixa.wavemuzix.repository.HomeShelf
 
-/**
- * 4-row horizontal snap grid for "Quick picks" (WaveMuzix QuickPicks layout:
- * 44dp artwork, 56dp row height, active playing equalizer overlay, long-click + overflow menu).
- */
 @Composable
 fun WaveQuickPicksSection(
     title: String,
@@ -194,10 +190,6 @@ fun WaveQuickPicksRowItem(
     }
 }
 
-/**
- * Dynamic horizontal HomeShelf carousel rendering Songs, 16:9 Videos, Albums, Playlists, and Artists
- * in WaveMuzix's exact 160dp square / 16:9 video / circular artist card geometry.
- */
 @Composable
 fun WaveHomeShelfSection(
     shelf: HomeShelf,
@@ -299,10 +291,6 @@ fun WaveHomeShelfSection(
     }
 }
 
-/**
- * 160dp square Song card or 16:9 Music Video card with hover zoom, floating play button,
- * bouncy press, long-click + `⋮` overflow menu, and live playing equalizer.
- */
 @Composable
 fun WaveHomeSongCard(
     song: Song,
@@ -354,7 +342,6 @@ fun WaveHomeSongCard(
                 )
             }
 
-            // Overflow menu trigger pinned top-end on video cards for quick access
             if (isVideo) {
                 IconButton(
                     onClick = onMoreClick,
@@ -426,9 +413,6 @@ fun WaveHomeSongCard(
     }
 }
 
-/**
- * 160dp Album / Playlist square card with hover zoom & floating play indicator.
- */
 @Composable
 fun WaveHomePlaylistCard(
     title: String,
@@ -503,9 +487,6 @@ fun WaveHomePlaylistCard(
     }
 }
 
-/**
- * Circular 148dp Artist card matching WaveMuzix's Artist HomeItem.
- */
 @Composable
 fun WaveHomeArtistCard(
     name: String,

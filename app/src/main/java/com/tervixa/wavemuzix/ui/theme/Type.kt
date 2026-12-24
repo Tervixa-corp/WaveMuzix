@@ -22,11 +22,6 @@ import androidx.compose.ui.unit.sp
 import java.util.Locale
 import com.tervixa.wavemuzix.R
 
-/**
- * Bundled Inter modern minimal sans-serif font family (Regular, Medium, SemiBold, Bold).
- * Provides crisp, zero-latency rendering without cursive or decorative strokes, and
- * has proportionally balanced font sizes, line heights, and optical letter spacing.
- */
 val WaveModernFontFamily = FontFamily(
     Font(R.font.inter_regular, FontWeight.Normal),
     Font(R.font.inter_medium, FontWeight.Medium),
@@ -42,11 +37,6 @@ fun rememberPoppinsFontFamily(@Suppress("UNUSED_PARAMETER") context: Context = L
     return WaveModernFontFamily
 }
 
-/**
- * Clean, minimal, high-legibility typography scale tuned specifically for Inter's tall x-height.
- * Every tier has matched fontSize, lineHeight, and letterSpacing so titles, artist subtitles,
- * filter chips, and lyrics never clip or crowd.
- */
 @Composable
 fun buildWaveTypography(
     fontFamily: FontFamily = LocalPoppinsFontFamily.current,

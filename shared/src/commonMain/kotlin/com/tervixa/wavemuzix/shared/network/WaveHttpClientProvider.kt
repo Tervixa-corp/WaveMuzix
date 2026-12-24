@@ -10,11 +10,6 @@ import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.statement.bodyAsText
 
-/**
- * Multiplatform HTTP client coordinator backed by Ktor 3.1.0:
- * - Android & Desktop: OkHttp engine with HTTP/SOCKS5 proxy + DoH
- * - iOS: Darwin engine with system/proxy support
- */
 class WaveHttpClientProvider(
     private var proxyConfig: ProxyConfig = ProxyConfig(),
     private var dohProvider: DohProvider = DohProvider.DISABLED
@@ -48,10 +43,6 @@ class WaveHttpClientProvider(
     }
 }
 
-/**
- * Pure Kotlin LRC timestamp parser shared across all 5 OS targets.
- * Avoids per-recomposition Regex compilation by hoisting compiled patterns.
- */
 object LrcParser {
     private val LRC_LINE_REGEX = Regex("""\[(\d{2}):(\d{2})\.(\d{2,3})](.*)""")
     private val WORD_TAG_REGEX = Regex("""<\d{2}:\d{2}\.\d{2,3}>""")

@@ -13,12 +13,6 @@ import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/**
- * Centralized, proxy- and Secure-DNS-aware OkHttpClient provider.
- * Honors `SettingsManager.usingProxy`, `proxyType` (HTTP / SOCKS), `proxyHost`, `proxyPort`,
- * and `secureDnsMode` (Cloudflare / Google / Quad9 / AdGuard / Custom DoH) across streaming,
- * metadata, lyrics, and download pipelines without requiring an app restart.
- */
 object NetworkClientProvider {
     @Volatile
     private var appContext: Context? = null
@@ -137,7 +131,7 @@ object NetworkClientProvider {
                     } else {
                         Proxy.Type.HTTP
                     }
-                    // Use createUnresolved to avoid synchronous DNS lookup / NetworkOnMainThreadException on startup
+
                     runCatching {
                         builder.proxy(Proxy(javaProxyType, InetSocketAddress.createUnresolved(pHost, pPort)))
                     }
@@ -157,7 +151,7 @@ object NetworkClientProvider {
         return if (connectTimeoutSec == 12L && readTimeoutSec == 15L) {
             base
         } else {
-            // Shares the base ConnectionPool and Dispatcher without thrashing thread pools
+
             base.newBuilder()
                 .connectTimeout(connectTimeoutSec, TimeUnit.SECONDS)
                 .readTimeout(readTimeoutSec, TimeUnit.SECONDS)

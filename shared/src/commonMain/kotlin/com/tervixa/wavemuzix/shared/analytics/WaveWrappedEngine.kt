@@ -46,10 +46,10 @@ data class WrappedSummary(
 
 @Serializable
 data class ShareImageCardData(
-    val badge: String, // "SONG", "ALBUM", "PLAYLIST", "ARTIST", "LYRICS"
+    val badge: String,
     val title: String,
     val subtitle: String,
-    val footer: String = "WaveMuzix v2.5.0"
+    val footer: String = "WaveMuzix v2.6.0"
 )
 
 object WaveWrappedEngine {
@@ -76,7 +76,6 @@ object WaveWrappedEngine {
         val topArtist = byArtist.maxByOrNull { it.value }?.key ?: "Your Top Artist"
         val topSong = scoped.maxByOrNull { it.playCount }?.title ?: "Your Top Track"
 
-        // Real day-bucketed 365-day heatmap anchored to nowEpochMs
         val todayDayIndex = nowEpochMs / DAY_MS
         val dayBuckets = mutableMapOf<Long, Int>()
         scoped.forEach { song ->
@@ -90,7 +89,6 @@ object WaveWrappedEngine {
         }
         val last28Heatmap = yearlyHeatmap.takeLast(28)
 
-        // Compute current and longest listening streaks across the 365-day window
         var longestStreak = 0
         var running = 0
         yearlyHeatmap.forEach { count ->

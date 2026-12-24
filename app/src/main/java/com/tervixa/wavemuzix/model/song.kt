@@ -32,10 +32,7 @@ data class Song(
     val artists: List<SongArtist> = emptyList(),
     val isVideo: Boolean = false,
 ) {
-    /**
-     * Formatted string of all singer/artist names (e.g. "Arijit Singh, Shilpa Rao, Pritam")
-     * for display below the song title across Player, Home, Search, Playlist, Artist, and Library screens.
-     */
+
     val displayArtists: String
         get() {
             val safeList = (artists as List<SongArtist?>?)?.mapNotNull { it?.name?.trim()?.takeIf { n -> n.isNotEmpty() } }.orEmpty()
@@ -50,11 +47,6 @@ data class Song(
             return fallback.ifEmpty { "Unknown Artist" }
         }
 
-    /**
-     * Null-safe equals & hashCode to prevent NullPointerException when Gson deserializes
-     * cached Song objects via Unsafe.allocateInstance() from older schema JSON where
-     * newly added or optional fields (such as [artists] or [videoId]) may be null in memory.
-     */
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Song) return false
@@ -126,10 +118,6 @@ fun isRecordLabelOrChannelName(name: String?): Boolean {
     return false
 }
 
-/**
- * Normalizes a [Song] instance deserialized by Gson so that any field left null by
- * `Unsafe.allocateInstance()` is replaced with a valid non-null value.
- */
 @Suppress("USELESS_ELVIS", "UNCHECKED_CAST")
 fun Song.sanitized(): Song {
     val safeVideoId = (videoId as String?) ?: (id as String?) ?: ""
@@ -170,12 +158,6 @@ fun Song.sanitized(): Song {
     return base.copy(artist = formattedArtistString, artists = resolvedArtists)
 }
 
-/**
- * Multi-singer/artist extractor:
- * Splits a song's artist field and featured-artist / pipe-separated credits into individual
- * selectable [SongArtist] entries (e.g., "Arijit Singh, Shilpa Rao, Anirudh Ravichander"),
- * automatically filtering out YouTube record-label uploader names like "T-Series" or "Sony Music".
- */
 @Suppress("USELESS_ELVIS", "UNCHECKED_CAST")
 fun Song.parseArtists(
     fallbackChannelName: String? = null,
@@ -223,14 +205,12 @@ fun Song.parseArtists(
         option = RegexOption.IGNORE_CASE
     )
 
-    // 1. Add existing non-label artists first
     existingArtists.forEach { art ->
         art.name.split(splitRegex).forEachIndexed { idx, part ->
             addCandidate(part, if (idx == 0) art.id else null)
         }
     }
 
-    // 2. Parse safeArtist if it's not a pure record-label channel name
     if (!isRecordLabelOrChannelName(safeArtist)) {
         val rawArtistParts = safeArtist
             .replace(Regex(" - Topic$", RegexOption.IGNORE_CASE), "")
@@ -244,7 +224,6 @@ fun Song.parseArtists(
         }
     }
 
-    // 3. Inspect title for (feat. X) / [ft. Y] credits
     val featRegex = Regex(
         pattern = "[\\(\\[](?:feat\\.?|ft\\.?|with|prod\\.?\\s*by)\\s+([^\\)\\]]+)[\\)\\]]",
         option = RegexOption.IGNORE_CASE
@@ -256,7 +235,6 @@ fun Song.parseArtists(
         }
     }
 
-    // 4. Also check inline "feat. X" or "ft. X" outside parentheses
     val inlineFeatRegex = Regex(
         pattern = "\\b(?:feat\\.?|ft\\.?)\\s+([^|\\-\\(\\[]+)",
         option = RegexOption.IGNORE_CASE
@@ -268,12 +246,10 @@ fun Song.parseArtists(
         }
     }
 
-    // 5. If artist was a record label (e.g. T-Series, Sony Music) or title has pipe/hyphen segments,
-    // extract singer credits from "Song | Movie | Singer 1, Singer 2 | Composer"
     if (result.isEmpty() || isRecordLabelOrChannelName(safeArtist)) {
         if (safeTitle.contains("|")) {
             val pipeParts = safeTitle.split("|").map { it.trim() }.filter { it.isNotEmpty() }
-            // Skip index 0 (which is the song title) and inspect subsequent segments for singers
+
             pipeParts.drop(1).forEach { segment ->
                 segment.split(splitRegex).forEach { candidate ->
                     addCandidate(candidate, null)
@@ -291,7 +267,6 @@ fun Song.parseArtists(
         }
     }
 
-    // 6. Fallback to channel name only if no singer could be extracted
     if (result.isEmpty()) {
         if (fallbackChannelName != null && !isRecordLabelOrChannelName(fallbackChannelName)) {
             addCandidate(fallbackChannelName, fallbackChannelId ?: artistId, allowLabelFallback = true)

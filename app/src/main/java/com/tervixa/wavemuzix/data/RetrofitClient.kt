@@ -17,9 +17,6 @@ object RetrofitClient {
             .create(SponsorBlockApiService::class.java)
     }
 
-    /**
-     * Returns the centralized proxy- and Secure-DNS-aware OkHttpClient.
-     */
     fun getOkHttpClient(): OkHttpClient {
         return NetworkClientProvider.getClient(connectTimeoutSec = 30L, readTimeoutSec = 30L)
             .newBuilder()

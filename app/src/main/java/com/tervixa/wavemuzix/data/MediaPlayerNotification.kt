@@ -40,8 +40,7 @@ class MediaPlayerNotification(private val context: Context) {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            
-            // Check if channel already exists with different settings
+
             val existingChannel = manager.getNotificationChannel(CHANNEL_ID)
             if (existingChannel != null && existingChannel.importance == NotificationManager.IMPORTANCE_NONE) {
                 manager.deleteNotificationChannel(CHANNEL_ID)
@@ -112,7 +111,7 @@ class MediaPlayerNotification(private val context: Context) {
         thumbnailUrl: String? = null
     ) {
         if (isReleased) return
-        // 1. Update text immediately to avoid UI lag/freeze
+
         runCatching {
             val initialNotification = buildNotification(mediaSession, title, artist, null)
             notificationManager.notify(NOTIFICATION_ID, initialNotification)
@@ -126,21 +125,18 @@ class MediaPlayerNotification(private val context: Context) {
             return
         }
 
-        // If it's the same URL, we already updated text, no need to reload same image
         if (thumbnailUrl == lastThumbnailUrl) return
-        
-        // Cancel previous load if any
+
         currentGlideTarget?.let { target ->
             runCatching { Glide.with(context.applicationContext).clear(target) }
         }
         lastThumbnailUrl = thumbnailUrl
 
-        // 2. Load the artwork in background and update again when ready
         val target = object : CustomTarget<Bitmap>() {
             override fun onResourceReady(resource: Bitmap, transition: Transition<in Bitmap>?) {
                 if (isReleased || lastThumbnailUrl != thumbnailUrl) return
                 runCatching {
-                    // Re-fetch current title/artist in case they changed during image load
+
                     val currentMetadata = mediaSession.player.mediaMetadata
                     val currentTitle = currentMetadata.title?.toString() ?: title
                     val currentArtist = currentMetadata.artist?.toString() ?: artist

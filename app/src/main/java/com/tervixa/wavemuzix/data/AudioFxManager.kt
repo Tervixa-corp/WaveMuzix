@@ -17,13 +17,6 @@ import androidx.compose.runtime.setValue
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/**
- * WaveMuzix Built-In AudioFX Equalizer & DSP Engine:
- * - Provides 10-band graphic EQ mapped dynamically to hardware `android.media.audiofx.Equalizer` bands
- * - Includes all 22 built-in EQ presets (`Flat`, `Bass booster`, `Acoustic`, `Pop`, `Rock`, `Vocal booster`, etc.)
- * - Includes hardware `BassBoost`, `Virtualizer` (3D Spatializer), and `LoudnessEnhancer` (Preamp)
- * - Never fails with "Open System Equalizer failed" because the built-in equalizer sheet opens directly in-app!
- */
 object AudioFxManager {
     val FREQUENCY_LABELS = listOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
 
@@ -56,9 +49,9 @@ object AudioFxManager {
     var isEnabled by mutableStateOf(false)
     var currentPreset by mutableStateOf("Flat")
     val bandGainsDb = mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
-    var bassBoostStrength by mutableIntStateOf(0) // 0..1000
-    var virtualizerStrength by mutableIntStateOf(0) // 0..1000
-    var preampDb by mutableFloatStateOf(0f) // -30f..+8f
+    var bassBoostStrength by mutableIntStateOf(0)
+    var virtualizerStrength by mutableIntStateOf(0)
+    var preampDb by mutableFloatStateOf(0f)
 
     private var hardwareEq: Equalizer? = null
     private var hardwareBassBoost: BassBoost? = null
@@ -200,7 +193,6 @@ object AudioFxManager {
         applyCurrentStateToHardware()
     }
 
-    /** Returns linear volume attenuation factor (0.03f..1f) when preampDb is negative (-30..0 dB). */
     fun preampVolumeFactor(): Float {
         if (!isEnabled || preampDb >= -0.1f) return 1f
         return 10f.pow(preampDb / 20f).coerceIn(0.0316f, 1f)
@@ -226,10 +218,6 @@ object AudioFxManager {
         settings.builtInEqBandsCsv = bandGainsDb.joinToString(",") { "%.1f".format(java.util.Locale.US, it) }
     }
 
-    /**
-     * Opens the Built-In Equalizer sheet by default, or attempts the system equalizer intent if
-     * explicitly configured and falls back cleanly to the Built-In Equalizer if no system equalizer exists.
-     */
     fun openEqualizer(context: Context, audioSessionId: Int) {
         ensureLoaded(context)
         if (audioSessionId > 0) {
@@ -250,7 +238,7 @@ object AudioFxManager {
             } catch (_: Exception) {
             }
         }
-        // Always open the Built-In Equalizer Sheet!
+
         showEqualizerSheet = true
     }
 

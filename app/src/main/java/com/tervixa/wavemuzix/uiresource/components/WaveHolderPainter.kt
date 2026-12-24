@@ -29,10 +29,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tervixa.wavemuzix.R
 
-/**
- * Official WaveMuzix vector logo placeholder painter — never uses generic icons or third-party assets.
- * Switches cleanly between dark and light official minimal foreground vectors.
- */
 @Composable
 fun rememberWaveHolderPainter(isDark: Boolean = LocalIsDarkTheme.current): Painter {
     val resId = if (isDark) {
@@ -43,9 +39,6 @@ fun rememberWaveHolderPainter(isDark: Boolean = LocalIsDarkTheme.current): Paint
     return painterResource(id = resId)
 }
 
-/**
- * Branded WaveMuzix fallback tile displayed whenever artwork is missing or failed to load.
- */
 @Composable
 fun WaveLogoPlaceholderBox(
     modifier: Modifier = Modifier,
@@ -78,10 +71,6 @@ fun WaveLogoPlaceholderBox(
     }
 }
 
-/**
- * 2x2 Playlist Collage thumbnail backed by Glide Compose (`WaveArtworkImage`) with official
- * WaveMuzix logo fallback when fewer than 4 artworks are available.
- */
 @Composable
 fun WavePlaylistCollageThumbnail(
     artworkUrls: List<String>,
@@ -147,10 +136,6 @@ fun WavePlaylistCollageThumbnail(
     }
 }
 
-/**
- * 5-image mosaic collage for Featured / Daily Mix cards (1 hero tile on left + 2x2 grid on right),
- * gracefully falling back to 2x2 collage or official WaveMuzix logo placeholder.
- */
 @Composable
 fun WaveFiveImagesComponent(
     artworkUrls: List<String>,

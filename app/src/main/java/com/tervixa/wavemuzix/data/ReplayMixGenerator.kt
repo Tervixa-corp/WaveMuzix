@@ -4,11 +4,6 @@ import com.tervixa.wavemuzix.data.database.SongDao
 import com.tervixa.wavemuzix.model.Song
 import kotlinx.coroutines.flow.first
 
-/**
- * Generates a daily-refreshing Replay Mix from Room `PlayEventEntity` history:
- * prioritizes top-played tracks from the last 7 days, then fills with top tracks
- * from the last 30 days, and falls back to overall most-played songs.
- */
 object ReplayMixGenerator {
 
     private const val DAY_MS = 24L * 60L * 60L * 1000L

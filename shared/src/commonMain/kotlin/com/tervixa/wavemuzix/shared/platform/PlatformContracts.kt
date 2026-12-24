@@ -25,11 +25,11 @@ enum class PlatformPerformanceTier {
 }
 
 enum class MotionProfile {
-    /** Android: full M3 Expressive peer-tab fade+scale & drill-in slide */
+
     EXPRESSIVE,
-    /** iOS: interactive swipe-back friendly transitions */
+
     IOS_INTERACTIVE_BACK,
-    /** Desktop (macOS/Windows/Linux): fast pointer/keyboard transitions */
+
     DESKTOP_FAST
 }
 

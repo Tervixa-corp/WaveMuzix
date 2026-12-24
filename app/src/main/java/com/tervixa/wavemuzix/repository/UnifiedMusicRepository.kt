@@ -7,11 +7,6 @@ class UnifiedMusicRepository(
     val audioStreamRepository: AudioStreamRepository,
 ) {
 
-    /**
-     * METADATA & UI NAVIGATION LAYER
-     * All UI data fetching is routed directly to YouTubeRepository & SpotifyRepository.
-     */
-
     suspend fun getSearchSuggestions(query: String, cookies: String?): List<String> =
         youtubeRepository.getSearchSuggestions(query, cookies)
 
@@ -122,9 +117,6 @@ class UnifiedMusicRepository(
         return null
     }
 
-    /**
-     * AUDIO STREAM RESOLUTION LAYER
-     */
     suspend fun getStreamingUrl(
         videoId: String,
         cookies: String?,
