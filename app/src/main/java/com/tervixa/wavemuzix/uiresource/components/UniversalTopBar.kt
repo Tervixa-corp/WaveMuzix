@@ -142,7 +142,7 @@ fun UniversalTopBar(
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
-                                    text = "Wave Muzix",
+                                    text = "WaveMuzix",
                                     style = MaterialTheme.typography.headlineMedium.copy(
                                         fontSize = 21.sp,
                                         fontWeight = FontWeight.Bold,

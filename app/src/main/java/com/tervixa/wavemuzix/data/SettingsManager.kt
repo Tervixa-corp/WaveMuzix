@@ -48,6 +48,7 @@ class SettingsManager(context: Context) {
         reactiveAnimatedLyricsBackground = animatedLyricsBackground
         reactiveBassReactiveLyricsBackground = bassReactiveLyricsBackground
         reactiveIsDataSaverEnabled = isDataSaverEnabled
+        reactiveIsDownloadedOnlyMode = isDownloadedOnlyMode
         reactivePreferredVideoQuality = preferredVideoQuality
     }
 
@@ -755,6 +756,7 @@ class SettingsManager(context: Context) {
         var reactiveAnimatedLyricsBackground by mutableStateOf(true)
         var reactiveBassReactiveLyricsBackground by mutableStateOf(false)
         var reactiveIsDataSaverEnabled by mutableStateOf(false)
+        var reactiveIsDownloadedOnlyMode by mutableStateOf(false)
         var reactivePreferredVideoQuality by mutableStateOf("Auto (Recommended)")
     }
 }

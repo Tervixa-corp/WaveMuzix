@@ -11,7 +11,11 @@ import com.tervixa.wavemuzix.data.FirebaseSyncManager
 import com.tervixa.wavemuzix.data.MusicPlayer
 import com.tervixa.wavemuzix.data.SettingsManager
 import com.tervixa.wavemuzix.repository.HomeResponse
+import com.tervixa.wavemuzix.repository.HomeChartResponse
+import com.tervixa.wavemuzix.repository.HomeFilterChip
+import com.tervixa.wavemuzix.repository.HomeMoodCategory
 import com.tervixa.wavemuzix.repository.HomeShelf
+import com.tervixa.wavemuzix.uiresource.components.WaveMoodDefaults
 import com.google.gson.Gson
 import com.tervixa.wavemuzix.repository.UnifiedMusicRepository
 import com.tervixa.wavemuzix.model.Song
@@ -43,6 +47,23 @@ class MainViewModel : ViewModel() {
     val albums = mutableStateListOf<Map<String, String>>()
     var continuationToken by mutableStateOf<String?>(null)
     var isLoadingMore by mutableStateOf(false)
+
+    // WaveMuzix Home filter chip, Charts, Moods & Error live state
+    var selectedHomeFilter by mutableStateOf(HomeFilterChip.ALL)
+    var isLoadingFilter by mutableStateOf(false)
+    val filteredShelves = mutableStateListOf<HomeShelf>()
+    val filteredQuickPicks = mutableStateListOf<Song>()
+    var isHomeError by mutableStateOf(false)
+
+    var chartCountryCode by mutableStateOf("ZZ")
+    var homeCharts by mutableStateOf<HomeChartResponse?>(null)
+    var isLoadingCharts by mutableStateOf(false)
+    val moodsAndMoments = mutableStateListOf<HomeMoodCategory>().apply {
+        addAll(WaveMoodDefaults.defaultCategories)
+    }
+
+    private var filterFetchJob: kotlinx.coroutines.Job? = null
+    private var chartsFetchJob: kotlinx.coroutines.Job? = null
 
     private var userLocation: String? = null
 
@@ -409,7 +430,109 @@ class MainViewModel : ViewModel() {
         }
     }
     
+    /**
+     * Switches the active HomeScreen mood/category filter chip with LRU cache hit + animated loading state.
+     */
+    fun selectHomeFilter(
+        context: Context,
+        repository: UnifiedMusicRepository,
+        chip: HomeFilterChip,
+        forceRefresh: Boolean = false,
+    ) {
+        if (chip == HomeFilterChip.ALL) {
+            filterFetchJob?.cancel()
+            selectedHomeFilter = HomeFilterChip.ALL
+            isLoadingFilter = false
+            filteredShelves.clear()
+            filteredQuickPicks.clear()
+            return
+        }
+
+        selectedHomeFilter = chip
+        val settingsManager = SettingsManager(context)
+        val location = userLocation ?: settingsManager.userLocation
+
+        if (!forceRefresh) {
+            val cached = repository.getCachedHomeFilter(chip, location)
+            if (cached != null) {
+                filteredQuickPicks.clear()
+                filteredQuickPicks.addAll(cached.quickPicks)
+                filteredShelves.clear()
+                filteredShelves.addAll(cached.shelves)
+                isLoadingFilter = false
+                return
+            }
+        }
+
+        filterFetchJob?.cancel()
+        filterFetchJob = viewModelScope.launch {
+            isLoadingFilter = true
+            try {
+                val cookies = CookieManager(context).getCookies()
+                val response = withContext(Dispatchers.IO) {
+                    repository.fetchHomeFiltered(
+                        chip = chip,
+                        cookies = cookies,
+                        selectedLanguages = settingsManager.selectedLanguages,
+                        location = location,
+                        forceRefresh = forceRefresh,
+                    )
+                }
+                if (selectedHomeFilter == chip) {
+                    filteredQuickPicks.clear()
+                    filteredQuickPicks.addAll(response.quickPicks)
+                    filteredShelves.clear()
+                    filteredShelves.addAll(response.shelves)
+                }
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Filter fetch failed for ${chip.id}: ${e.message}")
+            } finally {
+                if (selectedHomeFilter == chip) {
+                    isLoadingFilter = false
+                }
+            }
+        }
+    }
+
+    /**
+     * Loads or switches the country-scoped Charts section on HomeScreen.
+     */
+    fun selectChartCountry(
+        context: Context,
+        repository: UnifiedMusicRepository,
+        countryCode: String,
+    ) {
+        if (countryCode.equals(chartCountryCode, ignoreCase = true) && homeCharts != null) return
+        chartCountryCode = countryCode
+        loadHomeCharts(context, repository, forceRefresh = true)
+    }
+
+    fun loadHomeCharts(
+        context: Context,
+        repository: UnifiedMusicRepository,
+        forceRefresh: Boolean = false,
+    ) {
+        if (!forceRefresh && homeCharts != null) return
+        chartsFetchJob?.cancel()
+        chartsFetchJob = viewModelScope.launch {
+            isLoadingCharts = true
+            try {
+                val cookies = CookieManager(context).getCookies()
+                val result = withContext(Dispatchers.IO) {
+                    repository.fetchHomeCharts(chartCountryCode, cookies)
+                }
+                homeCharts = result
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Charts fetch failed: ${e.message}")
+            } finally {
+                isLoadingCharts = false
+            }
+        }
+    }
+
     override fun onCleared() {
+        filterFetchJob?.cancel()
+        chartsFetchJob?.cancel()
         super.onCleared()
         // Ensure any heavy sync or data fetch is cancelled
         FirebaseSyncManager.resetSyncStatus()

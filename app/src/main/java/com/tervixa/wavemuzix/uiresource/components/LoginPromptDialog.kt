@@ -70,7 +70,7 @@ fun LoginPromptDialog(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_app_icon),
-                        contentDescription = "Wave Muzix Icon",
+                        contentDescription = "WaveMuzix Icon",
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(20.dp)),
@@ -81,7 +81,7 @@ fun LoginPromptDialog(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Sign in to Wave Muzix",
+                    text = "Sign in to WaveMuzix",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,

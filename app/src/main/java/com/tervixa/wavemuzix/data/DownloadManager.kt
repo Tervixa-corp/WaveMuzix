@@ -229,7 +229,7 @@ object DownloadManager {
             put(MediaStore.Audio.Media.ARTIST, song.artist)
             put(MediaStore.Audio.Media.MIME_TYPE, finalMimeType)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/Wave Muzix")
+                put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/WaveMuzix")
                 put(MediaStore.Audio.Media.IS_PENDING, 1)
             }
         }
@@ -269,7 +269,7 @@ object DownloadManager {
                         
                         id3v2Tag.title = song.title
                         id3v2Tag.artist = song.artist
-                        id3v2Tag.album = "Wave Muzix"
+                        id3v2Tag.album = "WaveMuzix"
                         
                         var imageData: ByteArray? = null
                         song.thumbnailPath?.let { path ->

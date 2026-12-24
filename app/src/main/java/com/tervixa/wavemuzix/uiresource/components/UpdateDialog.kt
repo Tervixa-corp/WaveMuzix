@@ -76,7 +76,7 @@ fun UpdateDialog(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.ic_app_icon),
-                        contentDescription = "Wave Muzix Icon",
+                        contentDescription = "WaveMuzix Icon",
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(24.dp)),

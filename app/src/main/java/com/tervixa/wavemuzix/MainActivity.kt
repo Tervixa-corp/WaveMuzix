@@ -438,7 +438,10 @@ class MainActivity : ComponentActivity() {
                                                         onManageAccountClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("manage_account") },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,
                                                         viewModel = mainViewModel,
-                                                        onScrolling = { isScrolledToTop = it }
+                                                        onScrolling = { isScrolledToTop = it },
+                                                        onAnalyticsClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("analytics") },
+                                                        onRadioBuilderClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("radio_builder") },
+                                                        onOpenDownloaded = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("library") }
                                                     )
                                                 }
                                                 composable("search") {

@@ -1,4 +1,4 @@
-# Baseline Profile for Wave Muzix
+# Baseline Profile for WaveMuzix
 # Startup Path
 Lcom/tervixa/wavemuzix/MainActivity;
 Lcom/tervixa/wavemuzix/WaveMuzixApp;

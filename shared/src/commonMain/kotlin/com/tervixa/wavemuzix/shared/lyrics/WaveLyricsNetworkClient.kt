@@ -345,7 +345,7 @@ class WaveLyricsNetworkClient(
                     val url = "${providerEndpoint(provider)}/models/$safeModel:generateContent"
                     val body = """{"contents":[{"parts":[{"text":${json.encodeToString(prompt)}}]}]}"""
                     val resp = httpClient.post(url) {
-                        header("x-goog-api-key", apiKey!!.exposeForTransport())
+                        header("x-goog-api-key", apiKey?.exposeForTransport().orEmpty())
                         contentType(ContentType.Application.Json)
                         setBody(body)
                     }
@@ -360,7 +360,7 @@ class WaveLyricsNetworkClient(
                     val url = "${providerEndpoint(provider)}/messages"
                     val body = """{"model":${json.encodeToString(model)},"max_tokens":2048,"messages":[{"role":"user","content":${json.encodeToString(prompt)}}]}"""
                     val resp = httpClient.post(url) {
-                        header("x-api-key", apiKey!!.exposeForTransport())
+                        header("x-api-key", apiKey?.exposeForTransport().orEmpty())
                         header("anthropic-version", "2023-06-01")
                         contentType(ContentType.Application.Json)
                         setBody(body)

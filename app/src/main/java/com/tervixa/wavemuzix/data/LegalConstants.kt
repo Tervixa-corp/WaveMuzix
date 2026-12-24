@@ -5,10 +5,10 @@ object LegalConstants {
 🔒 PRIVACY POLICY
 Last Updated: August 2026
 
-At Tervixa-Corp and Tervixa Forge, we believe in total transparency and user trust. This Privacy Policy details exactly how Wave Muzix handles user permissions, data access, and device security to keep your music streaming secure.
+At Tervixa-Corp and Tervixa Forge, we believe in total transparency and user trust. This Privacy Policy details exactly how WaveMuzix handles user permissions, data access, and device security to keep your music streaming secure.
 
 1. Application Sourcing & Third-Party Services
-YouTube API Services: Wave Muzix utilizes internal API architecture to query public music data and streaming URLs. By using this app, you agree to the YouTube Terms of Service (https://www.youtube.com/t/terms).
+YouTube API Services: WaveMuzix utilizes internal API architecture to query public music data and streaming URLs. By using this app, you agree to the YouTube Terms of Service (https://www.youtube.com/t/terms).
 SponsorBlock Integration: The app integrates the SponsorBlock API to identify and skip non-music segments (sponsors, intros) in YouTube-sourced audio. Segment data is fetched anonymously.
 Lyrics Providers: Synchronized and plain lyrics are fetched from third-party providers including LRCLIB, Netease, and Alsong. No personal identifiers are shared with these services.
 Google Privacy Policy: Project infrastructure complies with Google’s framework. Review it at https://www.google.com/policies/privacy.
@@ -16,7 +16,7 @@ Cloud Sync & Firebase: If you opt-in to "Manage Account," your library (favorite
 No Third-Party Sale: We do not sell or monetize personal user information with external advertising networks.
 
 2. Device Permissions and Data Usage
-Wave Muzix requests specific runtime permissions to enable advanced playback:
+WaveMuzix requests specific runtime permissions to enable advanced playback:
 Microphone Access: Used for real-time music visualizers. Audio frequency data is processed locally and is NEVER recorded, stored, or transmitted.
 Notifications & Foreground Service: Required to maintain a Media3 session for lock-screen controls and background playback stability.
 Wake Lock: Used to prevent system sleep during critical background tasks like audio crossfading, prefetching, and downloads.
@@ -37,10 +37,10 @@ If you use the feedback or support features, your email and provided information
 📝 TERMS AND CONDITIONS
 Last Updated: August 2026
 
-Welcome to Wave Muzix, developed and operated by Tervixa-Corp and Tervixa Forge. Please read these Terms and Conditions carefully before exploring our platform.
+Welcome to WaveMuzix, developed and operated by Tervixa-Corp and Tervixa Forge. Please read these Terms and Conditions carefully before exploring our platform.
 
 1. Description of Service
-Wave Muzix provides a high-fidelity music streaming, downloading, and playback platform. We offer a unified repository system pulling from YouTube and utilize SponsorBlock technology to enhance the listening experience by skipping non-music segments. The service is provided free of charge for personal use.
+WaveMuzix provides a high-fidelity music streaming, downloading, and playback platform. We offer a unified repository system pulling from YouTube and utilize SponsorBlock technology to enhance the listening experience by skipping non-music segments. The service is provided free of charge for personal use.
 
 2. Use of App Capabilities
 System Resource Access: Users acknowledge that features like real-time liquid glass, responsive crossfading, and prefetching require local processor power and background WakeLock maintenance.
@@ -51,7 +51,7 @@ Software Ownership: All custom Android Studio frameworks, specialized UI compone
 Content Sourcing: Audio streams, thumbnail art, and lyrics fetched via third-party APIs belong to their respective creators and hosting platforms.
 
 4. Service Continuity & Updates
-Updates are engineered to prevent thread bottlenecks and UI drops. However, Wave Muzix is provided "as-is." We are not liable for carrier data costs or OS-specific rendering bugs (e.g., shader limits on older devices).
+Updates are engineered to prevent thread bottlenecks and UI drops. However, WaveMuzix is provided "as-is." We are not liable for carrier data costs or OS-specific rendering bugs (e.g., shader limits on older devices).
 
 5. System Security & Fair Use
 Any attempt to reverse-engineer core streaming endpoints or maliciously disrupt the repository network will result in a block. Users agree not to exploit the internal API parser for non-personal use.

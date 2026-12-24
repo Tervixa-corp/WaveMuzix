@@ -302,7 +302,7 @@ fun LoginScreen(
                         painter = painterResource(
                             id = if (isDarkTheme) R.drawable.ic_app_icon_dark else R.drawable.ic_app_icon_light
                         ),
-                        contentDescription = "Wave Muzix Logo",
+                        contentDescription = "WaveMuzix Logo",
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(RoundedCornerShape(24.dp)),

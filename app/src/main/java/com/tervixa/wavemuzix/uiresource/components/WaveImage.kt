@@ -382,5 +382,5 @@ fun WaveArtworkImage(
 
 @Composable
 fun rememberWavePlaceholderPainter(isVideo: Boolean = false): Painter {
-    return painterResource(if (isVideo) R.drawable.holder_video else R.drawable.holder_square)
+    return rememberWaveHolderPainter(isDark = LocalIsDarkTheme.current)
 }

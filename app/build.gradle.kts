@@ -69,8 +69,8 @@ android {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 36
-        versionCode = 29
-        versionName = "2.4.0"
+        versionCode = 30
+        versionName = "2.5.0"
 
         // All secrets and external service endpoints are injected via local.properties or CI env vars.
         // Never commit real credentials to version control. See local.properties.example.

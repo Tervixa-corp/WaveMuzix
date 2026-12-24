@@ -60,7 +60,7 @@ fun LegalConsentScreen(
         )
         
         Text(
-            text = "Please review and accept our policies to continue using Wave Muzix.",
+            text = "Please review and accept our policies to continue using WaveMuzix.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             modifier = Modifier.padding(vertical = 8.dp),

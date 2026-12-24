@@ -1,8 +1,8 @@
 package com.tervixa.wavemuzix.data
 
-import android.media.AudioManager
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
@@ -3113,6 +3113,27 @@ object MusicPlayer {
     }
 
     var isAutoCurationEnabled by mutableStateOf(true)
+
+    /**
+     * Plays a full queue starting at `startIndex` (used by Home Quick Picks & section "Play all").
+     */
+    fun playQueue(
+        context: Context,
+        songs: List<Song>,
+        startIndex: Int = 0,
+        cookies: String? = null,
+        isFromFixedList: Boolean = false,
+    ) {
+        if (songs.isEmpty()) return
+        val safeIndex = startIndex.coerceIn(0, songs.lastIndex)
+        playSong(
+            context = context,
+            song = songs[safeIndex],
+            playlist = songs,
+            cookies = cookies,
+            isFromFixedList = isFromFixedList,
+        )
+    }
 
     fun playSong(context: Context, song: Song, playlist: List<Song> = emptyList(), cookies: String? = null, isFromFixedList: Boolean = false) {
         if (cookies != null) this.cookies = cookies

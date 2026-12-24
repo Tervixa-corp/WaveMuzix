@@ -1924,11 +1924,23 @@ class YouTubeRepository {
      * logged-in Connect cookies (`SAPISIDHASH` auth) when connected, or non-logged-in visitor
      * metadata when not connected via the `HomePage` scraping pipeline.
      */
-    private suspend fun scrapeFEmusicHome(cookies: String?): HomeResponse? {
+    private val homeFilterCache = HomeFilterLruCache()
+
+    fun getCachedHomeFilter(chip: HomeFilterChip, location: String?): HomeResponse? =
+        homeFilterCache.get("${chip.id}_${location.orEmpty()}")
+
+    fun clearHomeFilterCache() {
+        homeFilterCache.clear()
+    }
+
+    private suspend fun scrapeFEmusicHome(cookies: String?, params: String? = null): HomeResponse? {
         try {
             val payload = JSONObject().apply {
                 put("context", buildWebRemixContextJson())
                 put("browseId", "FEmusic_home")
+                if (!params.isNullOrBlank()) {
+                    put("params", params)
+                }
             }
             val firstRoot = postWebRemix("browse", payload, cookies) ?: return null
 
@@ -2282,6 +2294,135 @@ class YouTubeRepository {
                 albums = mergedAlbums,
                 shelves = mergedShelves,
                 continuation = scrapedHome?.continuation,
+            )
+        }
+    }
+
+    /**
+     * Fetches a filtered YouTube Music Home feed using the exact FEmusic_home protobuf `params`
+     * (or query-backed search for Rain & Ambient), backed by a 15-minute 16-entry LRU cache.
+     */
+    suspend fun fetchHomeFiltered(
+        chip: HomeFilterChip,
+        cookies: String?,
+        selectedLanguages: Set<String> = emptySet(),
+        location: String? = null,
+        forceRefresh: Boolean = false,
+    ): HomeResponse = withContext(fastDispatcher) {
+        if (chip == HomeFilterChip.ALL) {
+            return@withContext fetchHome(cookies, selectedLanguages, location)
+        }
+        val cacheKey = "${chip.id}_${location.orEmpty()}"
+        if (!forceRefresh) {
+            homeFilterCache.get(cacheKey)?.let { return@withContext it }
+        }
+
+        val response = if (!chip.isQueryBacked && !chip.ytParams.isNullOrBlank()) {
+            val scraped = runCatching { scrapeFEmusicHome(cookies, chip.ytParams) }.getOrNull()
+            if (scraped != null && (scraped.quickPicks.isNotEmpty() || scraped.shelves.isNotEmpty())) {
+                scraped
+            } else {
+                buildFallbackMoodHome(chip, cookies, selectedLanguages, location)
+            }
+        } else {
+            buildFallbackMoodHome(chip, cookies, selectedLanguages, location)
+        }
+
+        if (response.quickPicks.isNotEmpty() || response.shelves.isNotEmpty()) {
+            homeFilterCache.put(cacheKey, response)
+        }
+        response
+    }
+
+    private suspend fun buildFallbackMoodHome(
+        chip: HomeFilterChip,
+        cookies: String?,
+        selectedLanguages: Set<String>,
+        location: String?,
+    ): HomeResponse = supervisorScope {
+        val baseQuery = chip.fallbackQuery ?: chip.label
+        val langHint = selectedLanguages.firstOrNull().orEmpty()
+        val fullQuery = "$baseQuery $langHint".trim()
+
+        val songsDeferred = async {
+            runCatching { searchSongs(fullQuery, cookies, filterVideos = true, filterOnlyVideos = false, filterOnlyAudio = false) }
+                .getOrDefault(emptyList())
+        }
+        val playlistsDeferred = async {
+            runCatching { searchPlaylists("$baseQuery playlist", cookies) }.getOrDefault(emptyList())
+        }
+
+        val songs = songsDeferred.await()
+        val playlists = playlistsDeferred.await()
+        val shelves = mutableListOf<HomeShelf>()
+        if (songs.size > 8) {
+            shelves.add(HomeShelf("${chip.label} Picks", songs.drop(8).take(16), "songs"))
+        }
+        if (playlists.isNotEmpty()) {
+            val playlistMaps = playlists.take(12).map { pl ->
+                mapOf(
+                    "title" to pl.title,
+                    "subtitle" to pl.description.ifBlank { "${chip.label} Playlist" },
+                    "thumbnailUrl" to pl.thumbnailUrl,
+                    "browseId" to pl.browseId,
+                    "type" to "playlist",
+                )
+            }
+            shelves.add(HomeShelf("${chip.label} Playlists", playlistMaps, "playlists"))
+        }
+        HomeResponse(
+            quickPicks = songs.take(12),
+            shelves = shelves,
+        )
+    }
+
+    /**
+     * Fetches country-scoped Charts (Top Songs, Top Music Videos, Top Artists) for the Home Charts section.
+     */
+    suspend fun fetchHomeCharts(
+        countryCode: String,
+        cookies: String?,
+    ): HomeChartResponse = withContext(fastDispatcher) {
+        supervisorScope {
+            val countryLabel = WaveChartCountries.labelFor(countryCode)
+            val regionQuery = if (countryCode.equals("ZZ", ignoreCase = true)) "Global" else countryLabel
+
+            val tracksDeferred = async {
+                runCatching {
+                    searchSongs("Top Songs $regionQuery Charts", cookies, filterVideos = true, filterOnlyVideos = false, filterOnlyAudio = true)
+                }.getOrDefault(emptyList())
+            }
+            val videosDeferred = async {
+                runCatching {
+                    searchSongs("Top Music Videos $regionQuery", cookies, filterVideos = true, filterOnlyVideos = true, filterOnlyAudio = false)
+                }.getOrDefault(emptyList())
+            }
+            val artistsDeferred = async {
+                runCatching {
+                    searchArtists("Top Artists $regionQuery", cookies)
+                }.getOrDefault(emptyList())
+            }
+
+            val tracks = tracksDeferred.await().distinctBy { it.videoId }.take(12).mapIndexed { idx, song ->
+                HomeChartTrack(rank = idx + 1, song = song)
+            }
+            val videos = videosDeferred.await().distinctBy { it.videoId }.take(10).mapIndexed { idx, song ->
+                HomeChartTrack(rank = idx + 1, song = song.copy(isVideo = true))
+            }
+            val artists = artistsDeferred.await().distinctBy { it.browseId }.take(9).mapIndexed { idx, artist ->
+                HomeChartArtist(
+                    rank = idx + 1,
+                    name = artist.name,
+                    browseId = artist.browseId,
+                    thumbnailUrl = artist.thumbnailUrl,
+                    subscribersText = artist.subscriberCountText?.takeIf { it.isNotBlank() },
+                )
+            }
+            HomeChartResponse(
+                countryCode = countryCode,
+                topTracks = tracks,
+                topVideos = videos,
+                topArtists = artists,
             )
         }
     }

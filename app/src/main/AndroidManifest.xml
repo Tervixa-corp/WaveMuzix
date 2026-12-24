@@ -183,7 +183,7 @@
 
         <receiver
             android:name=".ui.widget.WaveTurntableWidgetReceiver"
-            android:exported="true"
+            android:exported="false"
             android:label="WaveMuzix Turntable">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -195,7 +195,7 @@
 
         <receiver
             android:name=".ui.widget.WavePlaylistsWidgetReceiver"
-            android:exported="true"
+            android:exported="false"
             android:label="WaveMuzix Playlists">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -207,7 +207,7 @@
 
         <receiver
             android:name=".ui.widget.WaveListeningInsightsWidgetReceiver"
-            android:exported="true"
+            android:exported="false"
             android:label="WaveMuzix Listening Insights">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

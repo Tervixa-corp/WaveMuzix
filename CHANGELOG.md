@@ -1,3 +1,11 @@
+## [2.5.0] - 2026-12-24 (Build 30)
+### Added
+- **Redesigned HomeScreen UI & Layout**: Single 56dp sticky header with `AnimatedContent` Transparent-to-Haze-2.0.1 glass blur, top ambient artwork glow (`+140dp` overflow), account dropdown menu, and Create/Explore modal sheet.
+- **Top Mood & Category Filter Chips (`HomeFilterEngine`)**: Full YouTube Music `FEmusic_home` protobuf filter chip strip (All, Relax, Sleep, Energize, Sad, Romance, Feel good, Workout, Party, Commute, Focus, Rain & Ambient) with expandable dismiss button, rotating sweep-gradient loading border, 24-step smoothstep horizontal edge fades, and 15-minute 16-entry LRU cache.
+- **Tactile Click, Press & Hover Animations (`WaveHomeAnimations`)**: Bouncy spring press (`waveBouncyClick`), desktop/tablet hover zoom (`waveHoverZoom`) + floating play button (`WaveHoverPlayButton`), staggered card entrance (`waveCardEntrance`), and 6-bar Canvas live playing equalizer (`WaveAudioPlayingIndicator`).
+- **Quick Picks, Charts, Moods & Moments, and Recap**: 4-row snap-fling Quick Picks grid with Play All (`MusicPlayer.playQueue`), country-scoped Charts section with `WaveChartCountryDropdown` (Top Songs, Top Music Videos, Top Artists), 4-row colored-stripe Moods & Moments grid, WaveMuzix Recap entry card, shimmer skeleton, and offline/downloaded-only banner & recovery screen.
+- **100% WaveMuzix Branding & Official Vector Logo Placeholders**: Replaced generic/legacy placeholders with official WaveMuzix dark/light vector logos (`WaveHolderPainter`, `WavePlaylistCollageThumbnail`, `WaveFiveImagesComponent`) and normalized all `"Wave Muzix"` strings to `"WaveMuzix"`.
+
 ## [2.4.0] - 2026-12-24
 ### Added (30-Agent 10+10+10 Full Implementation & Hardening Sweep)
 - **Offline Feature Store (`WaveOfflineFeatureStore.kt`)**: Atomic JSON persistence for 8,850-profile AutoEq cache, 300-entry PII-scrubbed AppLog ring buffer, 200-track deduplicated Song Recognition history, 365-day Wrapped buckets, and per-output 10-band EQ curves; iOS App Group `group.com.tervixa.wavemuzix` storage routing for WidgetKit & CarPlay.

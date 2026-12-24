@@ -48,6 +48,24 @@ class UnifiedMusicRepository(
     suspend fun fetchHome(cookies: String?, selectedLanguages: Set<String> = emptySet(), location: String? = null): HomeResponse =
         youtubeRepository.fetchHome(cookies, selectedLanguages, location)
 
+    suspend fun fetchHomeFiltered(
+        chip: HomeFilterChip,
+        cookies: String?,
+        selectedLanguages: Set<String> = emptySet(),
+        location: String? = null,
+        forceRefresh: Boolean = false,
+    ): HomeResponse = youtubeRepository.fetchHomeFiltered(chip, cookies, selectedLanguages, location, forceRefresh)
+
+    suspend fun fetchHomeCharts(
+        countryCode: String,
+        cookies: String?,
+    ): HomeChartResponse = youtubeRepository.fetchHomeCharts(countryCode, cookies)
+
+    fun getCachedHomeFilter(chip: HomeFilterChip, location: String?): HomeResponse? =
+        youtubeRepository.getCachedHomeFilter(chip, location)
+
+    fun clearHomeFilterCache() = youtubeRepository.clearHomeFilterCache()
+
     suspend fun fetchHomeContinuation(
         continuation: String,
         cookies: String?,

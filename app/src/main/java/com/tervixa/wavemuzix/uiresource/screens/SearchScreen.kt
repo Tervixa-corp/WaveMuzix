@@ -109,6 +109,7 @@ import com.tervixa.wavemuzix.uiresource.components.AmbientThemeGlow
 import com.tervixa.wavemuzix.uiresource.components.NeonMoodBentoGrid
 import com.tervixa.wavemuzix.uiresource.components.NeonShapes
 import com.tervixa.wavemuzix.uiresource.components.ExpressiveLoader
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 import com.tervixa.wavemuzix.uiresource.components.SongOptionsBottomSheet
 import com.tervixa.wavemuzix.uiresource.components.WaveArtworkImage
 import com.tervixa.wavemuzix.uiresource.components.WaveFilterChip
@@ -127,7 +128,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.shadow
-import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
 private enum class WaveSearchScreenState {
     EMPTY_TRENDING,
@@ -355,14 +355,14 @@ fun SearchScreen(
         }
     }
 
-    if (showPlaylistDialogFor != null) {
+    showPlaylistDialogFor?.let { dialogSong ->
         AddToPlaylistDialog(
-            song = showPlaylistDialogFor!!,
+            song = dialogSong,
             playlists = allPlaylists,
             onDismiss = { showPlaylistDialogFor = null },
             onPlaylistSelected = { playlist ->
                 scope.launch {
-                    playlistRepository.addSongToPlaylist(playlist.id, showPlaylistDialogFor!!)
+                    playlistRepository.addSongToPlaylist(playlist.id, dialogSong)
                     Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }
@@ -370,7 +370,7 @@ fun SearchScreen(
             onCreatePlaylist = { name ->
                 scope.launch {
                     val id = playlistRepository.createPlaylist(name)
-                    playlistRepository.addSongToPlaylist(id, showPlaylistDialogFor!!)
+                    playlistRepository.addSongToPlaylist(id, dialogSong)
                     Toast.makeText(context, "Created and added to $name", Toast.LENGTH_SHORT).show()
                     showPlaylistDialogFor = null
                 }

@@ -4169,7 +4169,7 @@ fun PlayerCollapsingTopBar(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = activeSong?.title ?: "Wave Muzix",
+                text = activeSong?.title ?: "WaveMuzix",
                 color = Color.White,
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 14.sp),
                 maxLines = 1,
