@@ -74,7 +74,7 @@ jobs:
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p dist
-          mv app/build/outputs/apk/release/app-release.apk "dist/WaveMuzix-${VERSION}-stable.apk"
+          mv app/build/outputs/apk/full/release/app-full-release.apk "dist/WaveMuzix-${VERSION}-stable.apk"
           ls -l dist
 
       - name: Check APK signature
