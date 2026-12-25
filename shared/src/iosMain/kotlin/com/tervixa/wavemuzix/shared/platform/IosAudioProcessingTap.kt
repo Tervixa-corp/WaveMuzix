@@ -47,21 +47,21 @@ internal class IosAudioTapState(
     val pitch: MutableStateFlow<Float>,
     val pitchAvailable: MutableStateFlow<Boolean>,
 ) {
-    @Volatile var gainDb: Float = 0f
-    @Volatile var bandGains: FloatArray = FloatArray(10)
-    @Volatile var bassBoost: Float = 0f
-    @Volatile var spatialEnabled: Boolean = false
-    @Volatile var spatialSpeedHz: Float = 0.16f
-    @Volatile var normalizationGain: Float = 1f
+    var gainDb: Float = 0f
+    var bandGains: FloatArray = FloatArray(10)
+    var bassBoost: Float = 0f
+    var spatialEnabled: Boolean = false
+    var spatialSpeedHz: Float = 0.16f
+    var normalizationGain: Float = 1f
 
     var sampleRate: Int = 0
     var channelCount: Int = 0
     var maxFrames: Int = 0
     var supportsFloat32: Boolean = false
 
-    @Volatile var pitchUnit: IosPitchAudioUnit? = null
-    @Volatile var pitchUnitFailed: Boolean = false
-    @Volatile var prepared: Boolean = false
+    var pitchUnit: IosPitchAudioUnit? = null
+    var pitchUnitFailed: Boolean = false
+    var prepared: Boolean = false
 
     private var biquadZ1: Array<FloatArray> = emptyArray()
     private var biquadZ2: Array<FloatArray> = emptyArray()
@@ -85,7 +85,7 @@ internal class IosAudioTapState(
         val gain = bandGains.getOrElse(band) { 0f } + if (band <= 2) bassBoost * 6f else 0f
         val q = 1.0f
         val w0 = 2f * PI.toFloat() * fc / sampleRate.toFloat()
-        val A = Math.pow(10.0, (gain / 40.0).toDouble()).toFloat()
+        val A = 10.0.pow((gain / 40.0).toDouble()).toFloat()
         val alpha = sin(w0) / (2f * q)
         val cosw = cos(w0)
         val b0 = 1f + alpha * A
@@ -153,6 +153,7 @@ internal class IosAudioTapState(
     }
 }
 
+@OptIn(ExperimentalForeignApi::class)
 internal fun installIosAudioProcessingTap(
     scope: CoroutineScope,
     asset: AVAsset,

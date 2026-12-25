@@ -7,6 +7,7 @@ import platform.AudioToolbox.*
 import platform.CoreAudioTypes.*
 import platform.CoreMedia.*
 import platform.MediaToolbox.*
+import platform.posix.memset
 import kotlin.math.ceil
 import kotlin.math.min
 

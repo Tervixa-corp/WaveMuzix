@@ -77,6 +77,7 @@ actual fun currentEpochMillis(): Long = (NSDate().timeIntervalSince1970 * 1000.0
 @OptIn(ExperimentalForeignApi::class)
 internal var currentAudioTapState: IosAudioTapState? = null
 
+@OptIn(ExperimentalForeignApi::class)
 actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformAudioEngine {
     private val player = AVPlayer()
     private val _state = MutableStateFlow(PlaybackStateSnapshot())
