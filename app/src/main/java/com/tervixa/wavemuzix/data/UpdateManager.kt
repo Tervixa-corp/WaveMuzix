@@ -22,13 +22,14 @@ import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 
 object UpdateManager {
     private const val CONFIG_COLLECTION = "app_config"
     private const val UPDATE_DOCUMENT = "update_info"
 
     fun getUpdateFlow(currentVersion: Int): Flow<UpdateInfo?> = callbackFlow {
-        if (!FirebaseGuard.isReady()) { trySend(null); awaitClose {}; return@callbackFlow }
+        if (!FirebaseGuard.isReady()) { android.util.Log.w("UpdateManager", "Firebase not ready; skipping update check"); trySend(null); awaitClose {}; return@callbackFlow }
         val registration = Firebase.firestore.collection(CONFIG_COLLECTION).document(UPDATE_DOCUMENT)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -56,6 +57,15 @@ object UpdateManager {
                 }
             }
         awaitClose { registration.remove() }
+    }
+
+    suspend fun checkForUpdate(currentVersion: Int): UpdateInfo? {
+        return try {
+            getUpdateFlow(currentVersion).first()
+        } catch (e: Throwable) {
+            android.util.Log.w("UpdateManager", "checkForUpdate failed: ${e.message}")
+            null
+        }
     }
 
     data class UpdateInfo(

@@ -285,10 +285,14 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                val updateInfoState = produceState<UpdateManager.UpdateInfo?>(initialValue = null, SettingsManager.reactiveAutoCheckUpdate) {
+                                var updateInfoState by remember { mutableStateOf<UpdateManager.UpdateInfo?>(null) }
+                                var manualUpdateCheck by remember { mutableStateOf(false) }
+                                var showUpdateDialog by remember { mutableStateOf(false) }
+
+                                LaunchedEffect(SettingsManager.reactiveAutoCheckUpdate) {
                                     if (!SettingsManager.reactiveAutoCheckUpdate) {
-                                        value = null
-                                        return@produceState
+                                        updateInfoState = null
+                                        return@LaunchedEffect
                                     }
                                     val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
                                     val currentVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -296,24 +300,42 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         packageInfo.versionCode
                                     }
-
                                     UpdateManager.getUpdateFlow(currentVersionCode).collect { info ->
                                         if (info != null && settingsManager.lastIgnoredVersion != info.version) {
-                                            value = info
-                                        } else {
-                                            value = null
+                                            updateInfoState = info
                                         }
                                     }
                                 }
 
-                                var showUpdateDialog by remember { mutableStateOf(false) }
-                                LaunchedEffect(updateInfoState.value) {
-                                    if (updateInfoState.value != null) {
+                                LaunchedEffect(manualUpdateCheck) {
+                                    if (!manualUpdateCheck) return@LaunchedEffect
+                                    manualUpdateCheck = false
+                                    settingsManager.lastIgnoredVersion = 0
+                                    val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                                    val currentVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                                        packageInfo.longVersionCode.toInt()
+                                    } else {
+                                        packageInfo.versionCode
+                                    }
+                                    if (!com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
+                                        android.widget.Toast.makeText(context, "Firebase not available in this build", android.widget.Toast.LENGTH_SHORT).show()
+                                        return@LaunchedEffect
+                                    }
+                                    val info = UpdateManager.checkForUpdate(currentVersionCode)
+                                    if (info != null) {
+                                        updateInfoState = info
+                                    } else {
+                                        android.widget.Toast.makeText(context, "You are up to date", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+
+                                LaunchedEffect(updateInfoState) {
+                                    if (updateInfoState != null) {
                                         showUpdateDialog = true
                                     }
                                 }
 
-                                val latestUpdateInfo = updateInfoState.value
+                                val latestUpdateInfo = updateInfoState
                                 if (showUpdateDialog && latestUpdateInfo != null) {
                                     UIUpdateDialog(
                                         newVersionName = latestUpdateInfo.version.toString(),
@@ -506,6 +528,7 @@ class MainActivity : ComponentActivity() {
                                                             mainViewModel.triggerUpdate(context)
                                                         },
                                                         onUpdateTrigger = { mainViewModel.triggerUpdate(context) },
+                                                        onCheckUpdateNow = { manualUpdateCheck = true },
                                                         onManageAccountClick = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("manage_account") },
                                                         onNavigateToPlayer = { if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate("player") },
                                                         isLiquidGlass = mainViewModel.isLiquidGlass,

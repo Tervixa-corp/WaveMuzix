@@ -235,6 +235,7 @@ fun SettingsScreen(
     onAccentColorChange: (Color) -> Unit,
     onLiquidGlassChange: (Boolean) -> Unit,
     onUpdateTrigger: () -> Unit = {},
+    onCheckUpdateNow: () -> Unit = {},
     onManageAccountClick: () -> Unit,
     onNavigateToPlayer: () -> Unit = {},
     isLiquidGlass: Boolean = false,
@@ -1517,7 +1518,7 @@ fun SettingsScreen(
                             onClick = {
                                 Toast.makeText(context, "Checking for updates...", Toast.LENGTH_SHORT).show()
                                 settingsManager.lastIgnoredVersion = 0
-                                onUpdateTrigger()
+                                onCheckUpdateNow()
                             },
                         )
                         WaveSettingItem(

@@ -430,7 +430,7 @@ class SettingsManager(context: Context) {
         set(value) { prefs.edit().putString("auto_backup_frequency", value).apply() }
 
     var autoCheckUpdate: Boolean
-        get() = prefs.getBoolean("auto_check_update", false)
+        get() = prefs.getBoolean("auto_check_update", true)
         set(value) {
             prefs.edit().putBoolean("auto_check_update", value).apply()
             reactiveAutoCheckUpdate = value
@@ -726,7 +726,7 @@ class SettingsManager(context: Context) {
         var reactiveUseWaveformSeekbar by mutableStateOf(true)
         var reactiveFloatingMiniLyrics by mutableStateOf(false)
         var reactiveKeepScreenOn by mutableStateOf(false)
-        var reactiveAutoCheckUpdate by mutableStateOf(false)
+        var reactiveAutoCheckUpdate by mutableStateOf(true)
         var reactiveLyricsStyle by mutableStateOf("Apple Music (Blur)")
         var reactiveLyricsRomanization by mutableStateOf(false)
         var reactiveLyricsOffsetMs by mutableStateOf(0)
