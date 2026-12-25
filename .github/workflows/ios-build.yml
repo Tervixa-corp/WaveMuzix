@@ -19,9 +19,18 @@ jobs:
   build-ios:
     name: Build iOS Simulator & Unsigned IPA
     runs-on: macos-15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Checkout WaveMuzix
         uses: actions/checkout@v4
+
+      - name: Derive iOS version from project.yml
+        id: meta
+        run: |
+          VERSION=$(grep -m1 'MARKETING_VERSION:' iosApp/project.yml | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "iOS version: $VERSION"
 
       - name: Select Xcode 16
         uses: maxim-lobanov/setup-xcode@v1
@@ -72,13 +81,13 @@ jobs:
             CODE_SIGN_IDENTITY=""
           mkdir -p build/Payload
           cp -R build/WaveMuzix.xcarchive/Products/Applications/WaveMuzix.app build/Payload/
-          (cd build && zip -qr WaveMuzix-2.6.0-unsigned.ipa Payload)
+          (cd build && zip -qr "WaveMuzix-${{ steps.meta.outputs.version }}-unsigned.ipa" Payload)
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WaveMuzix-2.6.0-ios-unsigned-ipa
-          path: build/WaveMuzix-2.6.0-unsigned.ipa
+          name: WaveMuzix-${{ steps.meta.outputs.version }}-ios-unsigned-ipa
+          path: build/WaveMuzix-${{ steps.meta.outputs.version }}-unsigned.ipa
 
   release:
     name: Create GitHub Release (iOS)
@@ -91,7 +100,7 @@ jobs:
       - name: Download IPA artifact
         uses: actions/download-artifact@v4
         with:
-          name: WaveMuzix-2.6.0-ios-unsigned-ipa
+          name: WaveMuzix-${{ needs.build-ios.outputs.version }}-ios-unsigned-ipa
           path: dist
 
       - name: Create release with IPA
@@ -99,7 +108,7 @@ jobs:
         with:
           name: "WaveMuzix ${{ github.ref_name }} (iOS)"
           tag_name: ${{ github.ref_name }}
-          files: dist/WaveMuzix-2.6.0-unsigned.ipa
+          files: dist/WaveMuzix-${{ needs.build-ios.outputs.version }}-unsigned.ipa
           overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
