@@ -18,17 +18,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
-import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryPlayback
-import platform.AVFAudio.setActive
-import platform.AVFoundation.AVPlayer
-import platform.AVFoundation.AVPlayerItem
-import platform.AVFoundation.pause
-import platform.AVFoundation.play
-import platform.AVFoundation.replaceCurrentItemWithPlayerItem
-import platform.AVFoundation.volume
-import platform.CoreMedia.CMTimeGetSeconds
-import platform.CoreMedia.CMTimeMakeWithSeconds
+import platform.AVFAudio.*
+import platform.AVFoundation.*
+import platform.AVFoundation.addPeriodicTimeObserverForInterval
+import platform.AVFoundation.currentItem
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.duration
+import platform.AVFoundation.rate
+import platform.AVFoundation.seekToTime
+import platform.AVFoundation.removeTimeObserver
+import platform.AVFoundation.playbackLikelyToKeepUp
+import platform.AVFoundation.playbackBufferEmpty
+import platform.AVFoundation.status
+import platform.AVFoundation.audioTimePitchAlgorithm
+import platform.CoreMedia.*
 import platform.Foundation.NSDate
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -194,7 +197,7 @@ actual fun createPlatformAudioEffects(): PlatformAudioEffects = object : Platfor
 
     override fun applyPreset(preset: AudioFxPreset) {
         // Map 5-band preset onto the 10-band iOS EQ (WaveAudioEngineDSP).
-        val bands = preset.bandGainsDb
+        val bands = preset.bandsDb
         for (i in 0 until 10) {
             val srcIdx = (i * (bands.size - 1)) / 9
             gains[i] = bands.getOrElse(srcIdx) { 0f }
