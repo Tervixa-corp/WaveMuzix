@@ -85,7 +85,7 @@ internal class IosAudioTapState(
         val gain = bandGains.getOrElse(band) { 0f } + if (band <= 2) bassBoost * 6f else 0f
         val q = 1.0f
         val w0 = 2f * PI.toFloat() * fc / sampleRate.toFloat()
-        val A = pow(10.0, (gain / 40.0)).toFloat()
+        val A = Math.pow(10.0, (gain / 40.0).toDouble()).toFloat()
         val alpha = sin(w0) / (2f * q)
         val cosw = cos(w0)
         val b0 = 1f + alpha * A
