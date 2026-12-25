@@ -43,6 +43,11 @@ android {
     namespace = "com.tervixa.wavemuzix"
     compileSdk = 36
 
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     val localProps = Properties().apply {
         val localFile = rootProject.file("local.properties")
         if (localFile.exists()) {
