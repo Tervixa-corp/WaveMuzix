@@ -2,14 +2,10 @@ name: WaveMuzix iOS Build
 
 on:
   push:
-    branches: [ main ]
-    paths:
-      - 'shared/**'
-      - 'iosApp/**'
-      - 'gradle/**'
-      - '.github/workflows/ios-build.yml'
+    branches: [ master ]
+    tags: [ "v*" ]
   pull_request:
-    branches: [ main ]
+    branches: [ master ]
   workflow_dispatch:
 
 permissions:
@@ -54,17 +50,56 @@ jobs:
 
       - name: Build iOS Simulator App (Debug)
         run: |
-          xcodebuild build             -project iosApp/WaveMuzix.xcodeproj             -scheme WaveMuzix             -configuration Debug             -sdk iphonesimulator             -destination 'generic/platform=iOS Simulator'             CODE_SIGNING_ALLOWED=NO
+          xcodebuild build \
+            -project iosApp/WaveMuzix.xcodeproj \
+            -scheme WaveMuzix \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Archive Unsigned iOS Device IPA (Release)
         run: |
-          xcodebuild archive             -project iosApp/WaveMuzix.xcodeproj             -scheme WaveMuzix             -configuration Release             -sdk iphoneos             -destination 'generic/platform=iOS'             -archivePath build/WaveMuzix.xcarchive             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=""
+          xcodebuild archive \
+            -project iosApp/WaveMuzix.xcodeproj \
+            -scheme WaveMuzix \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/WaveMuzix.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
           mkdir -p build/Payload
           cp -R build/WaveMuzix.xcarchive/Products/Applications/WaveMuzix.app build/Payload/
-          (cd build && zip -qr WaveMuzix-2.4.0-unsigned.ipa Payload)
+          (cd build && zip -qr WaveMuzix-2.6.0-unsigned.ipa Payload)
 
       - name: Upload Unsigned IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WaveMuzix-2.4.0-ios-unsigned-ipa
-          path: build/WaveMuzix-2.4.0-unsigned.ipa
+          name: WaveMuzix-2.6.0-ios-unsigned-ipa
+          path: build/WaveMuzix-2.6.0-unsigned.ipa
+
+  release:
+    name: Create GitHub Release (iOS)
+    needs: build-ios
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: WaveMuzix-2.6.0-ios-unsigned-ipa
+          path: dist
+
+      - name: Create release with IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "WaveMuzix ${{ github.ref_name }} (iOS)"
+          tag_name: ${{ github.ref_name }}
+          files: dist/WaveMuzix-2.6.0-unsigned.ipa
+          overwrite_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
