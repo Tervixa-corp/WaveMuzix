@@ -41,7 +41,7 @@ compose.desktop {
                 TargetFormat.Msi,
                 TargetFormat.Exe,
                 TargetFormat.Deb,
-                TargetFormat.AppImage
+                *if (System.getProperty("os.name").contains("Linux", ignoreCase = true)) arrayOf(TargetFormat.AppImage) else emptyArray()
             )
 
             packageName = "WaveMuzix"
