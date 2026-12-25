@@ -60,7 +60,6 @@ kotlin {
             implementation(libs.coil3.network.ktor3)
             implementation(libs.multiplatform.settings)
             implementation(libs.multiplatform.settings.no.arg)
-            implementation(libs.haze)
         }
 
         androidMain.dependencies {
