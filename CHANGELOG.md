@@ -1,3 +1,15 @@
+## [2.7.0] - 2026-12-25 (Build 33)
+### Added
+- **Library Screen Redesign**: New `LibraryScreen.kt` plus `library/` package with redesigned library UI.
+- **WaveWrappedEngine Updates**: Improvements to analytics/wrapped engine.
+- **iOS Audio Engine (carried from 2.6.0)**: Real seek/progress/speed/duration/buffering via AVPlayer; independent pitch shifting via MTAudioProcessingTap + NewTimePitch; audible effects (10-band biquad EQ, bass boost, spatial 8D, gain).
+- **iOS Release (unsigned IPA)**: `WaveMuzix-2.7.0-unsigned.ipa` (sideload via Feather/ESign/AltStore; 7-day expiry); version derived from `iosApp/project.yml`.
+- **Android CI Full-Flavor Path**: APK artifact path `app/build/outputs/apk/full/release/app-full-release.apk`.
+
+### Changed
+- Version bump: `versionCode` 32 -> 33, `versionName` 2.6.0 -> 2.7.0; iOS `MARKETING_VERSION` 2.6.0 -> 2.7.0.
+- `gradlew.bat` updates.
+
 ## [2.5.0] - 2026-12-24 (Build 30)
 ### Added
 - **Redesigned HomeScreen UI & Layout**: Single 56dp sticky header with `AnimatedContent` Transparent-to-Haze-2.0.1 glass blur, top ambient artwork glow (`+140dp` overflow), account dropdown menu, and Create/Explore modal sheet.

@@ -1,109 +1,163 @@
 package com.tervixa.wavemuzix.uiresource.screens
 
-import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
-
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.rounded.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.work.Data
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.ktx.auth
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import com.tervixa.wavemuzix.data.CookieManager
 import com.tervixa.wavemuzix.data.DataBackupManager
 import com.tervixa.wavemuzix.data.DownloadManager
+import com.tervixa.wavemuzix.data.DownloadWorker
+import com.tervixa.wavemuzix.data.FirebaseGuard
 import com.tervixa.wavemuzix.data.FirebaseSyncManager
 import com.tervixa.wavemuzix.data.MusicPlayer
+import com.tervixa.wavemuzix.data.ReplayMixGenerator
 import com.tervixa.wavemuzix.data.SettingsManager
 import com.tervixa.wavemuzix.data.database.AppDatabase
+import com.tervixa.wavemuzix.data.database.DownloadedSongEntity
+import com.tervixa.wavemuzix.data.database.FavoriteSongEntity
+import com.tervixa.wavemuzix.data.database.MostPlayedSongEntity
+import com.tervixa.wavemuzix.data.database.PlaylistEntity
 import com.tervixa.wavemuzix.model.Song as SongModel
 import com.tervixa.wavemuzix.repository.ArtistRepository
 import com.tervixa.wavemuzix.repository.FavoriteRepository
+import com.tervixa.wavemuzix.repository.FollowedArtist
 import com.tervixa.wavemuzix.repository.PlaylistRepository
 import com.tervixa.wavemuzix.repository.UnifiedMusicRepository
 import com.tervixa.wavemuzix.uiresource.components.AddToPlaylistDialog
-import com.tervixa.wavemuzix.uiresource.components.AmbientThemeGlow
-import com.tervixa.wavemuzix.uiresource.components.GlassIconButton
+import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
+import com.tervixa.wavemuzix.uiresource.components.PlaylistImportDialog
 import com.tervixa.wavemuzix.uiresource.components.SongOptionsBottomSheet
 import com.tervixa.wavemuzix.uiresource.components.StandardLoader
 import com.tervixa.wavemuzix.uiresource.components.TutorialOverlay
 import com.tervixa.wavemuzix.uiresource.components.WaveArtworkImage
-import com.tervixa.wavemuzix.uiresource.components.WaveIcons
-import com.tervixa.wavemuzix.uiresource.components.WaveUserAvatar
-import com.tervixa.wavemuzix.uiresource.components.barBlurStyle
-import com.kashif_e.backdrop.backdrops.layerBackdrop
-import com.kashif_e.backdrop.backdrops.rememberLayerBackdrop
-import com.tervixa.wavemuzix.uiresource.components.LocalBackdrop
 import com.tervixa.wavemuzix.uiresource.components.WaveGlassBottomSheet
-import com.tervixa.wavemuzix.uiresource.components.glassContainer
+import com.tervixa.wavemuzix.uiresource.components.executeSongSwipeAction
 import com.tervixa.wavemuzix.uiresource.components.isScrollingUp
+import com.tervixa.wavemuzix.uiresource.screens.library.LibraryFeedTab
+import com.tervixa.wavemuzix.uiresource.screens.library.LibrarySortMode
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryCollapsingHeader
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryCollectionGrid
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryEmptyState
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryHeroFavoritesCard
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryInlineFilterBar
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibrarySegmentedHeader
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryTokens
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryTrackRow
+import com.tervixa.wavemuzix.uiresource.screens.library.WaveLibraryUtilityRail
+import com.tervixa.wavemuzix.uiresource.screens.library.waveSpringPress
 import com.tervixa.wavemuzix.utils.rememberSmoothFlingBehavior
-import com.tervixa.wavemuzix.uiresource.components.WaveFilterChip
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import com.tervixa.wavemuzix.uiresource.components.LocalIsDarkTheme
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(
     unifiedRepository: UnifiedMusicRepository,
@@ -118,56 +172,35 @@ fun LibraryScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val settingsManager = remember { SettingsManager(context) }
-    var showLibraryTutorial by remember { mutableStateOf(!settingsManager.hasSeenLibraryTutorial) }
-    var showImportPlaylistDialog by remember { mutableStateOf(false) }
     val cookieManager = remember { CookieManager(context) }
-    val auth = remember { if (com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) Firebase.auth else null }
 
-    val db = remember(context) { AppDatabase.getDatabase(context.applicationContext) }
-    val playlistRepository = remember(db) { PlaylistRepository(db.playlistDao(), context) }
-    val playlists by remember(playlistRepository) { playlistRepository.allPlaylists }.collectAsState(initial = emptyList())
-    val songDao = remember(db) { db.songDao() }
-    val favoriteRepository = remember(songDao) { FavoriteRepository(songDao, context) }
-    val artistRepository = remember(songDao) { ArtistRepository(songDao, context) }
+    val auth = remember { if (FirebaseGuard.isReady()) Firebase.auth else null }
+    val db = remember { AppDatabase.getDatabase(context.applicationContext) }
+    val playlistRepository = remember { PlaylistRepository(db.playlistDao(), context) }
+    val songDao = remember { db.songDao() }
+    val favoriteRepository = remember { FavoriteRepository(songDao, context) }
+    val artistRepository = remember { ArtistRepository(songDao, context) }
 
+    val playlists by playlistRepository.allPlaylists.collectAsState(initial = emptyList())
     val followedArtists by artistRepository.followedArtists.collectAsState(initial = emptyList())
     val mostPlayedSongs by songDao.getMostPlayedSongs().collectAsState(initial = emptyList())
     val downloadedSongs by songDao.getAllDownloads().collectAsState(initial = emptyList())
     val likedSongs by songDao.getAllFavorites().collectAsState(initial = emptyList())
 
+    var showLibraryTutorial by remember { mutableStateOf(!settingsManager.hasSeenLibraryTutorial) }
+    var showImportPlaylistDialog by remember { mutableStateOf(false) }
     var isSyncing by remember { mutableStateOf(false) }
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var newPlaylistName by remember { mutableStateOf("") }
     var showPlaylistDialogFor by remember { mutableStateOf<SongModel?>(null) }
-
+    var optionsSheetSong by remember { mutableStateOf<SongModel?>(null) }
     var openedCategoryScreen by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = openedCategoryScreen != null) {
-        openedCategoryScreen = null
-    }
+    var activeTab by remember { mutableStateOf(LibraryFeedTab.RECENT) }
+    var sortMode by remember { mutableStateOf(LibrarySortMode.RECENT) }
+    var isFilterVisible by remember { mutableStateOf(false) }
+    var inlineFilterQuery by remember { mutableStateOf("") }
 
-    LaunchedEffect(auth?.currentUser?.uid) {
-        val currentUserId = auth?.currentUser?.uid
-        if (currentUserId != null && FirebaseSyncManager.needsSync(currentUserId)) {
-            isSyncing = true
-            try {
-                val startTime = System.currentTimeMillis()
-                FirebaseSyncManager.syncFromFirebase(context)
-                DataBackupManager.restoreAll(context)
-                FirebaseSyncManager.markSynced(currentUserId)
-                val elapsedTime = System.currentTimeMillis() - startTime
-                if (elapsedTime < 800) delay(800 - elapsedTime)
-            } catch (e: Exception) {
-                android.util.Log.e("LibraryScreen", "Initial sync/restore failed", e)
-            } finally {
-                isSyncing = false
-            }
-        } else {
-            isSyncing = false
-        }
-    }
-
-    var activeTab by remember { mutableStateOf("Recently Added") }
     var isLoggedIn by remember { mutableStateOf(auth?.currentUser != null) }
     var userName by remember { mutableStateOf<String?>(null) }
     var userAvatarUrl by remember { mutableStateOf<String?>(null) }
@@ -175,43 +208,50 @@ fun LibraryScreen(
     val musicVideos = remember { mutableStateListOf<SongModel>() }
     var isVideoLoading by remember { mutableStateOf(false) }
 
-    LaunchedEffect(activeTab) {
-        if (activeTab == "Videos" && musicVideos.isEmpty()) {
-            isVideoLoading = true
-            try {
-                val videoResults = unifiedRepository.fetchTopMusicVideos(cookieManager.getCookies())
-                if (videoResults.isNotEmpty()) {
-                    musicVideos.addAll(videoResults)
-                } else {
-                    val searchResults = unifiedRepository.searchSongs("trending music videos", cookieManager.getCookies(), filterOnlyVideos = true)
-                    musicVideos.addAll(searchResults)
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("LibraryScreen", "Failed to fetch top music videos", e)
-            } finally {
-                isVideoLoading = false
-            }
-        }
+    val listState = rememberLazyListState()
+    val isScrollingUp by listState.isScrollingUp()
+    val atTop by remember {
+        derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 16 }
     }
 
-    LaunchedEffect(Unit) {
-        auth?.addAuthStateListener { firebaseAuth ->
+    LaunchedEffect(isScrollingUp, atTop) {
+        onScrolling(isScrollingUp || atTop)
+    }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             isLoggedIn = firebaseAuth.currentUser != null
+        }
+        auth?.addAuthStateListener(listener)
+        onDispose {
+            auth?.removeAuthStateListener(listener)
         }
     }
 
     LaunchedEffect(isLoggedIn) {
-        if (isLoggedIn) {
-            val userId = auth?.currentUser?.uid
-            if (userId != null && com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
-                Firebase.firestore.collection("users").document(userId).get()
+        val currentUser = auth?.currentUser
+        if (currentUser != null) {
+            userName = currentUser.displayName ?: currentUser.email?.substringBefore("@")
+            userAvatarUrl = currentUser.photoUrl?.toString()
+            if (FirebaseGuard.isReady()) {
+                Firebase.firestore.collection("users").document(currentUser.uid).get()
                     .addOnSuccessListener { doc ->
-                        userName = doc.getString("displayName") ?: auth?.currentUser?.displayName
-                        userAvatarUrl = doc.getString("photoUrl") ?: auth?.currentUser?.photoUrl?.toString()
+                        val fsName = doc.getString("name")
+                        val fsAvatar = doc.getString("avatarUrl")
+                        if (!fsName.isNullOrBlank()) userName = fsName
+                        if (!fsAvatar.isNullOrBlank()) userAvatarUrl = fsAvatar
                     }
-            } else {
-                userName = auth?.currentUser?.displayName
-                userAvatarUrl = auth?.currentUser?.photoUrl?.toString()
+            }
+            if (FirebaseSyncManager.needsSync(currentUser.uid)) {
+                isSyncing = true
+                try {
+                    FirebaseSyncManager.syncFromFirebase(context)
+                    DataBackupManager.restoreAll(context)
+                    FirebaseSyncManager.markSynced(currentUser.uid)
+                } catch (_: Exception) {
+                } finally {
+                    isSyncing = false
+                }
             }
         } else {
             userName = null
@@ -219,584 +259,564 @@ fun LibraryScreen(
         }
     }
 
-    if (showPlaylistDialogFor != null) {
-        AddToPlaylistDialog(
-            song = showPlaylistDialogFor!!,
-            playlists = playlists,
-            onDismiss = { showPlaylistDialogFor = null },
-            onPlaylistSelected = { playlist ->
-                scope.launch {
-                    playlistRepository.addSongToPlaylist(playlist.id, showPlaylistDialogFor!!)
-                    Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
-                    showPlaylistDialogFor = null
+    LaunchedEffect(activeTab) {
+        if (activeTab == LibraryFeedTab.VIDEOS && musicVideos.isEmpty() && !isVideoLoading) {
+            isVideoLoading = true
+            try {
+                val cookies = cookieManager.getCookies()
+                val fetched = withContext(Dispatchers.IO) {
+                    val primary = unifiedRepository.fetchTopMusicVideos(cookies)
+                    if (primary.isNotEmpty()) primary
+                    else unifiedRepository.searchSongs("trending music videos", cookies, filterOnlyVideos = true)
                 }
-            },
-            onCreatePlaylist = { name ->
-                scope.launch {
-                    val id = playlistRepository.createPlaylist(name)
-                    playlistRepository.addSongToPlaylist(id, showPlaylistDialogFor!!)
-                    Toast.makeText(context, "Created and added to $name", Toast.LENGTH_SHORT).show()
-                    showPlaylistDialogFor = null
-                }
+                musicVideos.clear()
+                musicVideos.addAll(fetched)
+            } catch (_: Exception) {
+            } finally {
+                isVideoLoading = false
             }
-        )
-    }
-
-    if (showCreatePlaylistDialog) {
-        AlertDialog(
-            onDismissRequest = { showCreatePlaylistDialog = false },
-            title = { Text("Create new playlist", style = MaterialTheme.typography.titleMedium) },
-            text = {
-                OutlinedTextField(
-                    value = newPlaylistName,
-                    onValueChange = { newPlaylistName = it },
-                    placeholder = { Text("Playlist name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (newPlaylistName.isNotBlank()) {
-                            scope.launch {
-                                playlistRepository.createPlaylist(newPlaylistName.trim())
-                                newPlaylistName = ""
-                                showCreatePlaylistDialog = false
-                            }
-                        }
-                    }
-                ) {
-                    Text("Create")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showCreatePlaylistDialog = false }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-
-    val libraryHazeState = remember { HazeState() }
-    val density = LocalDensity.current
-    val statusBarTopDp = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val listState = rememberLazyListState()
-    val isScrollingUp by listState.isScrollingUp()
-    val atTop by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset < 16
         }
     }
-    var expandedTopBarHeightDp by remember(statusBarTopDp) {
-        mutableStateOf(statusBarTopDp + 76.dp)
-    }
 
-    LaunchedEffect(atTop, isScrollingUp) {
-        onScrolling(atTop || isScrollingUp)
-    }
+    val favoriteIds = remember(likedSongs) { likedSongs.map { it.videoId }.toSet() }
+    val downloadedIds = remember(downloadedSongs) { downloadedSongs.map { it.videoId }.toSet() }
 
     val recentlyAddedSongs = remember(likedSongs, downloadedSongs, mostPlayedSongs) {
-        val list = mutableListOf<SongModel>()
-        likedSongs.forEach { s ->
-            list.add(SongModel(id = s.videoId, videoId = s.videoId, title = s.title, artist = s.artist, thumbnailUrl = s.thumbnailUrl, artistId = s.artistId))
+        val combined = buildList {
+            likedSongs.forEach {
+                add(SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId))
+            }
+            downloadedSongs.forEach {
+                add(SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId, it.thumbnailPath, it.lyrics))
+            }
+            mostPlayedSongs.forEach {
+                add(SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId))
+            }
         }
-        downloadedSongs.forEach { s ->
-            list.add(SongModel(id = s.videoId, videoId = s.videoId, title = s.title, artist = s.artist, thumbnailUrl = s.thumbnailUrl, artistId = s.artistId, thumbnailPath = s.thumbnailPath, lyrics = s.lyrics))
-        }
-        mostPlayedSongs.forEach { s ->
-            list.add(SongModel(id = s.videoId, videoId = s.videoId, title = s.title, artist = s.artist, thumbnailUrl = s.thumbnailUrl, artistId = s.artistId))
-        }
-        list.distinctBy { it.videoId }
+        combined.distinctBy { it.videoId }
     }
+
+    val savedSongs = remember(likedSongs, downloadedSongs) {
+        val combined = buildList {
+            likedSongs.forEach {
+                add(SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId))
+            }
+            downloadedSongs.forEach {
+                add(SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId, it.thumbnailPath, it.lyrics))
+            }
+        }
+        combined.distinctBy { it.videoId }
+    }
+
+    val activeFeedSongs = remember(activeTab, recentlyAddedSongs, savedSongs, musicVideos.toList(), inlineFilterQuery, sortMode) {
+        val base = when (activeTab) {
+            LibraryFeedTab.RECENT -> recentlyAddedSongs
+            LibraryFeedTab.SAVED -> savedSongs
+            LibraryFeedTab.VIDEOS -> musicVideos.toList()
+        }
+        val filtered = if (inlineFilterQuery.isBlank()) {
+            base
+        } else {
+            val q = inlineFilterQuery.trim()
+            base.filter {
+                it.title.contains(q, ignoreCase = true) || it.artist.contains(q, ignoreCase = true)
+            }
+        }
+        when (sortMode) {
+            LibrarySortMode.RECENT -> filtered
+            LibrarySortMode.TITLE_AZ -> filtered.sortedBy { it.title.lowercase() }
+            LibrarySortMode.ARTIST_AZ -> filtered.sortedBy { it.artist.lowercase() }
+        }
+    }
+
+    fun triggerDownload(songModel: SongModel) {
+        scope.launch {
+            val cookies = cookieManager.getCookies()
+            val streamResult = withContext(Dispatchers.IO) {
+                runCatching { unifiedRepository.getStreamingUrl(songModel.videoId, cookies) }.getOrNull()
+            }
+            val streamUrl = streamResult?.url
+            if (!streamUrl.isNullOrBlank()) {
+                DownloadManager.updateProgress(songModel.videoId, songModel.title, 0)
+                val inputData = Data.Builder()
+                    .putString("url", streamUrl)
+                    .putString("videoId", songModel.videoId)
+                    .putString("title", songModel.title)
+                    .putString("artist", songModel.artist)
+                    .putString("thumbnailUrl", songModel.thumbnailUrl)
+                    .putString("artistId", songModel.artistId)
+                    .putString("cookies", cookies)
+                    .build()
+                WorkManager.getInstance(context).enqueue(
+                    OneTimeWorkRequestBuilder<DownloadWorker>().setInputData(inputData).build()
+                )
+                Toast.makeText(context, "Downloading ${songModel.title}", Toast.LENGTH_SHORT).show()
+            } else {
+                MusicPlayer.enqueueAutoDownloadForSong(context, songModel)
+            }
+        }
+    }
+
+    fun shareSong(songModel: SongModel) {
+        val sendIntent = Intent().apply {
+            action = Intent.ACTION_SEND
+            putExtra(Intent.EXTRA_TEXT, "Listen to ${songModel.title} by ${songModel.artist} on WaveMuzix: https://www.youtube.com/watch?v=${songModel.videoId}")
+            type = "text/plain"
+        }
+        context.startActivity(Intent.createChooser(sendIntent, null))
+    }
+
+    fun playArtistQuick(artistName: String) {
+        scope.launch {
+            val songs = withContext(Dispatchers.IO) {
+                runCatching { unifiedRepository.fetchArtistSongs(artistName, null, cookieManager.getCookies()) }
+                    .getOrDefault(emptyList())
+            }
+            if (songs.isNotEmpty()) {
+                MusicPlayer.playSong(context, songs.first(), songs, cookieManager.getCookies(), isFromFixedList = true)
+            } else {
+                onSearchClick()
+            }
+        }
+    }
+
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomClearance = WaveLibraryTokens.FloatingChromeClearance + navBarBottom
+    val currentPlayingId = MusicPlayer.currentSong?.videoId
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(WaveLibraryTokens.canvasColor())
     ) {
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(state = libraryHazeState)
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            AmbientThemeGlow(
-                tint = MusicPlayer.accentColors.firstOrNull() ?: MaterialTheme.colorScheme.primary,
-                scrollState = listState
+        LazyColumn(
+            state = listState,
+            flingBehavior = rememberSmoothFlingBehavior(),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = statusBarTop + WaveLibraryTokens.ExpandedHeaderHeight + 4.dp,
+                bottom = bottomClearance
             )
-
-            if (showImportPlaylistDialog) {
-                com.tervixa.wavemuzix.uiresource.components.PlaylistImportDialog(
-                    playlistRepository = playlistRepository,
-                    onDismiss = { showImportPlaylistDialog = false },
+        ) {
+            item(key = "inline_filter") {
+                WaveLibraryInlineFilterBar(
+                    visible = isFilterVisible,
+                    query = inlineFilterQuery,
+                    onQueryChange = { inlineFilterQuery = it }
                 )
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(
-                    onClick = {
+
+            item(key = "utility_rail") {
+                Spacer(Modifier.height(4.dp))
+                WaveLibraryUtilityRail(
+                    onReplayMixClick = {
                         scope.launch {
-                            val mix = com.tervixa.wavemuzix.data.ReplayMixGenerator.getDailyReplayMix(songDao)
+                            val mix = withContext(Dispatchers.IO) {
+                                ReplayMixGenerator.getDailyReplayMix(songDao)
+                            }
                             if (mix.isNotEmpty()) {
-                                MusicPlayer.playSong(context, mix.first(), mix, isFromFixedList = false)
+                                MusicPlayer.playSong(
+                                    context = context,
+                                    song = mix.first(),
+                                    playlist = mix,
+                                    cookies = cookieManager.getCookies(),
+                                    isFromFixedList = false
+                                )
                             } else {
-                                android.widget.Toast.makeText(context, "Play a few songs first to unlock Replay Mix", android.widget.Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                    context,
+                                    "Play a few songs first to unlock Replay Mix",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Text("Replay Mix", maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                }
-                OutlinedButton(
-                    onClick = onOpenRadioBuilder,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Text("Radio Builder", maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                }
-                OutlinedButton(
-                    onClick = { showImportPlaylistDialog = true },
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                ) {
-                    Text("Import URL", maxLines = 1, style = MaterialTheme.typography.labelMedium)
-                }
+                    onRadioBuilderClick = onOpenRadioBuilder,
+                    onImportUrlClick = { showImportPlaylistDialog = true },
+                    onNewPlaylistClick = { showCreatePlaylistDialog = true }
+                )
+                Spacer(Modifier.height(14.dp))
             }
-            LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                flingBehavior = rememberSmoothFlingBehavior(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = expandedTopBarHeightDp + 12.dp,
-                    bottom = 190.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
 
-                item(key = "wave_library_tiling_box") {
-                    WaveLibraryTilingBox(
-                        favoriteThumbs = likedSongs.take(3).map { it.thumbnailUrl },
-                        favoriteCount = likedSongs.size,
-                        followedThumbs = followedArtists.take(2).map { it.thumbnailUrl },
-                        followedCount = followedArtists.size,
-                        mostPlayedThumbs = mostPlayedSongs.take(2).map { it.thumbnailUrl },
-                        mostPlayedCount = mostPlayedSongs.size,
-                        downloadedThumbs = downloadedSongs.take(2).map { it.thumbnailUrl },
-                        downloadedCount = downloadedSongs.size,
-                        playlistCount = playlists.size,
-                        onSelectCategory = { category ->
-                            openedCategoryScreen = category
-                        }
-                    )
+            item(key = "hero_favorites") {
+                WaveLibraryHeroFavoritesCard(
+                    thumbs = likedSongs.take(3).map { it.thumbnailUrl },
+                    trackCount = likedSongs.size,
+                    onClick = { openedCategoryScreen = "Favorite" }
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+
+            item(key = "collection_grid") {
+                WaveLibraryCollectionGrid(
+                    followedThumbs = followedArtists.take(2).map { it.thumbnailUrl },
+                    followedCount = followedArtists.size,
+                    mostPlayedThumbs = mostPlayedSongs.take(2).map { it.thumbnailUrl },
+                    mostPlayedCount = mostPlayedSongs.size,
+                    downloadedThumbs = downloadedSongs.take(2).map { it.thumbnailPath ?: it.thumbnailUrl },
+                    downloadedCount = downloadedSongs.size,
+                    playlistCount = playlists.size,
+                    onSelectCategory = { openedCategoryScreen = it },
+                    onQuickCreatePlaylist = { showCreatePlaylistDialog = true }
+                )
+            }
+
+            stickyHeader(key = "feed_segmented_header") {
+                val sectionTitle = when (activeTab) {
+                    LibraryFeedTab.RECENT -> "Recently Added"
+                    LibraryFeedTab.SAVED -> "Saved Tracks"
+                    LibraryFeedTab.VIDEOS -> "Music Videos"
                 }
+                WaveLibrarySegmentedHeader(
+                    selectedTab = activeTab,
+                    onSelectTab = { activeTab = it },
+                    sectionTitle = sectionTitle,
+                    itemCount = activeFeedSongs.size,
+                    sortMode = sortMode,
+                    onSortChange = { sortMode = it }
+                )
+            }
 
-                item(key = "wave_library_filter_chips") {
-                    val categories = remember {
-                        listOf("Recently Added", "Playlists", "Videos")
-                    }
-                    LazyRow(
+            if (activeTab == LibraryFeedTab.VIDEOS && isVideoLoading) {
+                item(key = "videos_loader") {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        flingBehavior = rememberSmoothFlingBehavior()
+                            .padding(vertical = 48.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        items(categories, key = { it }) { cat ->
-                            val isSelected = activeTab == cat
-                            WaveFilterChip(
-                                text = cat,
-                                selected = isSelected,
-                                onClick = { activeTab = cat },
-                                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f),
-                                selectedTextColor = MaterialTheme.colorScheme.primary
-                            )
-                        }
+                        StandardLoader()
                     }
                 }
-
-                when (activeTab) {
-                    "Recently Added" -> {
-                        item(key = "recently_added_header") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp, bottom = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Recently Added",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 20.sp
-                                    ),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                if (isLoggedIn) {
-                                    TextButton(onClick = {
-                                        scope.launch {
-                                            isSyncing = true
-                                            FirebaseSyncManager.syncFromFirebase(context)
-                                            delay(500)
-                                            isSyncing = false
-                                            Toast.makeText(context, "Library Synced", Toast.LENGTH_SHORT).show()
-                                        }
-                                    }) {
-                                        Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("Sync", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
-                                    }
-                                }
-                            }
-                        }
-
-                        if (recentlyAddedSongs.isEmpty()) {
-                            item(key = "empty_recent") {
-                                EmptyLibrarySectionState(
-                                    icon = Icons.Rounded.LibraryMusic,
-                                    title = "Your library is waiting",
-                                    subtitle = "Like, play, or download songs to see them here"
-                                )
-                            }
-                        } else {
-                            itemsIndexed(
-                                items = recentlyAddedSongs,
-                                key = { idx, s -> "recent_${s.videoId}_$idx" }
-                            ) { _, songModel ->
-                                var showOptions by remember { mutableStateOf(false) }
-                                val isDownloaded = downloadedSongs.any { it.videoId == songModel.videoId }
-                                val isFavorite = likedSongs.any { it.videoId == songModel.videoId }
-
-                                LibraryListItem(
-                                    title = songModel.title,
-                                    subtitle = songModel.displayArtists,
-                                    leadingIcon = Icons.Rounded.MusicNote,
-                                    imageUrl = songModel.thumbnailUrl,
-                                    isLiquidGlass = isLiquidGlass,
-                                    modifier = Modifier.clickable {
-                                        MusicPlayer.playSong(
-                                            context = context,
-                                            song = songModel,
-                                            playlist = recentlyAddedSongs,
-                                            cookies = cookieManager.getCookies(),
-                                            isFromFixedList = true
-                                        )
-                                    },
-                                    onMoreClick = { showOptions = true }
-                                )
-
-                                if (showOptions) {
-                                    SongOptionsBottomSheet(
-                                        song = songModel,
-                                        isFavorite = isFavorite,
-                                        isDownloaded = isDownloaded,
-                                        isLiquidGlass = isLiquidGlass,
-                                        onDismiss = { showOptions = false },
-                                        onFavoriteClick = { scope.launch { favoriteRepository.toggleFavorite(songModel) } },
-                                        onDownloadClick = {
-                                            scope.launch {
-                                                val result = unifiedRepository.getStreamingUrl(songModel.videoId, cookieManager.getCookies())
-                                                if (result != null) {
-                                                    DownloadManager.updateProgress(songModel.videoId, songModel.title, 0)
-                                                    val request = androidx.work.OneTimeWorkRequestBuilder<com.tervixa.wavemuzix.data.DownloadWorker>()
-                                                        .setInputData(androidx.work.workDataOf(
-                                                            "url" to result.url,
-                                                            "videoId" to songModel.videoId,
-                                                            "title" to songModel.title,
-                                                            "artist" to songModel.artist,
-                                                            "thumbnailUrl" to songModel.thumbnailUrl,
-                                                            "artistId" to songModel.artistId,
-                                                            "userAgent" to result.userAgent,
-                                                            "cookies" to cookieManager.getCookies()
-                                                        )).build()
-                                                    androidx.work.WorkManager.getInstance(context).enqueue(request)
-                                                    Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                        },
-                                        onPlayNextClick = { MusicPlayer.playNext(songModel) },
-                                        onAddToQueueClick = { MusicPlayer.addToQueue(songModel) },
-                                        onArtistClick = {},
-                                        onAddToPlaylistClick = {
-                                            showOptions = false
-                                            showPlaylistDialogFor = songModel
-                                        },
-                                        onShareClick = {
-                                            val sendIntent = Intent().apply {
-                                                action = Intent.ACTION_SEND
-                                                putExtra(Intent.EXTRA_TEXT, "Check out ${songModel.title} by ${songModel.artist}: https://www.youtube.com/watch?v=${songModel.videoId}")
-                                                type = "text/plain"
-                                            }
-                                            context.startActivity(Intent.createChooser(sendIntent, null))
-                                        }
-                                    )
-                                }
-                            }
-                        }
+            } else if (activeFeedSongs.isEmpty()) {
+                item(key = "feed_empty") {
+                    val (emptyIcon, emptyTitle, emptySubtitle) = when {
+                        inlineFilterQuery.isNotBlank() -> Triple(
+                            Icons.Rounded.Search,
+                            "No matches",
+                            "No tracks matched \"$inlineFilterQuery\" in ${activeTab.label}."
+                        )
+                        activeTab == LibraryFeedTab.VIDEOS -> Triple(
+                            Icons.Rounded.VideoLibrary,
+                            "No videos loaded",
+                            "Check your connection or try searching for a music video."
+                        )
+                        activeTab == LibraryFeedTab.SAVED -> Triple(
+                            Icons.Rounded.FavoriteBorder,
+                            "Nothing saved yet",
+                            "Like or download tracks to keep them ready here."
+                        )
+                        else -> Triple(
+                            Icons.Rounded.MusicNote,
+                            "Your library is quiet",
+                            "Play, like, or download tracks to build your recent feed."
+                        )
                     }
-
-                    "Playlists" -> {
-                        item(key = "playlists_header") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Your Playlists (${playlists.size})",
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
-                                    color = MaterialTheme.colorScheme.onBackground
-                                )
-                                FilledTonalButton(
-                                    onClick = { showCreatePlaylistDialog = true },
-                                    shape = CircleShape,
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("New", style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
-
-                        if (playlists.isEmpty()) {
-                            item(key = "empty_playlists") {
-                                EmptyLibrarySectionState(
-                                    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                                    title = "No custom playlists yet",
-                                    subtitle = "Tap + New to create your first custom playlist"
-                                )
-                            }
-                        }
-
-                        items(
-                            items = playlists,
-                            key = { it.id }
-                        ) { playlist ->
-                            LibraryListItem(
-                                title = playlist.name,
-                                subtitle = "Custom Playlist",
-                                leadingIcon = Icons.Rounded.QueueMusic,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable { onPlaylistClick("local_${playlist.id}") }
-                            )
-                        }
-                    }
-
-                    "Videos" -> {
-                        item(key = "videos_header") {
-                            Text(
-                                text = "Music Videos",
-                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
-                                color = MaterialTheme.colorScheme.onBackground,
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
-
-                        if (isVideoLoading) {
-                            item {
-                                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                                    StandardLoader()
-                                }
-                            }
-                        } else if (musicVideos.isEmpty()) {
-                            item {
-                                EmptyLibrarySectionState(
-                                    icon = WaveIcons.Video,
-                                    title = "No videos found",
-                                    subtitle = "Check your connection to browse top music videos"
+                    WaveLibraryEmptyState(
+                        icon = emptyIcon,
+                        title = emptyTitle,
+                        subtitle = emptySubtitle,
+                        actionLabel = if (inlineFilterQuery.isNotBlank()) "Clear filter" else null,
+                        onActionClick = if (inlineFilterQuery.isNotBlank()) ({ inlineFilterQuery = "" }) else null
+                    )
+                }
+            } else {
+                itemsIndexed(
+                    items = activeFeedSongs,
+                    key = { _, song -> "${activeTab.name}_${song.videoId}" }
+                ) { index, song ->
+                    val isFav = song.videoId in favoriteIds
+                    val isDl = song.videoId in downloadedIds
+                    WaveLibraryTrackRow(
+                        song = song,
+                        index = index,
+                        isPlaying = currentPlayingId == song.videoId,
+                        isFavorite = isFav,
+                        isDownloaded = isDl,
+                        showDivider = index < activeFeedSongs.lastIndex,
+                        onClick = {
+                            if (activeTab == LibraryFeedTab.VIDEOS) {
+                                MusicPlayer.playSong(context, song, cookies = cookieManager.getCookies())
+                            } else {
+                                MusicPlayer.playSong(
+                                    context = context,
+                                    song = song,
+                                    playlist = activeFeedSongs,
+                                    cookies = cookieManager.getCookies(),
+                                    isFromFixedList = true
                                 )
                             }
-                        }
-
-                        itemsIndexed(musicVideos, key = { idx, v -> "lib_video_${v.videoId}_$idx" }) { _, video ->
-                            LibraryListItem(
-                                title = video.title,
-                                subtitle = "${video.artist} • Video",
-                                leadingIcon = WaveIcons.Video,
-                                imageUrl = video.thumbnailUrl,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable {
-                                    MusicPlayer.playSong(context, video, cookies = cookieManager.getCookies())
-                                }
+                        },
+                        onMoreClick = { optionsSheetSong = song },
+                        onSwipeAction = { action, swipedSong ->
+                            executeSongSwipeAction(
+                                action = action,
+                                context = context,
+                                song = swipedSong,
+                                onAddToPlaylist = { showPlaylistDialogFor = it },
+                                onViewArtist = { artistName -> playArtistQuick(artistName) },
+                                onToggleFavorite = {
+                                    scope.launch { favoriteRepository.toggleFavorite(swipedSong) }
+                                },
+                                onDownload = { triggerDownload(swipedSong) },
+                                onStartRadio = { onOpenRadioBuilder() },
+                                onShare = { s -> shareSong(s) }
                             )
-                        }
-                    }
+                        },
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = tween(220),
+                            fadeOutSpec = tween(120),
+                            placementSpec = spring(
+                                stiffness = Spring.StiffnessLow,
+                                dampingRatio = Spring.DampingRatioLowBouncy
+                            )
+                        )
+                    )
                 }
             }
         }
 
-        val barTint = MaterialTheme.colorScheme.background
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .onGloballyPositioned { coords ->
-                    val measured = with(density) { coords.size.height.toDp() }
-                    if (measured > expandedTopBarHeightDp) {
-                        expandedTopBarHeightDp = measured
-                    }
-                }
-                .then(
-                    if (atTop) {
-                        Modifier.background(Color.Transparent)
-                    } else {
-                        Modifier.hazeBlur(
-                            input = HazeInput.Sources(libraryHazeState),
-                            style = barBlurStyle(tint = barTint, tintAlpha = 0.60f, blurRadius = 32.dp)
-                        )
-                    }
-                )
-                .statusBarsPadding()
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val onProfileClick = {
-                    if (isLoggedIn) onManageAccountClick() else onLoginClick()
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Library",
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            fontSize = 24.sp
-                        )
-                    )
-                    val currentUserName = auth?.currentUser?.displayName ?: userName
-                    if (isLoggedIn && !currentUserName.isNullOrBlank()) {
-                        Text(
-                            text = currentUserName,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.72f)
-                        )
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onSearchClick) {
-                        Icon(
-                            imageVector = WaveIcons.Search,
-                            contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(23.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable { onProfileClick() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isLoggedIn) {
-                            WaveUserAvatar(
-                                url = userAvatarUrl ?: auth?.currentUser?.photoUrl?.toString(),
-                                name = userName ?: auth?.currentUser?.displayName,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            IconButton(onClick = onProfileClick) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Login,
-                                    contentDescription = "Login",
-                                    tint = MaterialTheme.colorScheme.onBackground,
-                                    modifier = Modifier.size(23.dp)
-                                )
-                            }
+        WaveLibraryCollapsingHeader(
+            listState = listState,
+            userName = userName,
+            userAvatarUrl = userAvatarUrl,
+            isLoggedIn = isLoggedIn,
+            isFilterVisible = isFilterVisible,
+            isSyncing = isSyncing,
+            onToggleFilter = {
+                isFilterVisible = !isFilterVisible
+                if (!isFilterVisible) inlineFilterQuery = ""
+            },
+            onSyncClick = {
+                if (!isSyncing) {
+                    scope.launch {
+                        isSyncing = true
+                        try {
+                            FirebaseSyncManager.syncFromFirebase(context)
+                            Toast.makeText(context, "Library Synced", Toast.LENGTH_SHORT).show()
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Sync failed", Toast.LENGTH_SHORT).show()
+                        } finally {
+                            isSyncing = false
                         }
                     }
                 }
-            }
+            },
+            onSearchClick = onSearchClick,
+            onProfileClick = { if (isLoggedIn) onManageAccountClick() else onLoginClick() },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
+
+        optionsSheetSong?.let { songModel ->
+            val isFav = songModel.videoId in favoriteIds
+            val isDl = songModel.videoId in downloadedIds
+            SongOptionsBottomSheet(
+                song = songModel,
+                isFavorite = isFav,
+                isDownloaded = isDl,
+                onDismiss = { optionsSheetSong = null },
+                onFavoriteClick = {
+                    scope.launch { favoriteRepository.toggleFavorite(songModel) }
+                },
+                onDownloadClick = {
+                    if (isDl) {
+                        scope.launch {
+                            val entity = downloadedSongs.firstOrNull { it.videoId == songModel.videoId }
+                            songDao.deleteDownload(songModel.videoId)
+                            entity?.filePath?.let { File(it).delete() }
+                            entity?.thumbnailPath?.let { File(it).delete() }
+                            Toast.makeText(context, "Removed from downloads", Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        triggerDownload(songModel)
+                    }
+                },
+                onPlayNextClick = { MusicPlayer.playNext(songModel) },
+                onAddToQueueClick = { MusicPlayer.addToQueue(songModel) },
+                onArtistClick = { artistName ->
+                    optionsSheetSong = null
+                    playArtistQuick(artistName)
+                },
+                onAddToPlaylistClick = {
+                    optionsSheetSong = null
+                    showPlaylistDialogFor = songModel
+                },
+                onShareClick = { shareSong(songModel) },
+                isLiquidGlass = isLiquidGlass
+            )
+        }
+
+        showPlaylistDialogFor?.let { songForPlaylist ->
+            AddToPlaylistDialog(
+                song = songForPlaylist,
+                playlists = playlists,
+                onDismiss = { showPlaylistDialogFor = null },
+                onPlaylistSelected = { playlist ->
+                    scope.launch {
+                        playlistRepository.addSongToPlaylist(playlist.id, songForPlaylist)
+                        Toast.makeText(context, "Added to ${playlist.name}", Toast.LENGTH_SHORT).show()
+                    }
+                    showPlaylistDialogFor = null
+                },
+                onCreatePlaylist = { name ->
+                    scope.launch {
+                        val id = playlistRepository.createPlaylist(name)
+                        playlistRepository.addSongToPlaylist(id, songForPlaylist)
+                        Toast.makeText(context, "Added to $name", Toast.LENGTH_SHORT).show()
+                    }
+                    showPlaylistDialogFor = null
+                }
+            )
+        }
+
+        if (showCreatePlaylistDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showCreatePlaylistDialog = false
+                    newPlaylistName = ""
+                },
+                shape = RoundedCornerShape(WaveLibraryTokens.HeroRadius),
+                containerColor = WaveLibraryTokens.elevatedSurface(),
+                title = {
+                    Text(
+                        text = "New Playlist",
+                        color = WaveLibraryTokens.textPrimary(),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.sp
+                    )
+                },
+                text = {
+                    OutlinedTextField(
+                        value = newPlaylistName,
+                        onValueChange = { newPlaylistName = it },
+                        placeholder = { Text("Playlist name") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(WaveLibraryTokens.ControlRadius),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            val trimmed = newPlaylistName.trim()
+                            if (trimmed.isNotEmpty()) {
+                                scope.launch {
+                                    playlistRepository.createPlaylist(trimmed)
+                                    Toast.makeText(context, "Created \"$trimmed\"", Toast.LENGTH_SHORT).show()
+                                }
+                                showCreatePlaylistDialog = false
+                                newPlaylistName = ""
+                            }
+                        },
+                        shape = RoundedCornerShape(WaveLibraryTokens.ControlRadius)
+                    ) {
+                        Text("Create")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showCreatePlaylistDialog = false
+                            newPlaylistName = ""
+                        }
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
+
+        if (showImportPlaylistDialog) {
+            PlaylistImportDialog(
+                playlistRepository = playlistRepository,
+                onDismiss = { showImportPlaylistDialog = false },
+                onImported = { playlistId, count ->
+                    showImportPlaylistDialog = false
+                    Toast.makeText(context, "Imported $count tracks", Toast.LENGTH_SHORT).show()
+                    onPlaylistClick("local_$playlistId")
+                }
+            )
+        }
+
+        BackHandler(enabled = openedCategoryScreen != null) {
+            openedCategoryScreen = null
         }
 
         AnimatedVisibility(
             visible = openedCategoryScreen != null,
-            enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(260)) + fadeIn(tween(220)),
-            exit = slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(240)) + fadeOut(tween(180))
+            enter = slideInHorizontally(
+                initialOffsetX = { it / 4 },
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)
+            ) + fadeIn(tween(180)),
+            exit = slideOutHorizontally(
+                targetOffsetX = { it / 4 },
+                animationSpec = spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)
+            ) + fadeOut(tween(140))
         ) {
-            val currentCategory = openedCategoryScreen ?: "Favorite"
-            LibraryCategoryDetailScreen(
-                category = currentCategory,
-                likedSongs = likedSongs,
-                followedArtists = followedArtists,
-                mostPlayedSongs = mostPlayedSongs,
-                downloadedSongs = downloadedSongs,
-                playlists = playlists,
-                isLiquidGlass = isLiquidGlass,
-                unifiedRepository = unifiedRepository,
-                favoriteRepository = favoriteRepository,
-                songDao = songDao,
-                cookies = cookieManager.getCookies(),
-                onBack = { openedCategoryScreen = null },
-                onPlaylistClick = { id ->
-                    openedCategoryScreen = null
-                    onPlaylistClick(id)
-                },
-                onCreatePlaylistClick = { showCreatePlaylistDialog = true },
-                onAddToPlaylistClick = { song -> showPlaylistDialogFor = song }
-            )
+            openedCategoryScreen?.let { category ->
+                LibraryCategoryDetailScreen(
+                    category = category,
+                    likedSongs = likedSongs,
+                    followedArtists = followedArtists,
+                    mostPlayedSongs = mostPlayedSongs,
+                    downloadedSongs = downloadedSongs,
+                    playlists = playlists,
+                    favoriteIds = favoriteIds,
+                    downloadedIds = downloadedIds,
+                    unifiedRepository = unifiedRepository,
+                    favoriteRepository = favoriteRepository,
+                    songDao = songDao,
+                    cookieManager = cookieManager,
+                    isLiquidGlass = isLiquidGlass,
+                    onBack = { openedCategoryScreen = null },
+                    onPlaylistClick = onPlaylistClick,
+                    onCreatePlaylistClick = { showCreatePlaylistDialog = true },
+                    onAddToPlaylistClick = { showPlaylistDialogFor = it },
+                    onTriggerDownload = { triggerDownload(it) },
+                    onShareSong = { shareSong(it) },
+                    onPlayArtist = { playArtistQuick(it) }
+                )
+            }
         }
 
         if (isSyncing) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.85f))
-                    .clickable(enabled = false) { },
+                    .background(Color.Black.copy(alpha = 0.65f))
+                    .clickable(enabled = false) {},
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .padding(32.dp)
-                        .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(24.dp))
-                        .padding(32.dp)
+                Surface(
+                    shape = RoundedCornerShape(WaveLibraryTokens.HeroRadius),
+                    color = WaveLibraryTokens.elevatedSurface(),
+                    border = BorderStroke(WaveLibraryTokens.BorderWidth, WaveLibraryTokens.hairlineActive())
                 ) {
-                    StandardLoader(size = 48.dp)
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Text(
-                        text = "Restoring Library",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Bringing back your favorites and playlists...",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
+                    Column(
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        StandardLoader()
+                        Text(
+                            text = "Syncing Library",
+                            color = WaveLibraryTokens.textPrimary(),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
         }
 
         if (showLibraryTutorial) {
             TutorialOverlay(
-                title = "Your Personal Universe",
-                description = "Manage your music here. Sync with YouTube to bring your likes, or explore your collections.",
+                title = "Your Library",
+                description = "Quickly jump into Favorites, Downloads, Playlists, or swipe any track to queue or like.",
                 onDismiss = {
-                    showLibraryTutorial = false
                     settingsManager.hasSeenLibraryTutorial = true
+                    showLibraryTutorial = false
                 }
             )
         }
@@ -806,159 +826,162 @@ fun LibraryScreen(
 @Composable
 private fun LibraryCategoryDetailScreen(
     category: String,
-    likedSongs: List<com.tervixa.wavemuzix.data.database.FavoriteSongEntity>,
-    followedArtists: List<com.tervixa.wavemuzix.repository.FollowedArtist>,
-    mostPlayedSongs: List<com.tervixa.wavemuzix.data.database.MostPlayedSongEntity>,
-    downloadedSongs: List<com.tervixa.wavemuzix.data.database.DownloadedSongEntity>,
-    playlists: List<com.tervixa.wavemuzix.data.database.PlaylistEntity>,
-    isLiquidGlass: Boolean,
+    likedSongs: List<FavoriteSongEntity>,
+    followedArtists: List<FollowedArtist>,
+    mostPlayedSongs: List<MostPlayedSongEntity>,
+    downloadedSongs: List<DownloadedSongEntity>,
+    playlists: List<PlaylistEntity>,
+    favoriteIds: Set<String>,
+    downloadedIds: Set<String>,
     unifiedRepository: UnifiedMusicRepository,
     favoriteRepository: FavoriteRepository,
     songDao: com.tervixa.wavemuzix.data.database.SongDao,
-    cookies: String?,
+    cookieManager: CookieManager,
+    isLiquidGlass: Boolean,
     onBack: () -> Unit,
     onPlaylistClick: (String) -> Unit,
     onCreatePlaylistClick: () -> Unit,
-    onAddToPlaylistClick: (SongModel) -> Unit
+    onAddToPlaylistClick: (SongModel) -> Unit,
+    onTriggerDownload: (SongModel) -> Unit,
+    onShareSong: (SongModel) -> Unit,
+    onPlayArtist: (String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val detailListState = rememberLazyListState()
     var filterQuery by remember { mutableStateOf("") }
+    var detailOptionsSong by remember { mutableStateOf<SongModel?>(null) }
+    var downloadActionEntity by remember { mutableStateOf<DownloadedSongEntity?>(null) }
+
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomClearance = WaveLibraryTokens.FloatingChromeClearance + navBarBottom
 
     val categoryPlayableSongs = remember(category, likedSongs, mostPlayedSongs, downloadedSongs) {
         when (category) {
-            "Favorite" -> likedSongs.map { s ->
-                SongModel(id = s.videoId, videoId = s.videoId, title = s.title, artist = s.artist, thumbnailUrl = s.thumbnailUrl, artistId = s.artistId)
+            "Favorite" -> likedSongs.map {
+                SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId)
             }
-            "Most Played" -> mostPlayedSongs.map { s ->
-                SongModel(id = s.videoId, videoId = s.videoId, title = s.title, artist = s.artist, thumbnailUrl = s.thumbnailUrl, artistId = s.artistId)
+            "Most Played" -> mostPlayedSongs.map {
+                SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId)
             }
-            "Downloaded" -> downloadedSongs.map { s ->
-                SongModel(id = s.videoId, videoId = s.videoId, title = s.title, artist = s.artist, thumbnailUrl = s.thumbnailUrl, artistId = s.artistId, thumbnailPath = s.thumbnailPath, lyrics = s.lyrics)
+            "Downloaded" -> downloadedSongs.map {
+                SongModel(it.videoId, it.title, it.artist, it.thumbnailUrl, it.videoId, it.artistId, it.thumbnailPath, it.lyrics)
             }
             else -> emptyList()
         }
     }
 
-    val bgCol = MaterialTheme.colorScheme.background
-    val categoryBackdrop = rememberLayerBackdrop {
-        drawRect(bgCol)
-        drawContent()
-    }
+    val titleLabel = if (category == "Favorite") "Favorites" else category
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(bgCol)
+            .background(WaveLibraryTokens.canvasColor())
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(categoryBackdrop)
-                .background(bgCol)
-        ) {
-            AmbientThemeGlow(
-                tint = MusicPlayer.accentColors.firstOrNull() ?: MaterialTheme.colorScheme.primary,
-                scrollState = detailListState
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .height(54.dp)
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    CompositionLocalProvider(LocalBackdrop provides categoryBackdrop) {
-                        GlassIconButton(
-                            icon = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            onClick = onBack,
-                            isLiquidGlass = isLiquidGlass
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = when (category) {
-                                "Favorite" -> "Favorite Songs"
-                                "Followed" -> "Followed Artists"
-                                "Most Played" -> "Most Played"
-                                "Downloaded" -> "Downloaded Songs"
-                                "Playlists" -> "Your Playlists"
-                                else -> category
-                            },
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                        )
-                        val countSubtitle = when (category) {
-                            "Favorite" -> "${likedSongs.size} tracks"
-                            "Followed" -> "${followedArtists.size} artists"
-                            "Most Played" -> "${mostPlayedSongs.size} tracks"
-                            "Downloaded" -> "${downloadedSongs.size} offline tracks"
-                            "Playlists" -> "${playlists.size} custom playlists"
-                            else -> ""
-                        }
-                        Text(
-                            text = countSubtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                val backShape = RoundedCornerShape(WaveLibraryTokens.ControlRadius)
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(backShape)
+                        .background(WaveLibraryTokens.tileSurface())
+                        .border(WaveLibraryTokens.BorderWidth, WaveLibraryTokens.hairlineSubtle(), backShape)
+                        .clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = WaveLibraryTokens.textPrimary(),
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
 
+                Text(
+                    text = titleLabel,
+                    color = WaveLibraryTokens.textPrimary(),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.3).sp,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
                 if (category == "Playlists") {
-                    FilledTonalButton(
+                    Surface(
                         onClick = onCreatePlaylistClick,
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        shape = RoundedCornerShape(WaveLibraryTokens.ControlRadius),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        border = BorderStroke(
+                            WaveLibraryTokens.BorderWidth,
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
+                        )
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("New", style = MaterialTheme.typography.labelMedium)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Add, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(15.dp))
+                            Text("New", color = WaveLibraryTokens.textPrimary(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 } else if (category == "Downloaded" && downloadedSongs.isNotEmpty()) {
-                    TextButton(onClick = {
-                        scope.launch(Dispatchers.IO) {
-                            DownloadManager.exportAllSongsToStorage(context, downloadedSongs)
+                    Surface(
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                DownloadManager.exportAllSongsToStorage(context, downloadedSongs)
+                            }
+                        },
+                        shape = RoundedCornerShape(WaveLibraryTokens.ControlRadius),
+                        color = WaveLibraryTokens.tileSurface(),
+                        border = BorderStroke(WaveLibraryTokens.BorderWidth, WaveLibraryTokens.hairlineSubtle())
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.FileDownload, null, tint = WaveLibraryTokens.textSecondary(), modifier = Modifier.size(15.dp))
+                            Text("Export All", color = WaveLibraryTokens.textPrimary(), fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                         }
-                    }) {
-                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Export All")
                     }
                 }
             }
+
+            HorizontalDivider(thickness = 0.5.dp, color = WaveLibraryTokens.hairlineSubtle())
 
             if (categoryPlayableSongs.isNotEmpty()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
                         onClick = {
                             MusicPlayer.shuffleEnabled = false
                             if (category == "Downloaded") {
-                                val firstDown = downloadedSongs.firstOrNull() ?: return@Button
+                                val first = downloadedSongs.firstOrNull() ?: return@Button
                                 MusicPlayer.playOffline(
                                     context = context,
-                                    filePath = firstDown.filePath,
+                                    filePath = first.filePath,
                                     song = categoryPlayableSongs.first(),
+                                    mimeType = first.mimeType,
                                     playlist = categoryPlayableSongs,
-                                    mimeType = firstDown.mimeType,
                                     isFromFixedList = true
                                 )
                             } else {
@@ -966,66 +989,113 @@ private fun LibraryCategoryDetailScreen(
                                     context = context,
                                     song = categoryPlayableSongs.first(),
                                     playlist = categoryPlayableSongs,
-                                    cookies = cookies,
+                                    cookies = cookieManager.getCookies(),
                                     isFromFixedList = true
                                 )
                             }
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = CircleShape
+                        shape = RoundedCornerShape(WaveLibraryTokens.ControlRadius),
+                        contentPadding = PaddingValues(vertical = 10.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Play All", fontWeight = FontWeight.Bold)
+                        Text("Play All", fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                     }
 
-                    FilledTonalButton(
+                    Surface(
                         onClick = {
-                            val shuffled = categoryPlayableSongs.shuffled()
                             MusicPlayer.shuffleEnabled = true
-                            MusicPlayer.playSong(
-                                context = context,
-                                song = shuffled.first(),
-                                playlist = shuffled,
-                                cookies = cookies,
-                                isFromFixedList = true
-                            )
+                            val shuffled = categoryPlayableSongs.shuffled()
+                            val firstSong = shuffled.firstOrNull() ?: return@Surface
+                            if (category == "Downloaded") {
+                                val entity = downloadedSongs.firstOrNull { it.videoId == firstSong.videoId } ?: return@Surface
+                                MusicPlayer.playOffline(
+                                    context = context,
+                                    filePath = entity.filePath,
+                                    song = firstSong,
+                                    mimeType = entity.mimeType,
+                                    playlist = shuffled,
+                                    isFromFixedList = true
+                                )
+                            } else {
+                                MusicPlayer.playSong(
+                                    context = context,
+                                    song = firstSong,
+                                    playlist = shuffled,
+                                    cookies = cookieManager.getCookies(),
+                                    isFromFixedList = true
+                                )
+                            }
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = CircleShape
+                        shape = RoundedCornerShape(WaveLibraryTokens.ControlRadius),
+                        color = WaveLibraryTokens.tileSurface(),
+                        border = BorderStroke(WaveLibraryTokens.BorderWidth, WaveLibraryTokens.hairlineSubtle()),
+                        modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Shuffle", fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.padding(vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.Shuffle, null, tint = WaveLibraryTokens.textPrimary(), modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Shuffle", color = WaveLibraryTokens.textPrimary(), fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
                 }
             }
 
-            OutlinedTextField(
-                value = filterQuery,
-                onValueChange = { filterQuery = it },
-                placeholder = { Text("Filter in $category...") },
-                leadingIcon = { Icon(WaveIcons.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                trailingIcon = {
-                    if (filterQuery.isNotEmpty()) {
-                        IconButton(onClick = { filterQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear", modifier = Modifier.size(18.dp))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = CircleShape,
+            val searchShape = RoundedCornerShape(WaveLibraryTokens.ControlRadius)
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
-            )
+                    .height(38.dp)
+                    .clip(searchShape)
+                    .background(WaveLibraryTokens.tileSurface())
+                    .border(WaveLibraryTokens.BorderWidth, WaveLibraryTokens.hairlineSubtle(), searchShape)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = WaveLibraryTokens.textTertiary(), modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (filterQuery.isEmpty()) {
+                        Text(
+                            text = "Filter $titleLabel...",
+                            color = WaveLibraryTokens.textTertiary(),
+                            fontSize = 13.sp
+                        )
+                    }
+                    BasicTextField(
+                        value = filterQuery,
+                        onValueChange = { filterQuery = it },
+                        singleLine = true,
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        textStyle = TextStyle(color = WaveLibraryTokens.textPrimary(), fontSize = 13.sp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (filterQuery.isNotEmpty()) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Clear",
+                        tint = WaveLibraryTokens.textSecondary(),
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clickable { filterQuery = "" }
+                    )
+                }
+            }
+
+            val currentPlayingId = MusicPlayer.currentSong?.videoId
 
             LazyColumn(
                 state = detailListState,
-                modifier = Modifier.fillMaxSize(),
                 flingBehavior = rememberSmoothFlingBehavior(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 190.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 4.dp, bottom = bottomClearance)
             ) {
                 when (category) {
                     "Favorite" -> {
@@ -1034,77 +1104,82 @@ private fun LibraryCategoryDetailScreen(
                         }
                         if (filtered.isEmpty()) {
                             item {
-                                EmptyLibrarySectionState(
+                                WaveLibraryEmptyState(
                                     icon = Icons.Rounded.FavoriteBorder,
-                                    title = "No favorite songs yet",
-                                    subtitle = "Tap the heart button on any song to save it here"
+                                    title = "No favorite tracks",
+                                    subtitle = "Tap the heart icon while listening to save tracks here."
+                                )
+                            }
+                        } else {
+                            itemsIndexed(filtered, key = { _, it -> it.videoId }) { index, entity ->
+                                val model = SongModel(entity.videoId, entity.title, entity.artist, entity.thumbnailUrl, entity.videoId, entity.artistId)
+                                WaveLibraryTrackRow(
+                                    song = model,
+                                    index = index,
+                                    isPlaying = currentPlayingId == model.videoId,
+                                    isFavorite = true,
+                                    isDownloaded = model.videoId in downloadedIds,
+                                    showDivider = index < filtered.lastIndex,
+                                    onClick = {
+                                        MusicPlayer.playSong(context, model, categoryPlayableSongs, cookieManager.getCookies(), isFromFixedList = true)
+                                    },
+                                    onMoreClick = { detailOptionsSong = model },
+                                    onSwipeAction = { action, s ->
+                                        executeSongSwipeAction(
+                                            action = action,
+                                            context = context,
+                                            song = s,
+                                            onAddToPlaylist = onAddToPlaylistClick,
+                                            onViewArtist = { artistName -> onPlayArtist(artistName) },
+                                            onToggleFavorite = { scope.launch { favoriteRepository.toggleFavorite(s) } },
+                                            onDownload = { onTriggerDownload(s) },
+                                            onStartRadio = {},
+                                            onShare = onShareSong
+                                        )
+                                    }
                                 )
                             }
                         }
-                        itemsIndexed(filtered, key = { idx, s -> "fav_screen_${s.videoId}_$idx" }) { _, song ->
-                            val songModel = SongModel(
-                                id = song.videoId,
-                                videoId = song.videoId,
-                                title = song.title,
-                                artist = song.artist,
-                                thumbnailUrl = song.thumbnailUrl,
-                                artistId = song.artistId
-                            )
-                            var showOptions by remember { mutableStateOf(false) }
-                            val isDownloaded = downloadedSongs.any { it.videoId == song.videoId }
+                    }
 
-                            LibraryListItem(
-                                title = song.title,
-                                subtitle = song.artist,
-                                leadingIcon = Icons.Rounded.MusicNote,
-                                imageUrl = song.thumbnailUrl,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable {
-                                    MusicPlayer.playSong(
-                                        context = context,
-                                        song = songModel,
-                                        playlist = categoryPlayableSongs,
-                                        cookies = cookies,
-                                        isFromFixedList = true
-                                    )
-                                },
-                                onMoreClick = { showOptions = true }
-                            )
-
-                            if (showOptions) {
-                                SongOptionsBottomSheet(
-                                    song = songModel,
-                                    isFavorite = true,
-                                    isDownloaded = isDownloaded,
-                                    isLiquidGlass = isLiquidGlass,
-                                    onDismiss = { showOptions = false },
-                                    onFavoriteClick = { scope.launch { favoriteRepository.toggleFavorite(songModel) } },
-                                    onDownloadClick = {
-                                        scope.launch {
-                                            if (isDownloaded) {
-                                                songDao.deleteDownload(song.videoId)
-                                                downloadedSongs.find { it.videoId == song.videoId }?.filePath?.let { File(it).delete() }
-                                                Toast.makeText(context, "Removed download", Toast.LENGTH_SHORT).show()
-                                            } else {
-                                                MusicPlayer.enqueueAutoDownloadForSong(context, songModel)
-                                                Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
+                    "Most Played" -> {
+                        val filtered = mostPlayedSongs.filter {
+                            filterQuery.isBlank() || it.title.contains(filterQuery, true) || it.artist.contains(filterQuery, true)
+                        }
+                        if (filtered.isEmpty()) {
+                            item {
+                                WaveLibraryEmptyState(
+                                    icon = Icons.AutoMirrored.Rounded.TrendingUp,
+                                    title = "No play history yet",
+                                    subtitle = "Your top tracks will appear here as you listen."
+                                )
+                            }
+                        } else {
+                            itemsIndexed(filtered, key = { _, it -> it.videoId }) { index, entity ->
+                                val model = SongModel(entity.videoId, entity.title, entity.artist, entity.thumbnailUrl, entity.videoId, entity.artistId)
+                                WaveLibraryTrackRow(
+                                    song = model,
+                                    index = index,
+                                    isPlaying = currentPlayingId == model.videoId,
+                                    isFavorite = model.videoId in favoriteIds,
+                                    isDownloaded = model.videoId in downloadedIds,
+                                    showDivider = index < filtered.lastIndex,
+                                    onClick = {
+                                        MusicPlayer.playSong(context, model, categoryPlayableSongs, cookieManager.getCookies(), isFromFixedList = true)
                                     },
-                                    onPlayNextClick = { MusicPlayer.playNext(songModel) },
-                                    onAddToQueueClick = { MusicPlayer.addToQueue(songModel) },
-                                    onArtistClick = {},
-                                    onAddToPlaylistClick = {
-                                        showOptions = false
-                                        onAddToPlaylistClick(songModel)
-                                    },
-                                    onShareClick = {
-                                        val sendIntent = Intent().apply {
-                                            action = Intent.ACTION_SEND
-                                            putExtra(Intent.EXTRA_TEXT, "Check out ${song.title} by ${song.artist}: https://www.youtube.com/watch?v=${song.videoId}")
-                                            type = "text/plain"
-                                        }
-                                        context.startActivity(Intent.createChooser(sendIntent, null))
+                                    onMoreClick = { detailOptionsSong = model },
+                                    onSwipeAction = { action, s ->
+                                        executeSongSwipeAction(
+                                            action = action,
+                                            context = context,
+                                            song = s,
+                                            onAddToPlaylist = onAddToPlaylistClick,
+                                            onViewArtist = { artistName -> onPlayArtist(artistName) },
+                                            onToggleFavorite = { scope.launch { favoriteRepository.toggleFavorite(s) } },
+                                            onDownload = { onTriggerDownload(s) },
+                                            onStartRadio = {},
+                                            onShare = onShareSong
+                                        )
                                     }
                                 )
                             }
@@ -1117,105 +1192,30 @@ private fun LibraryCategoryDetailScreen(
                         }
                         if (filtered.isEmpty()) {
                             item {
-                                EmptyLibrarySectionState(
-                                    icon = WaveIcons.Artist,
-                                    title = "No followed artists yet",
-                                    subtitle = "Follow artists to quickly access their releases"
+                                WaveLibraryEmptyState(
+                                    icon = Icons.Rounded.Person,
+                                    title = "No followed artists",
+                                    subtitle = "Follow artists to quickly play their discography."
                                 )
                             }
-                        }
-                        items(filtered, key = { it.artistId }) { artist ->
-                            LibraryListItem(
-                                title = artist.name,
-                                subtitle = "Followed Artist",
-                                leadingIcon = WaveIcons.Artist,
-                                imageUrl = artist.thumbnailUrl,
-                                isCircleImage = true,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable {
-                                    scope.launch {
-                                        val songs = unifiedRepository.fetchArtistSongs(artist.name, null, cookies)
-                                        if (songs.isNotEmpty()) {
-                                            MusicPlayer.playSong(context, songs.first(), songs, cookies, isFromFixedList = true)
-                                        }
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    "Most Played" -> {
-                        val filtered = mostPlayedSongs.filter {
-                            filterQuery.isBlank() || it.title.contains(filterQuery, true) || it.artist.contains(filterQuery, true)
-                        }
-                        if (filtered.isEmpty()) {
-                            item {
-                                EmptyLibrarySectionState(
-                                    icon = Icons.AutoMirrored.Rounded.TrendingUp,
-                                    title = "No play history yet",
-                                    subtitle = "Your top tracks will appear here as you listen"
-                                )
-                            }
-                        }
-                        itemsIndexed(filtered, key = { idx, s -> "mp_screen_${s.videoId}_$idx" }) { _, song ->
-                            var showOptions by remember { mutableStateOf(false) }
-                            val isDownloaded = downloadedSongs.any { it.videoId == song.videoId }
-                            val isFavorite = likedSongs.any { it.videoId == song.videoId }
-                            val songModel = SongModel(
-                                id = song.videoId,
-                                videoId = song.videoId,
-                                title = song.title,
-                                artist = song.artist,
-                                thumbnailUrl = song.thumbnailUrl,
-                                artistId = song.artistId
-                            )
-
-                            LibraryListItem(
-                                title = song.title,
-                                subtitle = "${song.artist} • ${song.playCount} plays",
-                                leadingIcon = Icons.Rounded.MusicNote,
-                                imageUrl = song.thumbnailUrl,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable {
-                                    MusicPlayer.playSong(
-                                        context = context,
-                                        song = songModel,
-                                        playlist = categoryPlayableSongs,
-                                        cookies = cookies,
-                                        isFromFixedList = true
-                                    )
-                                },
-                                onMoreClick = { showOptions = true }
-                            )
-
-                            if (showOptions) {
-                                SongOptionsBottomSheet(
-                                    song = songModel,
-                                    isFavorite = isFavorite,
-                                    isDownloaded = isDownloaded,
+                        } else {
+                            itemsIndexed(filtered, key = { _, it -> it.artistId }) { index, artist ->
+                                LibraryListItem(
+                                    title = artist.name,
+                                    subtitle = "Followed Artist",
+                                    leadingIcon = Icons.Rounded.Person,
                                     isLiquidGlass = isLiquidGlass,
-                                    onDismiss = { showOptions = false },
-                                    onFavoriteClick = { scope.launch { favoriteRepository.toggleFavorite(songModel) } },
-                                    onDownloadClick = {
-                                        MusicPlayer.enqueueAutoDownloadForSong(context, songModel)
-                                        Toast.makeText(context, "Downloading...", Toast.LENGTH_SHORT).show()
-                                    },
-                                    onPlayNextClick = { MusicPlayer.playNext(songModel) },
-                                    onAddToQueueClick = { MusicPlayer.addToQueue(songModel) },
-                                    onArtistClick = {},
-                                    onAddToPlaylistClick = {
-                                        showOptions = false
-                                        onAddToPlaylistClick(songModel)
-                                    },
-                                    onShareClick = {
-                                        val sendIntent = Intent().apply {
-                                            action = Intent.ACTION_SEND
-                                            putExtra(Intent.EXTRA_TEXT, "Check out ${song.title} by ${song.artist}: https://www.youtube.com/watch?v=${song.videoId}")
-                                            type = "text/plain"
-                                        }
-                                        context.startActivity(Intent.createChooser(sendIntent, null))
-                                    }
+                                    imageUrl = artist.thumbnailUrl,
+                                    isCircleImage = true,
+                                    modifier = Modifier.clickable { onPlayArtist(artist.name) }
                                 )
+                                if (index < filtered.lastIndex) {
+                                    HorizontalDivider(
+                                        thickness = 0.5.dp,
+                                        color = WaveLibraryTokens.hairlineSubtle(empty = true),
+                                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -1226,76 +1226,45 @@ private fun LibraryCategoryDetailScreen(
                         }
                         if (filtered.isEmpty()) {
                             item {
-                                EmptyLibrarySectionState(
-                                    icon = Icons.Rounded.DownloadForOffline,
-                                    title = "No downloads found",
-                                    subtitle = "Download songs for offline playback anytime"
+                                WaveLibraryEmptyState(
+                                    icon = Icons.Rounded.DownloadDone,
+                                    title = "No offline tracks",
+                                    subtitle = "Download songs to listen anywhere without a connection."
                                 )
                             }
-                        }
-                        itemsIndexed(filtered, key = { idx, s -> "dl_screen_${s.videoId}_$idx" }) { _, song ->
-                            var showActionDialog by remember { mutableStateOf(false) }
-                            val songModel = SongModel(
-                                id = song.videoId,
-                                videoId = song.videoId,
-                                title = song.title,
-                                artist = song.artist,
-                                thumbnailUrl = song.thumbnailUrl,
-                                artistId = song.artistId,
-                                thumbnailPath = song.thumbnailPath,
-                                lyrics = song.lyrics
-                            )
-                            val displayImageUrl = remember(song.thumbnailPath, song.thumbnailUrl) {
-                                if (song.thumbnailPath != null && File(song.thumbnailPath).exists()) {
-                                    song.thumbnailPath
-                                } else {
-                                    song.thumbnailUrl
-                                }
-                            }
-
-                            LibraryListItem(
-                                title = song.title,
-                                subtitle = song.artist,
-                                leadingIcon = Icons.Rounded.MusicNote,
-                                imageUrl = displayImageUrl,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable {
-                                    MusicPlayer.playOffline(
-                                        context = context,
-                                        filePath = song.filePath,
-                                        song = songModel,
-                                        playlist = categoryPlayableSongs,
-                                        mimeType = song.mimeType,
-                                        isFromFixedList = true
-                                    )
-                                },
-                                onMoreClick = { showActionDialog = true }
-                            )
-
-                            if (showActionDialog) {
-                                DownloadActionDialog(
-                                    song = songModel,
-                                    filePath = song.filePath,
-                                    mimeType = song.mimeType,
-                                    isLiquidGlass = isLiquidGlass,
-                                    onDismiss = { showActionDialog = false },
-                                    onDelete = {
-                                        scope.launch {
-                                            songDao.deleteDownload(song.videoId)
-                                            val file = File(song.filePath)
-                                            if (file.exists()) file.delete()
-                                            song.thumbnailPath?.let { path ->
-                                                val thumbFile = File(path)
-                                                if (thumbFile.exists()) thumbFile.delete()
-                                            }
-                                            Toast.makeText(context, "Removed download", Toast.LENGTH_SHORT).show()
-                                        }
-                                        showActionDialog = false
+                        } else {
+                            itemsIndexed(filtered, key = { _, it -> it.videoId }) { index, entity ->
+                                val model = SongModel(entity.videoId, entity.title, entity.artist, entity.thumbnailUrl, entity.videoId, entity.artistId, entity.thumbnailPath, entity.lyrics)
+                                WaveLibraryTrackRow(
+                                    song = model,
+                                    index = index,
+                                    isPlaying = currentPlayingId == model.videoId,
+                                    isFavorite = model.videoId in favoriteIds,
+                                    isDownloaded = true,
+                                    showDivider = index < filtered.lastIndex,
+                                    onClick = {
+                                        MusicPlayer.playOffline(
+                                            context = context,
+                                            filePath = entity.filePath,
+                                            song = model,
+                                            mimeType = entity.mimeType,
+                                            playlist = categoryPlayableSongs,
+                                            isFromFixedList = true
+                                        )
                                     },
-                                    onFavoriteToggle = {
-                                        scope.launch {
-                                            favoriteRepository.toggleFavorite(songModel)
-                                        }
+                                    onMoreClick = { downloadActionEntity = entity },
+                                    onSwipeAction = { action, s ->
+                                        executeSongSwipeAction(
+                                            action = action,
+                                            context = context,
+                                            song = s,
+                                            onAddToPlaylist = onAddToPlaylistClick,
+                                            onViewArtist = { artistName -> onPlayArtist(artistName) },
+                                            onToggleFavorite = { scope.launch { favoriteRepository.toggleFavorite(s) } },
+                                            onDownload = {},
+                                            onStartRadio = {},
+                                            onShare = onShareSong
+                                        )
                                     }
                                 )
                             }
@@ -1308,443 +1277,92 @@ private fun LibraryCategoryDetailScreen(
                         }
                         if (filtered.isEmpty()) {
                             item {
-                                EmptyLibrarySectionState(
+                                WaveLibraryEmptyState(
                                     icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                                    title = "No custom playlists yet",
-                                    subtitle = "Tap + New to create your first custom playlist"
+                                    title = "No playlists yet",
+                                    subtitle = "Create a playlist or import one from Spotify or Apple Music.",
+                                    actionLabel = "Create Playlist",
+                                    onActionClick = onCreatePlaylistClick
                                 )
                             }
-                        }
-                        items(filtered, key = { it.id }) { playlist ->
-                            LibraryListItem(
-                                title = playlist.name,
-                                subtitle = "Custom Playlist",
-                                leadingIcon = Icons.Rounded.QueueMusic,
-                                isLiquidGlass = isLiquidGlass,
-                                modifier = Modifier.clickable { onPlaylistClick("local_${playlist.id}") }
-                            )
+                        } else {
+                            itemsIndexed(filtered, key = { _, it -> it.id }) { index, playlist ->
+                                LibraryListItem(
+                                    title = playlist.name,
+                                    subtitle = "Local Playlist",
+                                    leadingIcon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                    isLiquidGlass = isLiquidGlass,
+                                    modifier = Modifier.clickable { onPlaylistClick("local_${playlist.id}") }
+                                )
+                                if (index < filtered.lastIndex) {
+                                    HorizontalDivider(
+                                        thickness = 0.5.dp,
+                                        color = WaveLibraryTokens.hairlineSubtle(empty = true),
+                                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun WaveLibraryTilingBox(
-    favoriteThumbs: List<String>,
-    favoriteCount: Int,
-    followedThumbs: List<String>,
-    followedCount: Int,
-    mostPlayedThumbs: List<String>,
-    mostPlayedCount: Int,
-    downloadedThumbs: List<String>,
-    downloadedCount: Int,
-    playlistCount: Int,
-    onSelectCategory: (String) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        WaveFavoriteCard(
-            thumbs = favoriteThumbs,
-            trackCount = favoriteCount,
-            onClick = { onSelectCategory("Favorite") }
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            WaveCollectionCard(
-                title = "Followed",
-                subtitle = "$followedCount artists",
-                icon = WaveIcons.Artist,
-                accentColor = MaterialTheme.colorScheme.tertiary,
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                thumbs = followedThumbs,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelectCategory("Followed") }
-            )
-            WaveCollectionCard(
-                title = "Most Played",
-                subtitle = "$mostPlayedCount tracks",
-                icon = Icons.AutoMirrored.Rounded.TrendingUp,
-                accentColor = MaterialTheme.colorScheme.secondary,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                thumbs = mostPlayedThumbs,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelectCategory("Most Played") }
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            WaveCollectionCard(
-                title = "Downloaded",
-                subtitle = "$downloadedCount tracks",
-                icon = Icons.Rounded.DownloadForOffline,
-                accentColor = MaterialTheme.colorScheme.primary,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                thumbs = downloadedThumbs,
-                modifier = Modifier.weight(1f),
-                onClick = { onSelectCategory("Downloaded") }
-            )
-            WaveCollectionCard(
-                title = "Playlists",
-                subtitle = "$playlistCount playlists",
-                icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                accentColor = MaterialTheme.colorScheme.tertiary,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                thumbs = emptyList(),
-                modifier = Modifier.weight(1f),
-                onClick = { onSelectCategory("Playlists") }
-            )
-        }
-    }
-}
-
-@Composable
-private fun WaveFavoriteCard(
-    thumbs: List<String>,
-    trackCount: Int,
-    onClick: () -> Unit
-) {
-    val primary = MaterialTheme.colorScheme.primary
-    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val onContainer = MaterialTheme.colorScheme.onPrimaryContainer
-    val shape = RoundedCornerShape(24.dp)
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(132.dp)
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            primaryContainer.copy(alpha = 0.65f),
-                            surfaceHigh
-                        ),
-                        start = Offset.Zero,
-                        end = Offset(1000f, 500f)
-                    )
-                )
-                .drawBehind {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(primary.copy(alpha = 0.12f), Color.Transparent),
-                            center = Offset(size.width * 0.85f, size.height * 0.2f),
-                            radius = size.width * 0.50f
-                        ),
-                        radius = size.width * 0.50f,
-                        center = Offset(size.width * 0.85f, size.height * 0.2f)
-                    )
-                }
-                .padding(horizontal = 20.dp, vertical = 16.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .align(Alignment.CenterStart),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(primary.copy(alpha = 0.22f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Favorite,
-                        contentDescription = "Favorite",
-                        tint = primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = "Favorite",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = onContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "$trackCount liked tracks",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onContainer.copy(alpha = 0.72f)
-                    )
-                }
-            }
-
-            Box(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                contentAlignment = Alignment.Center
-            ) {
-                SleeveFan(
-                    thumbs = thumbs,
-                    sleeveSize = 72.dp,
-                    cornerRadius = 14.dp,
-                    maxCount = 3,
-                    emptyIcon = Icons.Rounded.Favorite,
-                    accentColor = primary
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WaveCollectionCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    accentColor: Color,
-    containerColor: Color,
-    thumbs: List<String>,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    val surface = MaterialTheme.colorScheme.surfaceContainer
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val shape = RoundedCornerShape(20.dp)
-
-    Surface(
-        modifier = modifier
-            .height(118.dp)
-            .clip(shape)
-            .clickable(onClick = onClick),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, onSurface.copy(alpha = 0.08f))
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            surface,
-                            containerColor.copy(alpha = 0.55f)
-                        ),
-                        start = Offset.Zero,
-                        end = Offset(500f, 400f)
-                    )
-                )
-                .padding(14.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(accentColor.copy(alpha = 0.18f))
-                    .align(Alignment.TopStart),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            Box(
-                modifier = Modifier.align(Alignment.TopEnd)
-            ) {
-                SleeveFan(
-                    thumbs = thumbs,
-                    sleeveSize = 46.dp,
-                    cornerRadius = 10.dp,
-                    maxCount = 2,
-                    emptyIcon = icon,
-                    accentColor = accentColor
-                )
-            }
-
-            Column(
-                modifier = Modifier.align(Alignment.BottomStart)
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = onSurface.copy(alpha = 0.65f),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SleeveFan(
-    thumbs: List<String>,
-    sleeveSize: Dp,
-    cornerRadius: Dp,
-    maxCount: Int,
-    emptyIcon: ImageVector,
-    accentColor: Color
-) {
-    val visible = thumbs.take(maxCount)
-    if (visible.isEmpty()) {
-        EmptySleeve(
-            size = sleeveSize,
-            cornerRadius = cornerRadius,
-            icon = emptyIcon,
-            accentColor = accentColor
-        )
-        return
-    }
-
-    val step = sleeveSize * 0.34f
-    val totalWidth = sleeveSize + step * (visible.size - 1)
-    val shape = RoundedCornerShape(cornerRadius)
-
-    val rotations = when (visible.size) {
-        1 -> listOf(4f)
-        2 -> listOf(-8f, 6f)
-        else -> listOf(-14f, -4f, 6f)
-    }
-
-    Box(
-        modifier = Modifier
-            .width(totalWidth)
-            .height(sleeveSize),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        visible.forEachIndexed { index, url ->
-            val rotation = rotations.getOrElse(index) { 0f }
-            Box(
-                modifier = Modifier
-                    .offset(x = step * index)
-                    .size(sleeveSize)
-                    .graphicsLayer {
-                        rotationZ = rotation
-                        transformOrigin = TransformOrigin(0.5f, 0.9f)
+        detailOptionsSong?.let { songModel ->
+            val isFav = songModel.videoId in favoriteIds
+            val isDl = songModel.videoId in downloadedIds
+            SongOptionsBottomSheet(
+                song = songModel,
+                isFavorite = isFav,
+                isDownloaded = isDl,
+                onDismiss = { detailOptionsSong = null },
+                onFavoriteClick = { scope.launch { favoriteRepository.toggleFavorite(songModel) } },
+                onDownloadClick = {
+                    if (isDl) {
+                        scope.launch {
+                            val entity = downloadedSongs.firstOrNull { it.videoId == songModel.videoId }
+                            songDao.deleteDownload(songModel.videoId)
+                            entity?.filePath?.let { File(it).delete() }
+                            entity?.thumbnailPath?.let { File(it).delete() }
+                        }
+                    } else {
+                        onTriggerDownload(songModel)
                     }
-                    .shadow(
-                        elevation = if (LocalIsDarkTheme.current) 0.dp else 6.dp,
-                        shape = shape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.06f),
-                        spotColor = Color.Black.copy(alpha = 0.10f),
-                    )
-                    .clip(shape)
-                    .border(
-                        width = 0.75.dp,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalIsDarkTheme.current) 0.14f else 0.08f),
-                        shape = shape
-                    )
-            ) {
-                WaveArtworkImage(
-                    url = url,
-                    contentDescription = null,
-                    isVideo = false,
-                    shape = shape,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
+                },
+                onPlayNextClick = { MusicPlayer.playNext(songModel) },
+                onAddToQueueClick = { MusicPlayer.addToQueue(songModel) },
+                onArtistClick = { artist ->
+                    detailOptionsSong = null
+                    onPlayArtist(artist)
+                },
+                onAddToPlaylistClick = {
+                    detailOptionsSong = null
+                    onAddToPlaylistClick(songModel)
+                },
+                onShareClick = { onShareSong(songModel) },
+                isLiquidGlass = isLiquidGlass
+            )
         }
-    }
-}
 
-@Composable
-private fun EmptySleeve(
-    size: Dp,
-    cornerRadius: Dp,
-    icon: ImageVector,
-    accentColor: Color
-) {
-    val shape = RoundedCornerShape(cornerRadius)
-    val dashEffect = remember {
-        PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-    }
-    Box(
-        modifier = Modifier
-            .size(size)
-            .graphicsLayer { rotationZ = 5f }
-            .clip(shape)
-            .background(accentColor.copy(alpha = 0.08f))
-            .drawWithContent {
-                drawContent()
-                val strokeWidth = 1.2.dp.toPx()
-                val radius = cornerRadius.toPx()
-                drawRoundRect(
-                    color = accentColor.copy(alpha = 0.38f),
-                    style = Stroke(width = strokeWidth, pathEffect = dashEffect),
-                    cornerRadius = CornerRadius(radius, radius)
-                )
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = accentColor.copy(alpha = 0.55f),
-            modifier = Modifier.size(size * 0.42f)
-        )
-    }
-}
-
-@Composable
-private fun EmptyLibrarySectionState(
-    icon: ImageVector,
-    title: String,
-    subtitle: String
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 36.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(44.dp)
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+        downloadActionEntity?.let { entity ->
+            val model = SongModel(entity.videoId, entity.title, entity.artist, entity.thumbnailUrl, entity.videoId, entity.artistId, entity.thumbnailPath, entity.lyrics)
+            DownloadActionDialog(
+                song = model,
+                filePath = entity.filePath,
+                mimeType = entity.mimeType,
+                isLiquidGlass = isLiquidGlass,
+                onDismiss = { downloadActionEntity = null },
+                onDelete = {
+                    scope.launch {
+                        songDao.deleteDownload(entity.videoId)
+                        File(entity.filePath).delete()
+                        entity.thumbnailPath?.let { File(it).delete() }
+                    }
+                    downloadActionEntity = null
+                },
+                onFavoriteToggle = {
+                    scope.launch { favoriteRepository.toggleFavorite(model) }
+                }
             )
         }
     }
@@ -1764,90 +1382,71 @@ fun DownloadActionDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val favoriteRepository = remember { FavoriteRepository(AppDatabase.getDatabase(context).songDao(), context) }
-    var isFavorite by remember { mutableStateOf(false) }
+    var isFav by remember { mutableStateOf(false) }
 
     LaunchedEffect(song.videoId) {
-        isFavorite = favoriteRepository.isFavorite(song.videoId)
+        isFav = favoriteRepository.isFavorite(song.videoId)
     }
 
-    val floatingShape = RoundedCornerShape(28.dp)
+    val sheetShape = RoundedCornerShape(WaveLibraryTokens.HeroRadius)
+    val thumbShape = RoundedCornerShape(WaveLibraryTokens.ThumbRadius)
 
-    WaveGlassBottomSheet(
-        onDismissRequest = onDismiss
-    ) {
-        Box(
+    WaveGlassBottomSheet(onDismissRequest = onDismiss) {
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            shape = sheetShape,
+            color = WaveLibraryTokens.elevatedSurface(),
+            border = BorderStroke(WaveLibraryTokens.BorderWidth, WaveLibraryTokens.hairlineActive())
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .glassContainer(
-                        shape = floatingShape,
-                        isLiquidGlass = isLiquidGlass,
-                        baseAlpha = 0.90f,
-                        blurScale = 2.65f,
-                        deepFrostedSheet = true
-                    )
-                    .padding(bottom = 16.dp, start = 16.dp, end = 16.dp, top = 12.dp)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 10.dp)
-                        .width(38.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.30f))
-                )
-
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 8.dp, horizontal = 4.dp),
+                        .padding(bottom = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     WaveArtworkImage(
                         url = song.thumbnailUrl,
+                        videoId = song.videoId,
                         contentDescription = song.title,
-                        isVideo = false,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.size(44.dp)
+                        shape = thumbShape,
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(thumbShape)
                     )
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = song.title,
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold, fontSize = 15.5.sp),
+                            color = WaveLibraryTokens.textPrimary(),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
-                                .focusable()
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = song.artist,
-                            color = Color.White.copy(alpha = 0.88f),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                            color = WaveLibraryTokens.textSecondary(),
+                            fontSize = 12.5.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Clip,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(iterations = Int.MAX_VALUE, animationMode = MarqueeAnimationMode.Immediately, initialDelayMillis = 1200) else Modifier)
-                                .focusable()
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), thickness = 0.5.dp)
-                Spacer(modifier = Modifier.height(6.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = WaveLibraryTokens.hairlineSubtle())
+                Spacer(Modifier.height(4.dp))
 
                 ActionItem(
-                    icon = Icons.Rounded.Queue,
+                    icon = Icons.AutoMirrored.Rounded.QueueMusic,
                     text = "Add to Queue",
                     onClick = {
                         MusicPlayer.addToQueue(song)
@@ -1855,74 +1454,58 @@ fun DownloadActionDialog(
                         onDismiss()
                     }
                 )
-
                 ActionItem(
-                    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                     text = "Play Next",
                     onClick = {
                         MusicPlayer.playNext(song)
-                        Toast.makeText(context, "Will play next", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Playing next", Toast.LENGTH_SHORT).show()
                         onDismiss()
                     }
                 )
-
                 ActionItem(
-                    icon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                    text = if (isFavorite) "Remove from Favorites" else "Add to Favorites",
-                    iconColor = if (isFavorite) Color(0xFFFF2D55) else MaterialTheme.colorScheme.onSurface,
+                    icon = if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                    text = if (isFav) "Remove from Favorites" else "Add to Favorites",
+                    iconColor = if (isFav) MaterialTheme.colorScheme.primary else WaveLibraryTokens.textPrimary(),
                     onClick = {
                         onFavoriteToggle()
-                        isFavorite = !isFavorite
+                        isFav = !isFav
+                        onDismiss()
                     }
                 )
-
                 ActionItem(
                     icon = Icons.Rounded.Share,
-                    text = "Share Song",
+                    text = "Share Audio File",
                     onClick = {
-                        try {
-                            val file = File(filePath)
-                            val uri = FileProvider.getUriForFile(
-                                context,
-                                "${context.packageName}.provider",
-                                file
-                            )
-                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "audio/*"
-                                putExtra(Intent.EXTRA_STREAM, uri)
-                                putExtra(Intent.EXTRA_SUBJECT, "Sharing ${song.title}")
-                                putExtra(Intent.EXTRA_TEXT, "Check out ${song.title} by ${song.artist}")
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        val file = File(filePath)
+                        if (file.exists()) {
+                            runCatching {
+                                val uri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = mimeType ?: "audio/*"
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share via"))
                             }
-                            context.startActivity(Intent.createChooser(intent, "Share via"))
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Failed to share: ${e.message}", Toast.LENGTH_SHORT).show()
                         }
                         onDismiss()
                     }
                 )
-
                 ActionItem(
-                    icon = Icons.Rounded.Download,
+                    icon = Icons.Rounded.FileDownload,
                     text = "Export to Storage",
                     onClick = {
                         scope.launch {
-                            try {
-                                DownloadManager.exportSongToStorage(context, song, filePath, mimeType)
-                            } catch (e: Exception) {
-                                withContext(Dispatchers.Main) {
-                                    Toast.makeText(context, "Export error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-                                }
-                            }
+                            DownloadManager.exportSongToStorage(context, song, filePath, mimeType)
                         }
                         onDismiss()
                     }
                 )
-
                 ActionItem(
-                    icon = Icons.Rounded.Delete,
+                    icon = Icons.Rounded.DeleteOutline,
                     text = "Delete Download",
-                    iconColor = Color.Red.copy(alpha = 0.85f),
+                    iconColor = Color(0xFFFF453A),
                     onClick = onDelete
                 )
             }
@@ -1935,19 +1518,24 @@ private fun ActionItem(
     icon: ImageVector,
     text: String,
     onClick: () -> Unit,
-    iconColor: Color = MaterialTheme.colorScheme.onSurface
+    iconColor: Color = WaveLibraryTokens.textPrimary()
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick() }
-            .padding(vertical = 10.dp, horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(WaveLibraryTokens.ControlRadius))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(22.dp))
-        Spacer(modifier = Modifier.width(14.dp))
-        Text(text, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium)
+        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(20.dp))
+        Text(
+            text = text,
+            color = if (iconColor == Color(0xFFFF453A)) iconColor else WaveLibraryTokens.textPrimary(),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -1962,81 +1550,86 @@ fun LibraryListItem(
     isCircleImage: Boolean = false,
     onMoreClick: (() -> Unit)? = null
 ) {
-    val imgShape = if (isCircleImage) CircleShape else RoundedCornerShape(10.dp)
+    val scrollLong = SettingsManager.reactiveScrollLongText
+    val thumbShape = if (isCircleImage) CircleShape else RoundedCornerShape(WaveLibraryTokens.ThumbRadius)
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .padding(vertical = 4.5.dp, horizontal = 4.dp),
+            .height(62.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (!imageUrl.isNullOrBlank()) {
-            WaveArtworkImage(
-                url = imageUrl,
-                contentDescription = title,
-                isVideo = false,
-                shape = imgShape,
-                modifier = Modifier.size(44.dp)
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(imgShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center
-            ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(thumbShape)
+                .background(WaveLibraryTokens.tileSurface())
+                .border(0.5.dp, WaveLibraryTokens.hairlineSubtle(), thumbShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!imageUrl.isNullOrBlank()) {
+                WaveArtworkImage(
+                    url = imageUrl,
+                    contentDescription = title,
+                    shape = thumbShape,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
                 Icon(
-                    leadingIcon,
+                    imageVector = leadingIcon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(22.dp)
+                    tint = WaveLibraryTokens.textSecondary(),
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(
                 text = title,
-                color = Color.White,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.5.sp,
-                ),
+                color = WaveLibraryTokens.textPrimary(),
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (scrollLong) {
+                    Modifier.basicMarquee(
                         iterations = Int.MAX_VALUE,
                         animationMode = MarqueeAnimationMode.Immediately,
                         initialDelayMillis = 1200
-                    ) else Modifier)
-                    .focusable()
+                    )
+                } else {
+                    Modifier
+                }
             )
-            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                color = Color.White.copy(alpha = 0.88f),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                color = WaveLibraryTokens.textSecondary(),
+                fontSize = 12.5.sp,
                 maxLines = 1,
-                overflow = TextOverflow.Clip,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (com.tervixa.wavemuzix.data.SettingsManager.reactiveScrollLongText) Modifier.basicMarquee(
-                        iterations = Int.MAX_VALUE,
-                        animationMode = MarqueeAnimationMode.Immediately,
-                        initialDelayMillis = 1200
-                    ) else Modifier)
-                    .focusable()
+                overflow = TextOverflow.Ellipsis
             )
         }
+
         if (onMoreClick != null) {
-            IconButton(onClick = onMoreClick) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(WaveLibraryTokens.ControlRadius))
+                    .clickable(onClick = onMoreClick),
+                contentAlignment = Alignment.Center
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "More",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    contentDescription = "More options",
+                    tint = WaveLibraryTokens.textTertiary(),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }

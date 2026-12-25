@@ -68,8 +68,8 @@ android {
         applicationId = "com.tervixa.wavemuzix"
         minSdk = 26
         targetSdk = 36
-        versionCode = 32
-        versionName = "2.6.0"
+        versionCode = 33
+        versionName = "2.7.0"
 
         buildConfigField("String", "SENDGRID_API_KEY", "\"${secretProp("SENDGRID_API_KEY")}\"")
         buildConfigField("String", "GMAIL_APP_PASSWORD", "\"${secretProp("GMAIL_APP_PASSWORD")}\"")

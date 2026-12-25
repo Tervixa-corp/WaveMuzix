@@ -49,7 +49,7 @@ data class ShareImageCardData(
     val badge: String,
     val title: String,
     val subtitle: String,
-    val footer: String = "WaveMuzix v2.6.0"
+    val footer: String = "WaveMuzix v2.7.0"
 )
 
 object WaveWrappedEngine {
