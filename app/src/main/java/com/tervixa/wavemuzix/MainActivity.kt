@@ -317,10 +317,6 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         packageInfo.versionCode
                                     }
-                                    if (!com.tervixa.wavemuzix.data.FirebaseGuard.isReady()) {
-                                        android.widget.Toast.makeText(context, "Firebase not available in this build", android.widget.Toast.LENGTH_SHORT).show()
-                                        return@LaunchedEffect
-                                    }
                                     val info = UpdateManager.checkForUpdate(currentVersionCode)
                                     if (info != null) {
                                         updateInfoState = info

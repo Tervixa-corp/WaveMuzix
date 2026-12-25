@@ -27,9 +27,16 @@ import kotlinx.coroutines.flow.first
 object UpdateManager {
     private const val CONFIG_COLLECTION = "app_config"
     private const val UPDATE_DOCUMENT = "update_info"
+    private const val PROJECT_ID = "wavemuzix-8225f"
+    private const val API_KEY = "AIzaSyDjtlbbandO7dqNcgEf3ubNfrQcsQDH8Wg"
 
     fun getUpdateFlow(currentVersion: Int): Flow<UpdateInfo?> = callbackFlow {
-        if (!FirebaseGuard.isReady()) { android.util.Log.w("UpdateManager", "Firebase not ready; skipping update check"); trySend(null); awaitClose {}; return@callbackFlow }
+        if (!FirebaseGuard.isReady()) {
+            android.util.Log.w("UpdateManager", "Firebase not ready; using REST fallback")
+            trySend(fetchUpdateRest(currentVersion))
+            awaitClose {}
+            return@callbackFlow
+        }
         val registration = Firebase.firestore.collection(CONFIG_COLLECTION).document(UPDATE_DOCUMENT)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
@@ -64,6 +71,25 @@ object UpdateManager {
             getUpdateFlow(currentVersion).first()
         } catch (e: Throwable) {
             android.util.Log.w("UpdateManager", "checkForUpdate failed: ${e.message}")
+            null
+        }
+    }
+
+    private fun fetchUpdateRest(currentVersion: Int): UpdateInfo? {
+        return try {
+            val url = "https://firestore.googleapis.com/v1/projects/$PROJECT_ID/databases/(default)/documents/$CONFIG_COLLECTION/$UPDATE_DOCUMENT?key=$API_KEY"
+            val request = okhttp3.Request.Builder().url(url).build()
+            okhttp3.OkHttpClient().newCall(request).execute().use { resp ->
+                if (!resp.isSuccessful) return null
+                val body = resp.body?.string() ?: return null
+                val json = org.json.JSONObject(body)
+                val fields = json.optJSONObject("fields") ?: return null
+                val latestVersion = fields.optJSONObject("latest_version")?.optString("integerValue")?.toIntOrNull() ?: 0
+                val updateUrl = fields.optJSONObject("update_url")?.optString("stringValue") ?: "https://wavemuzix.tervixa.in/"
+                if (latestVersion > currentVersion) UpdateInfo(latestVersion, updateUrl) else null
+            }
+        } catch (e: Throwable) {
+            android.util.Log.w("UpdateManager", "REST fetch failed: ${e.message}")
             null
         }
     }
