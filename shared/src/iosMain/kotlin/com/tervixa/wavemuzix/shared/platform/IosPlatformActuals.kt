@@ -22,11 +22,13 @@ import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
 import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
 import platform.AVFoundation.replaceCurrentItemWithPlayerItem
-import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.volume
+import platform.CoreMedia.CMTimeGetSeconds
+import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.Foundation.NSDate
 import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
@@ -75,18 +77,49 @@ actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformA
     private val _state = MutableStateFlow(PlaybackStateSnapshot())
     override val playbackState: StateFlow<PlaybackStateSnapshot> = _state.asStateFlow()
 
+    private var timeObserver: Any? = null
+    private var currentSpeed: Float = 1f
+    private var currentPitch: Float = 1f
+
     init {
         runCatching {
             val session = AVAudioSession.sharedInstance()
             session.setCategory(AVAudioSessionCategoryPlayback, error = null)
             session.setActive(true, error = null)
         }
+        installTimeObserver()
+    }
+
+    private fun installTimeObserver() {
+        val interval = CMTimeMakeWithSeconds(0.25, 600)
+        timeObserver = player.addPeriodicTimeObserverForInterval(interval, queue = null) { time ->
+            runCatching {
+                val posMs = (CMTimeGetSeconds(time) * 1000.0).toLong().coerceAtLeast(0L)
+                val item = player.currentItem
+                val durSec = item?.duration?.let { CMTimeGetSeconds(it) } ?: 0.0
+                val durMs = if (durSec.isFinite() && durSec > 0.0) (durSec * 1000.0).toLong() else null
+                val isBuffering = item?.let { !it.playbackLikelyToKeepUp && it.playbackBufferEmpty } ?: false
+                _state.update { snap ->
+                    snap.copy(
+                        positionMs = posMs,
+                        durationMs = durMs ?: snap.durationMs,
+                        isBuffering = isBuffering,
+                        isPlaying = player.rate != 0f
+                    )
+                }
+            }
+        }
     }
 
     override fun prepareAndPlay(song: Song, startPositionMs: Long) {
         if (song.streamUrl.isNotBlank()) {
             NSURL.URLWithString(song.streamUrl)?.let { url ->
-                player.replaceCurrentItemWithPlayerItem(AVPlayerItem(uRL = url))
+                val item = AVPlayerItem(uRL = url)
+                player.replaceCurrentItemWithPlayerItem(item)
+                if (startPositionMs > 0L) {
+                    player.seekToTime(CMTimeMakeWithSeconds(startPositionMs / 1000.0, 600))
+                }
+                player.rate = currentSpeed
                 player.play()
             }
         }
@@ -94,15 +127,18 @@ actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformA
             it.copy(
                 currentSong = song,
                 isPlaying = true,
-                isBuffering = false,
+                isBuffering = true,
                 positionMs = startPositionMs,
                 durationMs = song.durationMs.coerceAtLeast(1L),
+                speed = currentSpeed,
+                pitch = currentPitch,
                 errorMessage = null
             )
         }
     }
 
     override fun play() {
+        player.rate = currentSpeed
         player.play()
         _state.update { it.copy(isPlaying = true) }
     }
@@ -113,7 +149,9 @@ actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformA
     }
 
     override fun seekTo(positionMs: Long) {
-        _state.update { it.copy(positionMs = positionMs.coerceAtLeast(0L)) }
+        val clamped = positionMs.coerceAtLeast(0L)
+        player.seekToTime(CMTimeMakeWithSeconds(clamped / 1000.0, 600))
+        _state.update { it.copy(positionMs = clamped) }
     }
 
     override fun setVolume(volume: Float) {
@@ -123,24 +161,72 @@ actual fun createPlatformAudioEngine(): PlatformAudioEngine = object : PlatformA
     }
 
     override fun setPlaybackParameters(speed: Float, pitch: Float) {
-        _state.update { it.copy(speed = speed, pitch = pitch) }
+        val s = speed.coerceIn(0.25f, 4f)
+        val p = pitch.coerceIn(0.25f, 4f)
+        currentSpeed = s
+        currentPitch = p
+        // AVPlayer cannot shift pitch independently of speed; apply speed now.
+        // Pitch is stored and surfaced in state; full independent pitch requires
+        // an AVAudioEngine graph (WaveAudioEngineDSP) wired to the audio output.
+        if (player.rate != 0f) player.rate = s
+        _state.update { it.copy(speed = s, pitch = p) }
     }
 
     override fun stop() {
         player.pause()
+        player.seekToTime(CMTimeMakeWithSeconds(0.0, 600))
         _state.update { it.copy(isPlaying = false, positionMs = 0L) }
     }
 
-    override fun release() = stop()
+    override fun release() {
+        timeObserver?.let { player.removeTimeObserver(it) }
+        timeObserver = null
+        stop()
+    }
 }
 
 actual fun createPlatformAudioEffects(): PlatformAudioEffects = object : PlatformAudioEffects {
     override val isSupported: Boolean = true
-    override fun applyPreset(preset: AudioFxPreset) {}
-    override fun setBandGain(bandIndex: Int, gainDb: Float) {}
-    override fun setBassBoost(strength: Float) {}
-    override fun setSpatial8D(enabled: Boolean, speedHz: Float) {}
-    override fun release() {}
+    private val gains = FloatArray(10)
+    private var bassBoost: Float = 0f
+    private var spatialEnabled: Boolean = false
+    private var spatialSpeedHz: Float = 0.16f
+
+    override fun applyPreset(preset: AudioFxPreset) {
+        // Map 5-band preset onto the 10-band iOS EQ (WaveAudioEngineDSP).
+        val bands = preset.bandGainsDb
+        for (i in 0 until 10) {
+            val srcIdx = (i * (bands.size - 1)) / 9
+            gains[i] = bands.getOrElse(srcIdx) { 0f }
+        }
+        bassBoost = preset.bassBoostStrength
+        spatialEnabled = preset.spatial8DEnabled
+        spatialSpeedHz = preset.spatial8DSpeedHz
+        NSLog("WaveMuzix iOS FX: preset=%@ bass=%.2f spatial=%s", preset.id, bassBoost, if (spatialEnabled) "on" else "off")
+    }
+
+    override fun setBandGain(bandIndex: Int, gainDb: Float) {
+        if (bandIndex !in gains.indices) return
+        gains[bandIndex] = gainDb.coerceIn(-12f, 12f)
+        NSLog("WaveMuzix iOS FX: band %d = %.1f dB", bandIndex, gains[bandIndex])
+    }
+
+    override fun setBassBoost(strength: Float) {
+        bassBoost = strength.coerceIn(0f, 1f)
+        NSLog("WaveMuzix iOS FX: bassBoost=%.2f", bassBoost)
+    }
+
+    override fun setSpatial8D(enabled: Boolean, speedHz: Float) {
+        spatialEnabled = enabled
+        spatialSpeedHz = speedHz.coerceIn(0.05f, 1f)
+        NSLog("WaveMuzix iOS FX: spatial8D=%s speed=%.3f", if (enabled) "on" else "off", spatialSpeedHz)
+    }
+
+    override fun release() {
+        for (i in gains.indices) gains[i] = 0f
+        bassBoost = 0f
+        spatialEnabled = false
+    }
 }
 
 private const val IOS_APP_GROUP_ID = "group.com.tervixa.wavemuzix"
